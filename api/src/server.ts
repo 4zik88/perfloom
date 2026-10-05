@@ -8,9 +8,16 @@ const app = buildApp({ config, db });
 
 const shutdown = async (signal: string): Promise<void> => {
   app.log.info({ signal }, 'shutting down');
-  await app.close();
-  db.$client.close();
-  process.exit(0);
+  let exitCode = 0;
+  try {
+    await app.close();
+  } catch (error) {
+    app.log.error({ err: error }, 'error during shutdown');
+    exitCode = 1;
+  } finally {
+    db.$client.close();
+    process.exit(exitCode);
+  }
 };
 process.once('SIGINT', () => void shutdown('SIGINT'));
 process.once('SIGTERM', () => void shutdown('SIGTERM'));

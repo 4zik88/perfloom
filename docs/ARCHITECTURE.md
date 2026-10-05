@@ -425,7 +425,7 @@ Summarised here; exact commands in `CONTRIBUTING.md`.
   runs the lowest supported PHP for compatibility checks. PHPUnit, WP-CLI
   and Plugin Check run inside wp-env.
 - **API**: `npm run dev` on the host; wp-env containers reach it at
-  `http://host.docker.internal:3000`, configured through the plugin's
+  `http://host.docker.internal:3100`, configured through the plugin's
   `STACKBEAM_API_URL` constant in `wp-config` for dev.
 - **Deploy**: GitHub Actions builds the API image on push to `main`, pushes
   to GHCR, then SSHes to the VPS and runs `docker compose pull && up -d`.

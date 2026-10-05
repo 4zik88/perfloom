@@ -8,6 +8,8 @@ services:
         required: false
     environment:
       NODE_ENV: production
+      # Caddyfile proxies to api:3100; keep these in sync.
+      PORT: 3100
       DATABASE_PATH: /app/data/stackbeam.db
     volumes:
       - api-data:/app/data
@@ -18,7 +20,8 @@ services:
     image: caddy:2
     restart: unless-stopped
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     ports:
       - '${HTTP_PORT:-80}:80'
       - '${HTTPS_PORT:-443}:443'
