@@ -1,0 +1,433 @@
+# Stackbeam — Architecture (MVP)
+
+Status: draft for approval · Last updated: 2026-10-05
+
+Scope here is the MVP described in `PRD.md`: a free WordPress plugin, a thin
+API, no dashboard, no billing, no one-click fixes. Where the design reserves
+room for later phases, it says so explicitly and keeps the reservation cheap.
+
+## 1. Components
+
+```
+┌──────────────────────────────┐         ┌─────────────────────────────────┐
+│  WordPress site (customer)   │  HTTPS  │  api.stackbeam.dev (own VPS)     │
+│                              │ ──────▶ │  one Docker Compose stack        │
+│  stackbeam plugin            │         │                                  │
+│   ├─ StackDetector           │ ◀────── │  ┌─ Caddy (TLS, reverse proxy)   │
+│   ├─ Admin page (Tools →)    │  JSON   │  ├─ api  (Node 24 LTS, Fastify)  │
+│   ├─ API client              │         │  │   ├─ /v1 routes              │
+│   └─ local audit history     │         │  │   ├─ worker (in-process)     │
+└──────────────────────────────┘         │  │   ├─ PSI client + cache      │
+                                         │  │   ├─ LLM provider layer      │
+┌──────────────────────────────┐         │  │   └─ knowledge layer (YAML)  │
+│  stackbeam.dev (landing)     │ ──────▶ │  └─ SQLite file (volume)        │
+│  static HTML, waitlist form  │         └───────────┬──────────┬──────────┘
+└──────────────────────────────┘                     │          │
+                                                     ▼          ▼
+                                       PageSpeed Insights   LLM provider
+                                       API (Google)         (config-selected)
+```
+
+Three deployable things, two of them trivial:
+
+| Component | Tech | Hosting | Cost |
+|---|---|---|---|
+| Plugin | PHP 8.1+ (see `DECISIONS.md` ADR-004 for the minimum), no runtime Composer | customer's site | — |
+| API | Node 24 LTS, TypeScript, Fastify, SQLite via Drizzle, single container | Slava's VPS behind Caddy | $0 (already paid) |
+| Landing | static HTML + CSS, form posts to the API | same VPS, served by Caddy | $0 |
+
+What is *gone* compared to the previous version, and why (full reasoning in
+`DECISIONS.md`): Next.js (no dashboard in MVP), Clerk (no users), Paddle (no
+billing), Neon (SQLite on the VPS is zero-ops and sufficient below ~10 req/s),
+Upstash (queue is a DB table + in-process worker). Every one of these can be
+re-introduced behind an interface when a validation threshold is met.
+
+**Open point to confirm:** the "VPS or shared hosting I own" must be able to
+run Docker (or at least a Node 24 process behind a reverse proxy). If it is
+shared hosting without shell/Node, the fallback is a free container host
+(Fly.io or Koyeb free tier) and the architecture does not change.
+
+## 2. How the plugin and the API talk
+
+### 2.1 Registration and authentication
+
+No user accounts. Each site gets one **site key**.
+
+1. First time the admin opens *Tools → Stackbeam*, the plugin shows the opt-in
+   screen listing exactly what will be sent (§4). Nothing leaves the site
+   before the admin clicks *Agree and run first audit*.
+2. Plugin calls `POST /v1/sites` with `{ site_url, wp_version, plugin_version,
+   verify_token }`. `verify_token` is a random nonce the plugin stored in
+   `stackbeam_settings`.
+3. API fetches `GET {site_url}/?stackbeam_verify=1` and expects the plugin to
+   answer with `verify_token`. This proves the plugin is really installed on
+   that domain, which stops anyone from burning our PageSpeed/LLM quota on
+   arbitrary URLs. Sites that block the fetch (basic-auth staging, local dev)
+   get a clear error and a "local site" mode where PSI is skipped.
+4. API returns `{ site_id, site_key }`. The plugin stores the key in
+   `stackbeam_settings` (same option, one array, as before). The API stores
+   only `sha256(site_key)`.
+5. Every later request carries `Authorization: Bearer <site_key>`.
+
+Rate limiting is per site key (audits per day) and global (provider quota,
+§6). Keys can be revoked server-side; the plugin re-registers if it gets 401.
+
+### 2.2 Audit lifecycle (asynchronous)
+
+Audits take 15–60 s (PSI alone is often 10–30 s per strategy), longer than a
+comfortable synchronous admin request, so the API is async and the plugin
+polls.
+
+```
+Plugin                                      API
+  │ POST /v1/audits {snapshot}               │
+  │ ─────────────────────────────────────▶   │  validate, enqueue job
+  │ ◀─ 202 {audit_id, status:"queued",       │
+  │        eta_seconds, served_from_cache?}  │
+  │                                          │  worker: PSI (cached?) →
+  │ GET /v1/audits/{id}   (every 3 s,        │  fingerprint → LLM cache? →
+  │  via WP REST proxy, max ~90 s)           │  LLM call → validate → store
+  │ ◀─ 200 {status:"done", result}           │
+  │                                          │
+  │ POST /v1/audits/{id}/feedback            │
+  │   {recommendation_id, vote:"up"|"down"}  │
+```
+
+The browser never talks to `api.stackbeam.dev` directly. The admin page JS
+calls the plugin's own REST namespace (`stackbeam/v1/...`, nonce-protected,
+`manage_options`), and the PHP side forwards to the API with
+`wp_remote_post`. This keeps the site key server-side and avoids CORS.
+
+### 2.3 API surface (MVP)
+
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/v1/sites` | register site, verify, issue key |
+| `POST` | `/v1/audits` | submit snapshot, get `audit_id` |
+| `GET` | `/v1/audits/:id` | poll status / fetch result |
+| `POST` | `/v1/audits/:id/feedback` | thumbs up/down per recommendation |
+| `POST` | `/v1/waitlist` | landing page form (no auth, rate-limited by IP + captcha-less honeypot) |
+| `GET` | `/healthz` | uptime check |
+
+All request/response schemas are defined once in TypeScript (zod) and
+exported as JSON Schema into `docs/api/openapi.json` so the PHP side has
+something exact to code against.
+
+### 2.4 Plugin REST namespace
+
+| Route | Purpose |
+|---|---|
+| `GET /wp-json/stackbeam/v1/stack` | current snapshot (also handy for debugging detectors) |
+| `POST /wp-json/stackbeam/v1/audits` | run: builds snapshot, forwards to API |
+| `GET /wp-json/stackbeam/v1/audits/:id` | poll proxy |
+| `POST /wp-json/stackbeam/v1/audits/:id/feedback` | vote proxy |
+| `GET /?stackbeam_verify=1` | front-end verification responder (no REST, works even if REST is disabled) |
+
+## 3. Plugin internals
+
+```
+stackbeam/
+├─ stackbeam.php                 # header, constants, autoloader, bootstrap
+├─ uninstall.php                 # deletes stackbeam_settings + history table
+├─ readme.txt                    # WP.org readme incl. external-service disclosure
+├─ includes/
+│  ├─ Plugin.php                 # singleton bootstrap, hooks
+│  ├─ Settings.php               # get/set within stackbeam_settings
+│  ├─ Autoloader.php             # PSR-4-ish spl_autoload_register, no Composer
+│  ├─ Admin/
+│  │  ├─ Page.php                # Tools → Stackbeam, renders views
+│  │  ├─ RestController.php      # stackbeam/v1 routes
+│  │  └─ views/                  # PHP templates, core admin markup
+│  ├─ Detector/
+│  │  ├─ StackDetector.php       # orchestrates, returns Snapshot
+│  │  ├─ Snapshot.php            # immutable value object → array → JSON
+│  │  ├─ DetectorInterface.php   # id(), detect(): ?Component
+│  │  └─ Detectors/              # one class per component family
+│  │     ├─ Theme.php, PageBuilder.php, CachePlugin.php, Cdn.php,
+│  │     ├─ ImageOptimizer.php, KeyPlugins.php, Environment.php,
+│  │     └─ CacheSettings/       # per-plugin whitelisted settings readers
+│  │        ├─ LiteSpeedCache.php, WpRocket.php, W3TotalCache.php ...
+│  ├─ Api/
+│  │  ├─ Client.php              # wp_remote_* wrapper, auth, retries, errors
+│  │  └─ Verification.php        # ?stackbeam_verify responder
+│  ├─ Audit/
+│  │  ├─ Runner.php              # opt-in check → snapshot → client → store
+│  │  └─ History.php             # last 10 audits in a custom table
+│  └─ Privacy.php                # what-we-send text, privacy policy snippet
+├─ assets/
+│  ├─ admin.js                   # vanilla JS: run, poll, render, vote
+│  └─ admin.css
+├─ languages/                    # .pot generated by wp i18n make-pot
+└─ tests/                        # PHPUnit via wp-env; detectors tested with fixtures
+```
+
+Conventions kept from the previous version: namespace `Stackbeam\`, prefix
+`stackbeam_`, text domain `stackbeam`, single option `stackbeam_settings`,
+WordPress Coding Standards, no Composer at runtime. Composer *is* used as a
+dev-only dependency manager for PHPCS/PHPStan (see `CONTRIBUTING.md`).
+
+### 3.1 StackDetector design
+
+- Each detector returns a `Component { family, slug, name, version?, meta[] }`
+  or `null`. Detection prefers facts WordPress knows (`is_plugin_active`,
+  `wp_get_theme`, class/constant existence, option presence) over HTML
+  sniffing. HTML/headers are used only for CDN detection on the front end.
+- Settings readers read a **whitelist** of keys from the target plugin's
+  options and return booleans/enums, never raw option dumps. The whitelist is
+  the full list of what can leave the site, and it is part of the opt-in text.
+- Front-end metrics (enqueued script/style count, total asset bytes if
+  computable, DOM size) come from a single server-side render of the home page
+  via `wp_remote_get` with a cache-bypass header, parsed with `DOMDocument`.
+  Kept lightweight; PSI is the real lab source.
+- Deterministic: same site, same config → identical `Snapshot`, so the
+  fingerprint cache (§6) works.
+
+## 4. Data that leaves the customer's site
+
+Three different recipients, three different payloads. This table is also the
+basis of the opt-in screen and the `readme.txt` disclosure.
+
+| Data | → Stackbeam API | → PageSpeed Insights (via API) | → LLM provider (via API) |
+|---|---|---|---|
+| Site URL / domain | yes (needed for PSI, verification) | yes (Google fetches the page) | **never** |
+| Site title, admin email, users, posts, content | never | n/a (Google renders public page) | never |
+| Theme slug + version, plugin slugs + versions | yes | no | yes |
+| Whitelisted cache/optimiser settings (booleans) | yes | no | yes |
+| PHP / WP / server versions, object cache yes/no | yes | no | yes |
+| Asset counts, DOM size | yes | no | yes |
+| CWV field + lab metrics | produced by API | produced | yes (bucketed numbers) |
+| License keys, API keys of other plugins, IPs | never | — | never |
+
+Rules enforced in code, not just policy:
+
+- The LLM payload is built from a `Snapshot` by an explicit *allow-list*
+  mapper; adding a field to the prompt requires editing that mapper and the
+  opt-in text together (one test asserts they match).
+- The API stores the domain only in `sites` and never in `llm_cache` rows.
+- Raw PSI JSON is kept 24 h for caching, then only the extracted metrics.
+- No third-party analytics on the API; logs do not contain request bodies.
+
+Why this matters: agency customers will ask. A provider that trains on free
+tier inputs would see "Elementor 3.25 + LiteSpeed Cache 6.5 + LCP 4.1 s",
+which is not identifying. See `RISKS.md` for the residual risk statement.
+
+## 5. Data model (SQLite, Drizzle migrations)
+
+```
+sites            id, site_url, key_hash, verified_at, local_mode, created_at,
+                 last_seen_at, audits_today, audits_today_date
+audits           id, site_id, status(queued|running|done|failed|degraded),
+                 snapshot_json, fingerprint, psi_summary_json,
+                 result_json, source(llm|cache|rules), provider, model,
+                 tokens_in, tokens_out, error, created_at, finished_at
+llm_cache        fingerprint (pk), result_json, provider, model,
+                 prompt_version, kb_version, created_at, hits
+psi_cache        url_hash + strategy (pk), metrics_json, raw_json?, fetched_at
+feedback         id, audit_id, recommendation_id, vote, created_at
+provider_usage   provider, day, minute_bucket, requests, tokens_in, tokens_out
+waitlist         id, email, sites_bucket, source, created_at
+jobs             id, type, payload_json, status, attempts, run_after, locked_at
+```
+
+SQLite, one file, WAL mode, backed up nightly by a cron `sqlite3 .backup` to
+a second directory and rsynced off-box (a free Backblaze B2 bucket or simply
+to Slava's laptop). Migration to Postgres is a Drizzle driver swap plus a
+data copy; nothing in the code depends on SQLite specifics.
+
+## 6. LLM provider layer, caching, quota control
+
+This is the part that must survive provider churn, so it is the most
+deliberately designed.
+
+### 6.1 Interface
+
+```ts
+interface LlmProvider {
+  readonly id: ProviderId;                      // 'gemini' | 'groq' | 'openrouter' | 'cloudflare' | 'ollama' | 'anthropic'
+  readonly limits: { rpm: number; rpd: number; tpm?: number; tpd?: number };
+  complete(req: CompletionRequest, signal?: AbortSignal): Promise<CompletionResult>;
+}
+
+interface CompletionRequest {
+  system: string;
+  user: string;                                 // the serialised, anonymised snapshot + metrics + KB excerpts
+  schema: ZodSchema<AuditResult>;               // structured output; providers map to JSON mode / tool call / "respond with JSON"
+  maxOutputTokens: number;
+  temperature: number;
+}
+
+interface CompletionResult {
+  json: unknown;                                // validated upstream against schema
+  usage: { inputTokens: number; outputTokens: number };
+  model: string;
+  latencyMs: number;
+}
+```
+
+- One file per provider under `api/src/llm/providers/`. Providers that speak
+  the OpenAI-compatible protocol (Groq, OpenRouter, Ollama, Cloudflare's
+  compat endpoint) share one base class; Gemini and Anthropic get their own.
+- Selection by env: `LLM_PROVIDER`, `LLM_MODEL`, optional
+  `LLM_FALLBACK_PROVIDER`/`LLM_FALLBACK_MODELS` (comma-separated, rotated
+  as each hits its daily cap). MVP values per `DECISIONS.md` ADR-006:
+  `cloudflare` / `@cf/openai/gpt-oss-120b` primary, `groq` /
+  `gpt-oss-120b,gpt-oss-20b,qwen3.8-27b` fallback. Switching to Claude later
+  is a config change plus an API key.
+- Published limits are config too (`LLM_LIMITS_JSON` or per-provider env),
+  never constants in code, because free tiers change them without notice.
+- The *prompt* is versioned (`PROMPT_VERSION`) and lives in
+  `api/src/llm/prompts/audit.v1.ts`. The knowledge layer is versioned
+  (`kb_version` from the YAML file). Both are part of the cache key.
+
+### 6.2 Three-layer result strategy
+
+Recommendations are produced in this order; each layer only runs if the
+previous one cannot answer.
+
+1. **Fingerprint cache** (`llm_cache`): `fingerprint = sha256(sorted
+   components with major.minor versions + settings whitelist + CWV buckets
+   (good / needs-improvement / poor per metric per strategy) + prompt_version
+   + kb_version)`. Two different sites with the same stack and the same CWV
+   buckets get the same recommendations, which is exactly right because the
+   LLM never saw anything site-specific. TTL 14 days. Expected hit rate grows
+   quickly: the WordPress stack space is large but heavily clustered.
+2. **LLM call** with structured output, validated with zod. Invalid JSON →
+   one retry with a "repair" instruction → otherwise fall to layer 3. 429 /
+   quota → fallback provider if configured → otherwise layer 3.
+3. **Rules-only** (`source: "rules"`): the knowledge layer itself is a list of
+   `{ when: <component/setting/metric predicate>, recommendation: {...} }`
+   entries. Evaluated deterministically, they yield a correct but less
+   tailored list, with generic wording. The plugin shows a banner: "AI
+   prioritisation unavailable right now, showing rule-based results; rerun
+   later for the full audit." The audit is marked `degraded`.
+
+Layer 3 is what makes "free tier exhausted" a non-event rather than an
+outage, and it is also the ground truth the LLM is told to stay within: the
+prompt includes the matching KB entries and instructs the model to
+prioritise, explain and adapt them, not to invent fixes for plugins it was
+not given.
+
+### 6.3 Quota control
+
+- `provider_usage` tracks requests and tokens per minute bucket and per day.
+  Before each LLM call the worker checks the provider's declared `limits`
+  against usage with a safety margin (80 % of RPD, 70 % of RPM). Over the
+  margin → fallback provider or layer 3. This mirrors the published limits
+  so we never *hit* a 429 in normal operation; the 429 handler is a backstop.
+- One worker process, concurrency 2, jobs taken from the `jobs` table with
+  `run_after` for backoff. No Redis.
+- Per-site limit: 3 audits per rolling day, cached ones count as 1/3.
+  Exceeding returns 429 with `retry_after` and a plain message in the UI.
+- PSI: one call per URL per strategy per 24 h (cache), `category=performance`
+  only, worker concurrency ≤ 2 (undocumented throttling appears around 4–5
+  concurrent requests). PSI quota is tracked in `provider_usage` too
+  (`provider = 'psi'`). Timeout 60 s, one retry on 429/500; a
+  `lighthouseResult.runtimeError` counts as "no lab data" and the audit
+  continues with field data only, prompt adapted. Google APIs ToS: we store
+  derived metrics, keep raw JSON ≤ 24 h, and show "Data from Google
+  PageSpeed Insights" in the UI.
+
+### 6.4 Observability for a solo operator
+
+- Structured logs (pino) to stdout, rotated by Docker.
+- A daily cron job inside the API writes a one-line summary (audits,
+  cache hit rate, provider usage, failures) to the log and, optionally, to a
+  Telegram bot. That is the "dashboard" in MVP.
+- UptimeRobot (free) on `/healthz`.
+
+## 7. Knowledge layer
+
+`api/knowledge/*.yaml`, one file per component family, e.g.
+
+```yaml
+# cache-plugins/litespeed-cache.yaml
+component: litespeed-cache
+version: 1
+rules:
+  - id: lscache-css-minify-off
+    when:
+      settings.css_minify: false
+      metrics.mobile.lcp_bucket: [needs-improvement, poor]
+    recommendation:
+      title: Turn on CSS minification and combine in LiteSpeed Cache
+      impact: medium
+      effort: minutes
+      steps:
+        - "LiteSpeed Cache → Page Optimization → CSS Settings → CSS Minify: ON"
+        - "Purge all caches, re-test"
+      caveats:
+        - "If the site uses Elementor, test the front end for broken layouts after enabling CSS Combine."
+```
+
+This is Slava's domain expertise made executable. It starts small (the
+components in `PRD.md` §4.1 with 3–8 rules each) and grows from concierge
+audits and thumbs-down feedback. It is the moat; the model is replaceable.
+
+## 8. Security
+
+- Plugin: all admin actions behind `manage_options` + nonce; REST routes
+  with `permission_callback`; everything escaped on output and sanitised on
+  input per WPCS; `wp_remote_*` with explicit timeouts; no `eval`, no remote
+  code, no file writes. Settings readers only *read*.
+- API: Fastify with schema validation on every route, helmet-style headers,
+  per-IP and per-key rate limits, site keys hashed at rest, no PII beyond
+  the waitlist email and site URL, HTTPS only via Caddy, secrets in `.env`
+  outside the repo, Docker container runs as non-root.
+- Supply chain: `npm ci` with lockfile, Dependabot on, `composer audit` in
+  CI for the dev tooling.
+
+## 9. Future: one-click fixes (reserved, not built)
+
+So that phase 2 does not require a rewrite, the MVP reserves:
+
+- `recommendation.fix_id` (nullable) in the result schema. The MVP always
+  returns `null`.
+- A `Stackbeam\Fix\FixInterface` with `id()`, `applicable(Snapshot)`,
+  `preview(): Diff`, `apply(): Receipt`, `revert(Receipt)`. No
+  implementations ship in MVP; the interface exists so the admin UI and the
+  KB can reference fix ids from day one.
+
+Phase 2 principles, recorded now so they are not negotiated away later:
+
+1. Fixes only change *options* through the target plugin's public API or
+   `update_option`; never edit files, never modify `.htaccess`, never touch
+   the database schema.
+2. **Dry-run by default**: `preview()` shows the exact option keys and
+   before/after values; nothing is applied without a second explicit click.
+3. **Receipt and rollback**: every `apply()` stores the previous values in a
+   `stackbeam_fix_receipts` table; a *Revert* button restores them. Receipts
+   are kept 30 days.
+4. **Scope**: a fix is allowed only when the detected plugin version is within
+   the range the KB entry was tested on.
+5. Fixes are never triggered server-side by the API; the API only suggests
+   `fix_id`, the site admin triggers it.
+
+## 10. Future: dashboard, accounts, billing (reserved)
+
+- `sites.owner_id` nullable column reserved; when accounts arrive, a site is
+  claimed by an owner via a code shown in the plugin. Auth provider is an
+  open decision for phase 2 (Clerk vs Auth.js vs magic links); nothing in
+  MVP depends on it.
+- White-label PDF: generated server-side from `audits.result_json`; the
+  result schema already includes everything a report needs (metrics, stack,
+  recommendations with impact/effort), so the PDF is a renderer, not a new
+  data path.
+- Billing: Paddle remains the default candidate (merchant of record, handles
+  VAT) once there is anything to sell.
+
+## 11. Local development and deployment
+
+Summarised here; exact commands in `CONTRIBUTING.md`.
+
+- **Plugin**: `@wordpress/env` (wp-env) mounts `./plugin` directly into a
+  dockerised WordPress; no ZIPs, no symlinks into Local WP, no MySQL socket
+  problems. PHP and WP versions pinned in `.wp-env.json`; a second config
+  runs the lowest supported PHP for compatibility checks. PHPUnit, WP-CLI
+  and Plugin Check run inside wp-env.
+- **API**: `npm run dev` on the host; wp-env containers reach it at
+  `http://host.docker.internal:3000`, configured through the plugin's
+  `STACKBEAM_API_URL` constant in `wp-config` for dev.
+- **Deploy**: GitHub Actions builds the API image on push to `main`, pushes
+  to GHCR, then SSHes to the VPS and runs `docker compose pull && up -d`.
+  Caddy handles TLS for `api.stackbeam.dev` and serves the static landing
+  page for `stackbeam.dev`.

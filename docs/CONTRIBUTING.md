@@ -1,0 +1,158 @@
+# Stackbeam — Contributing and Conventions
+
+Read `PRD.md` and `ARCHITECTURE.md` before touching code. If a task
+conflicts with them, stop and say so; do not silently widen the scope.
+`DECISIONS.md` is append-only: a reversed decision gets a new ADR, the old
+one is marked *superseded*.
+
+## What this repo is
+
+A free WordPress plugin (`plugin/`) plus a thin Node API (`api/`) that
+together produce stack-aware WordPress performance audits. No dashboard, no
+billing, no one-click fixes in MVP. Solo developer, 6–8 h/week, $0
+infrastructure. The owner is a WordPress/CWV expert, not a Node specialist:
+prefer boring, well-documented choices over clever ones.
+
+## Repository layout
+
+```
+stackbeam/
+├─ docs/                      # PRD, ARCHITECTURE, DECISIONS, ROADMAP, VALIDATION, RISKS, CONTRIBUTING
+│  ├─ api/openapi.json        # generated from api/src/schemas, do not edit by hand
+│  └─ validation/interviews/  # one markdown note per conversation
+├─ plugin/                    # the WordPress plugin, slug `stackbeam`
+│  ├─ stackbeam.php
+│  ├─ includes/ assets/ languages/ tests/
+│  ├─ composer.json           # dev-only tooling, never shipped
+│  ├─ package.json            # dev-only: @wordpress/env
+│  ├─ phpcs.xml.dist  phpstan.neon.dist  phpunit.xml.dist
+│  └─ .wp-env.json
+├─ api/                       # Node 24 LTS + TypeScript + Fastify + SQLite (Drizzle)
+│  ├─ src/{routes,llm,psi,knowledge,worker,db,schemas}/
+│  ├─ knowledge/*.yaml        # the fix-rules knowledge layer (versioned)
+│  ├─ test/
+│  ├─ Dockerfile  docker-compose.yml  Caddyfile
+│  └─ package.json
+├─ landing/                   # static HTML/CSS for stackbeam.dev
+├─ .github/workflows/         # ci.yml (lint+test both halves), deploy.yml (API image → VPS)
+└─ scripts/                   # build-plugin-zip.sh, backup-db.sh
+```
+
+## Commands
+
+Plugin (run from `plugin/`):
+
+```bash
+npm install                   # pulls @wordpress/env
+npm run env:start             # WP on http://localhost:8890 (admin/password), tests env on :8891
+npm run env:stop
+composer install              # dev tooling only
+composer lint                 # phpcs (WordPress + PHPCompatibilityWP, testVersion 8.1-)
+composer lint:fix             # phpcbf
+composer analyze              # phpstan level 6 with phpstan-wordpress
+composer test                 # PHPUnit inside the wp-env tests container
+npx wp-env run cli wp plugin check stackbeam   # Plugin Check (repo + security categories)
+npx wp-env run cli wp i18n make-pot . languages/stackbeam.pot
+WP_ENV_PHP_VERSION=8.1 npx wp-env start        # floor-version run for compatibility
+```
+
+API (run from `api/`):
+
+```bash
+npm ci
+npm run dev                   # tsx watch on http://localhost:3100
+npm run lint                  # eslint + prettier check
+npm run typecheck
+npm test                      # vitest
+npm run db:generate           # drizzle-kit: new migration from src/db/schema.ts
+npm run db:migrate            # apply migrations to ./data/stackbeam.db
+docker compose up --build     # prod-like run (api + caddy)
+```
+
+Inside wp-env the plugin reaches the host API at
+`http://host.docker.internal:3100` via the `STACKBEAM_API_URL` constant set in
+`.wp-env.json`. Never hard-code `localhost` in PHP.
+
+## Conventions
+
+### Plugin (PHP)
+
+- Namespace `Stackbeam\`, function/option/hook prefix `stackbeam_`, text
+  domain `stackbeam`, one option `stackbeam_settings` (array), custom table
+  `{$wpdb->prefix}stackbeam_audits`.
+- `Requires PHP: 8.1`, `Requires at least: 6.6`, `Tested up to:` the current
+  stable major.minor (never above the current RC). Keep the three in sync
+  between `stackbeam.php` and `readme.txt`.
+- WordPress Coding Standards (WPCS 3.x) are the law: tabs, Yoda conditions,
+  `esc_*` on every output, `sanitize_*`/`wp_unslash` on every input, nonces
+  and `current_user_can( 'manage_options' )` on every admin action and REST
+  route. PHPCS must pass with zero errors before a commit.
+- No Composer autoloader at runtime: `includes/Autoloader.php` maps
+  `Stackbeam\Foo\Bar` to `includes/Foo/Bar.php`.
+- Use PHP 8.1 features freely (enums, readonly, `never`) but nothing from 8.2+,
+  because the floor is 8.1. PHPCompatibilityWP enforces it.
+- Remote calls only through `Stackbeam\Api\Client` (`wp_remote_*`, explicit
+  timeouts, no `curl_*`). The browser never calls the API directly.
+- Detectors are pure: read WordPress state, return a value object, no side
+  effects, no output. Each detector has a fixture-based unit test.
+- Anything that leaves the site must be in the allow-list mapper *and* in the
+  opt-in text *and* in `readme.txt` → "External services". One test checks the
+  first two agree.
+- Never `eval`, never fetch remote code, never write files.
+- Strings: `__()` / `esc_html__()` with the `stackbeam` domain.
+
+### API (TypeScript)
+
+- Strict TypeScript, ESM, Node 24. Fastify with zod schemas on every route;
+  the schema is the contract and generates `docs/api/openapi.json`.
+- Every LLM provider implements `LlmProvider` from `src/llm/provider.ts` and
+  lives in `src/llm/providers/<id>.ts`. Prompt text lives in
+  `src/llm/prompts/audit.vN.ts`; changing the prompt bumps `PROMPT_VERSION`.
+- Knowledge YAML is validated by a zod schema at startup; an invalid rule file
+  fails the boot, not the audit.
+- Never log request bodies, site keys or raw snapshots. Log ids and timings.
+- Config only via env (`src/config.ts`, validated with zod at boot). No
+  secrets in the repo; `.env.example` lists every variable.
+- Tests: vitest. Provider classes are tested against recorded fixtures, not
+  live APIs. The rules-only fallback has tests per knowledge file.
+- Keep dependencies few. Before adding a package, check whether 20 lines of
+  code do the job.
+
+### Git
+
+- Default branch `main`, protected by CI. Work on short-lived branches,
+  squash-merge. Conventional Commits (`feat(plugin): …`, `fix(api): …`,
+  `docs: …`, `chore(ci): …`).
+- Author: `Viacheslav Tykhenkyi <4zik88@gmail.com>` (repo-local git config).
+  No `Co-Authored-By` trailers or tool attributions in commits or PRs.
+- Assistant/editor tooling files (agent instruction files, per-tool settings
+  folders) are never committed; keep them in `.git/info/exclude`.
+- Commit at least once per working session, push before closing the laptop.
+  The previous codebase was lost; the remote is the backup.
+- Tag plugin releases `plugin-vX.Y.Z` and API releases `api-vX.Y.Z`.
+
+## How to work
+
+1. Pick the next unchecked item in `ROADMAP.md`; do not skip ahead.
+2. For anything bigger than a one-file change, write the plan first, then
+   code. Tests first for detectors, providers and rules.
+3. Run the relevant lint/analyze/test commands before claiming done.
+4. Browser checks of the admin UI use the wp-env site on `:8890`.
+5. When a decision is made that is not derivable from the code, append an
+   ADR to `DECISIONS.md` in the same PR.
+6. Do not introduce: a web dashboard, user accounts, billing, one-click fix
+   implementations, paid LLM usage, or translations, unless `ROADMAP.md`
+   has reached the phase that unlocks them.
+
+## Known traps
+
+- Docker Desktop once bound port 8888 itself; wp-env is pinned to 8890/8891.
+- `host.docker.internal` works on macOS Docker Desktop and OrbStack; Linux CI
+  needs `--add-host host.docker.internal:host-gateway`.
+- PageSpeed Insights needs separate calls for mobile and desktop and takes
+  10–30 s each; never call it from a synchronous request.
+- Free LLM tiers change limits without notice; limits live in config, not in
+  code, and the rules-only fallback must always work with the LLM disabled.
+- WordPress.org review: no external call before explicit opt-in, no
+  paywalled or "sandbox" features, no remote code, `Stable tag` must not be
+  `trunk`, 2FA on the wordpress.org account.

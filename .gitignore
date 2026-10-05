@@ -1,0 +1,27 @@
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# PHP dev tooling
+plugin/vendor/
+plugin/.phpunit.result.cache
+plugin/.phpunit.cache/
+
+# API runtime data (SQLite)
+api/data/
+
+# Build output
+/dist/
