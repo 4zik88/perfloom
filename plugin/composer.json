@@ -1,0 +1,32 @@
+{
+  "name": "stackbeam/stackbeam",
+  "description": "Stackbeam WordPress plugin. Composer is used for dev tooling only; nothing from vendor/ is shipped.",
+  "type": "wordpress-plugin",
+  "license": "GPL-2.0-or-later",
+  "require": {},
+  "require-dev": {
+    "wp-coding-standards/wpcs": "^3.4",
+    "phpcompatibility/phpcompatibility-wp": "^2.1",
+    "dealerdirect/phpcodesniffer-composer-installer": "^1.2",
+    "phpstan/phpstan": "^2.2",
+    "szepeviktor/phpstan-wordpress": "^2.0",
+    "php-stubs/wordpress-stubs": "^7.1",
+    "phpunit/phpunit": "^9.6",
+    "yoast/phpunit-polyfills": "^4.0"
+  },
+  "config": {
+    "platform": {
+      "php": "8.1.99"
+    },
+    "allow-plugins": {
+      "dealerdirect/phpcodesniffer-composer-installer": true
+    },
+    "sort-packages": true
+  },
+  "scripts": {
+    "lint": "phpcs",
+    "lint:fix": "phpcbf",
+    "analyze": "phpstan analyse --memory-limit=1G --no-progress",
+    "test": "npx wp-env run tests-cli --env-cwd=wp-content/plugins/stackbeam vendor/bin/phpunit"
+  }
+}

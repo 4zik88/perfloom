@@ -1,0 +1,15 @@
+{
+  "name": "stackbeam-plugin-dev",
+  "private": true,
+  "description": "Dev-only tooling for the Stackbeam WordPress plugin. Not shipped.",
+  "license": "GPL-2.0-or-later",
+  "scripts": {
+    "env:start": "wp-env start",
+    "env:stop": "wp-env stop",
+    "env:destroy": "wp-env destroy",
+    "env:cli": "wp-env run cli"
+  },
+  "devDependencies": {
+    "@wordpress/env": "^11.16.0"
+  }
+}
