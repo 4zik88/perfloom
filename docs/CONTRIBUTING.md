@@ -66,7 +66,8 @@ npm run typecheck
 npm test                      # vitest
 npm run db:generate           # drizzle-kit: new migration from src/db/schema.ts
 npm run db:migrate            # apply migrations to ./data/stackbeam.db
-docker compose up --build     # prod-like run (api + caddy)
+docker compose up --build     # prod-like run (api + caddy); https://api.localhost/healthz
+HTTP_PORT=8080 HTTPS_PORT=8443 docker compose up -d   # if 80/443 are taken locally
 ```
 
 Inside wp-env the plugin reaches the host API at
@@ -147,6 +148,16 @@ Inside wp-env the plugin reaches the host API at
 ## Known traps
 
 - Docker Desktop once bound port 8888 itself; wp-env is pinned to 8890/8891.
+- The repo folder is `plugin/`, but wp-env mounts it as
+  `wp-content/plugins/stackbeam` through `mappings` in `.wp-env.json`, and
+  activates it in `afterStart`. Do not switch back to `"plugins": ["."]`,
+  which would name the plugin `plugin`.
+- The WP core test suite of the tests env (WP 6.6) refuses PHPUnit 10+, so
+  PHPUnit stays on 9.6 with Yoast polyfills until the WP floor moves.
+- `better-sqlite3` compiles from source in Docker; the build stages install
+  python3, make and g++. The runtime stage does not need them.
+- Ports 80/443 may be held locally by Local WP's router; override
+  `HTTP_PORT`/`HTTPS_PORT` for `docker compose`.
 - `host.docker.internal` works on macOS Docker Desktop and OrbStack; Linux CI
   needs `--add-host host.docker.internal:host-gateway`.
 - PageSpeed Insights needs separate calls for mobile and desktop and takes

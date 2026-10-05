@@ -1,0 +1,14 @@
+# Production: set API_DOMAIN=api.stackbeam.dev and SITE_DOMAIN=stackbeam.dev in .env;
+# Caddy then obtains and renews TLS certificates automatically.
+# Locally the defaults use *.localhost with Caddy's internal CA.
+
+{$API_DOMAIN:api.localhost} {
+	encode zstd gzip
+	reverse_proxy api:3100
+}
+
+{$SITE_DOMAIN:localhost} {
+	encode zstd gzip
+	root * /srv/landing
+	file_server
+}

@@ -21,18 +21,19 @@ validation gate, not by this file.
 ### Week 1 (Oct 6–12) · Repo, environments, accounts
 
 Build (~5 h):
-- [ ] `git init`, GitHub repo (private), `main` protected, `.gitignore`,
-      commit all `docs/`.
-- [ ] Repo layout from `docs/CONTRIBUTING.md`; `plugin/` with `stackbeam.php` header,
+- [x] `git init`, GitHub repo (private), `.gitignore`, commit all `docs/`.
+      Branch protection is not available for private repos on the free
+      GitHub plan; rule instead: `main` changes only through green PRs.
+- [x] Repo layout from `docs/CONTRIBUTING.md`; `plugin/` with `stackbeam.php` header,
       autoloader, empty *Tools → Stackbeam* page.
-- [ ] `plugin/.wp-env.json` (ports 8890/8891, dev PHP 8.3, tests PHP 8.1 +
+- [x] `plugin/.wp-env.json` (ports 8890/8891, dev PHP 8.3, tests PHP 8.1 +
       WP 6.6); `composer.json` dev tooling; `phpcs.xml.dist`,
       `phpstan.neon.dist`; `composer lint` and `composer analyze` pass on the
       skeleton.
-- [ ] `api/` skeleton: Fastify + TS + zod config, `GET /healthz`, Drizzle +
+- [x] `api/` skeleton: Fastify + TS + zod config, `GET /healthz`, Drizzle +
       SQLite with first migration (`sites`, `jobs`), Dockerfile,
       `docker-compose.yml` with Caddy, `.env.example`.
-- [ ] `.github/workflows/ci.yml`: plugin lint + analyze on PHP 8.1/8.3; API
+- [x] `.github/workflows/ci.yml`: plugin lint + analyze on PHP 8.1/8.3; API
       lint + typecheck + test.
 
 Accounts and checks (~2 h, start early, approvals take time):
