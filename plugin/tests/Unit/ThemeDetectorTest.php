@@ -28,7 +28,6 @@ final class ThemeDetectorTest extends TestCase {
 				array(
 					'family'  => 'theme',
 					'slug'    => 'hello-elementor',
-					'name'    => 'Hello Elementor',
 					'version' => '3.4.4',
 					'meta'    => (object) array(
 						'block_theme' => false,

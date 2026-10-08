@@ -101,6 +101,35 @@ final class StackDetectorTest extends TestCase {
 		$json     = (string) wp_json_encode( $snapshot );
 
 		$this->assertStringNotContainsString( '"meta":[]', $json );
-		$this->assertStringContainsString( '"slug":"litespeed-cache","name":"LiteSpeed Cache","version":"7.5.0.1","meta":{}', $json );
+		$this->assertStringContainsString( '"slug":"litespeed-cache","version":"7.5.0.1","meta":{}', $json );
+	}
+
+	/**
+	 * Header names (often the client's name for custom themes) never appear in the snapshot.
+	 */
+	public function test_header_names_are_not_serialised(): void {
+		$state = FixtureSiteState::load( 'divi-child-rocket' )->with(
+			array(
+				'theme' => array(
+					'slug'    => 'acme-dental-child',
+					'name'    => 'Acme Dental Child',
+					'version' => '1.0.0',
+				),
+			)
+		);
+
+		$json = (string) wp_json_encode( ( new StackDetector( $state ) )->snapshot()->to_array() );
+
+		$this->assertStringNotContainsString( 'Acme Dental', $json );
+		$this->assertStringNotContainsString( '"name"', $json );
+	}
+
+	/**
+	 * Every family has a label, so new cases cannot break the admin table.
+	 */
+	public function test_every_family_has_a_label(): void {
+		foreach ( Family::cases() as $family ) {
+			$this->assertNotSame( '', Family::label_of( $family ) );
+		}
 	}
 }

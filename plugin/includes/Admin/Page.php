@@ -7,6 +7,7 @@
 
 namespace Stackbeam\Admin;
 
+use Stackbeam\Detector\Family;
 use Stackbeam\Detector\Snapshot;
 use Stackbeam\Detector\StackDetector;
 
@@ -77,13 +78,7 @@ final class Page {
 	 * @param Snapshot $snapshot Detector result.
 	 */
 	private function render_snapshot( Snapshot $snapshot ): void {
-		$families = array(
-			'theme'        => __( 'Theme', 'stackbeam' ),
-			'parent_theme' => __( 'Parent theme', 'stackbeam' ),
-			'page_builder' => __( 'Page builder / editor', 'stackbeam' ),
-			'cache_plugin' => __( 'Cache / optimisation', 'stackbeam' ),
-		);
-		$env      = $snapshot->environment;
+		$env = $snapshot->environment;
 		?>
 		<h2><?php esc_html_e( 'Detected stack', 'stackbeam' ); ?></h2>
 		<table class="widefat striped stackbeam-components">
@@ -101,7 +96,7 @@ final class Page {
 				<?php endif; ?>
 				<?php foreach ( $snapshot->components as $component ) : ?>
 					<tr data-slug="<?php echo esc_attr( $component->slug ); ?>">
-						<td><?php echo esc_html( $families[ $component->family->value ] ); ?></td>
+						<td><?php echo esc_html( Family::label_of( $component->family ) ); ?></td>
 						<td><?php echo esc_html( $component->name ); ?></td>
 						<td><?php echo esc_html( $component->version ?? '—' ); ?></td>
 						<td><?php echo esc_html( self::format_meta( $component->meta ) ); ?></td>

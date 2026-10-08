@@ -173,7 +173,7 @@ dev-only dependency manager for PHPCS/PHPStan (see `CONTRIBUTING.md`).
 ### 3.1 StackDetector design
 
 - Each detector returns a list of `Component { family, slug, name, version?,
-  meta{} }` (empty when nothing is found). Detectors read WordPress only
+  meta{} }` (`name` is for display only and is not serialised, §3.2) (empty when nothing is found). Detectors read WordPress only
   through the `SiteState` interface, so each one is unit-tested against
   fixture stacks in `plugin/tests/fixtures/`. Detection prefers facts
   WordPress knows (active plugins by directory slug, `wp_get_theme`, option
@@ -206,9 +206,9 @@ Served by `GET /wp-json/stackbeam/v1/stack` and, from week 6, sent to the API.
 {
   "schema_version": 1,
   "components": [
-    { "family": "cache_plugin", "slug": "litespeed-cache", "name": "LiteSpeed Cache", "version": "7.9.1", "meta": {} },
-    { "family": "page_builder", "slug": "elementor", "name": "Elementor", "version": "4.3.4", "meta": { "pro": false } },
-    { "family": "theme", "slug": "twentytwentyfive", "name": "Twenty Twenty-Five", "version": "1.5",
+    { "family": "cache_plugin", "slug": "litespeed-cache", "version": "7.9.1", "meta": {} },
+    { "family": "page_builder", "slug": "elementor", "version": "4.3.4", "meta": { "pro": false } },
+    { "family": "theme", "slug": "twentytwentyfive", "version": "1.5",
       "meta": { "block_theme": true, "child_theme": false } }
   ],
   "plugins": [ { "slug": "woocommerce", "version": "11.2.0" } ],
@@ -225,6 +225,13 @@ Served by `GET /wp-json/stackbeam/v1/stack` and, from week 6, sent to the API.
 - Families in v1: `theme`, `parent_theme`, `page_builder`, `cache_plugin`.
 - `meta` is always a JSON object (`{}` when empty) with scalar values only.
 - `version` is `null` when the header has none.
+- Theme and plugin header **names are never serialised**: a custom theme's
+  name is often the client's name. Names are shown on the admin page only.
+- Open item for week 6 (allow-list mapper, §4): custom slugs can be just as
+  identifying (`acme-dental-child`, `acme-site-functions`). Before anything
+  leaves the site, the mapper sends only slugs known from wordpress.org or
+  the knowledge base and replaces the rest with `{ "slug": null, "custom":
+  true, "version": null }`. The local REST route keeps the full list.
 - `server_software` keeps only product and major.minor (`Apache/2.4`), or
   `unknown`; OS and build strings are dropped (ADR-011).
 
