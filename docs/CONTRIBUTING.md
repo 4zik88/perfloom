@@ -46,6 +46,7 @@ Plugin (run from `plugin/`):
 npm install                   # pulls @wordpress/env
 npm run env:start             # WP on http://localhost:8890 (admin/password), tests env on :8891
 npm run env:stop
+npm run env:seed              # install + activate Elementor, LiteSpeed Cache, WooCommerce (detector test site)
 composer install              # dev tooling only
 composer lint                 # phpcs (WordPress + PHPCompatibilityWP, testVersion 8.1-)
 composer lint:fix             # phpcbf
@@ -147,6 +148,9 @@ Inside wp-env the plugin reaches the host API at
 
 ## Known traps
 
+- Activate WooCommerce and Elementor in separate WP-CLI calls (as `env:seed`
+  does): WooCommerce's CLI runner fires `rest_api_init` during activation and
+  Elementor fatals if it is activated in the same process.
 - Docker Desktop once bound port 8888 itself; wp-env is pinned to 8890/8891.
 - The repo folder is `plugin/`, but wp-env mounts it as
   `wp-content/plugins/stackbeam` through `mappings` in `.wp-env.json`, and

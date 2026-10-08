@@ -140,12 +140,16 @@ stackbeam/
 │  │  └─ views/                  # PHP templates, core admin markup
 │  ├─ Detector/
 │  │  ├─ StackDetector.php       # orchestrates, returns Snapshot
-│  │  ├─ Snapshot.php            # immutable value object → array → JSON
-│  │  ├─ DetectorInterface.php   # id(), detect(): ?Component
+│  │  ├─ Snapshot.php            # immutable value object → array → JSON (schema v1, §3.2)
+│  │  ├─ Component.php, Family.php (enum), Environment.php
+│  │  ├─ DetectorInterface.php   # detect( SiteState ): list<Component>
+│  │  ├─ SiteState.php           # read-only view of WP; detectors never call WP directly
+│  │  ├─ WordPressSiteState.php  # the real implementation (tests use a fixture one)
+│  │  ├─ PluginInfo.php, ThemeInfo.php, PluginMatcher.php
 │  │  └─ Detectors/              # one class per component family
-│  │     ├─ Theme.php, PageBuilder.php, CachePlugin.php, Cdn.php,
-│  │     ├─ ImageOptimizer.php, KeyPlugins.php, Environment.php,
-│  │     └─ CacheSettings/       # per-plugin whitelisted settings readers
+│  │     ├─ ThemeDetector.php, PageBuilderDetector.php, CachePluginDetector.php
+│  │     ├─ CdnDetector.php, ImageOptimizerDetector.php, KeyPluginsDetector.php   (week 3)
+│  │     └─ CacheSettings/       # per-plugin whitelisted settings readers (week 3)
 │  │        ├─ LiteSpeedCache.php, WpRocket.php, W3TotalCache.php ...
 │  ├─ Api/
 │  │  ├─ Client.php              # wp_remote_* wrapper, auth, retries, errors
@@ -168,10 +172,21 @@ dev-only dependency manager for PHPCS/PHPStan (see `CONTRIBUTING.md`).
 
 ### 3.1 StackDetector design
 
-- Each detector returns a `Component { family, slug, name, version?, meta[] }`
-  or `null`. Detection prefers facts WordPress knows (`is_plugin_active`,
-  `wp_get_theme`, class/constant existence, option presence) over HTML
-  sniffing. HTML/headers are used only for CDN detection on the front end.
+- Each detector returns a list of `Component { family, slug, name, version?,
+  meta{} }` (empty when nothing is found). Detectors read WordPress only
+  through the `SiteState` interface, so each one is unit-tested against
+  fixture stacks in `plugin/tests/fixtures/`. Detection prefers facts
+  WordPress knows (active plugins by directory slug, `wp_get_theme`, option
+  presence) over HTML sniffing. HTML/headers are used only for CDN detection
+  on the front end.
+- Plugins are matched by directory slug, not main-file name, and several
+  directory slugs may map to one canonical slug (`bb-plugin` and
+  `beaver-builder-lite-version` → `beaver-builder`). Canonical slugs are what
+  the knowledge layer keys on.
+- Theme-based builders (Divi, Extra, Bricks) are detected through the active
+  or parent theme. When no builder is found, the editor in use is reported
+  (`block-editor` or `classic-editor`, `meta.fallback: true`) so the snapshot
+  always has a page-builder entry.
 - Settings readers read a **whitelist** of keys from the target plugin's
   options and return booleans/enums, never raw option dumps. The whitelist is
   the full list of what can leave the site, and it is part of the opt-in text.
@@ -181,6 +196,37 @@ dev-only dependency manager for PHPCS/PHPStan (see `CONTRIBUTING.md`).
   Kept lightweight; PSI is the real lab source.
 - Deterministic: same site, same config → identical `Snapshot`, so the
   fingerprint cache (§6) works.
+
+### 3.2 Snapshot schema v1
+
+Served by `GET /wp-json/stackbeam/v1/stack` and, from week 6, sent to the API.
+`schema_version` is bumped on any key or meaning change.
+
+```json
+{
+  "schema_version": 1,
+  "components": [
+    { "family": "cache_plugin", "slug": "litespeed-cache", "name": "LiteSpeed Cache", "version": "7.9.1", "meta": {} },
+    { "family": "page_builder", "slug": "elementor", "name": "Elementor", "version": "4.3.4", "meta": { "pro": false } },
+    { "family": "theme", "slug": "twentytwentyfive", "name": "Twenty Twenty-Five", "version": "1.5",
+      "meta": { "block_theme": true, "child_theme": false } }
+  ],
+  "plugins": [ { "slug": "woocommerce", "version": "11.2.0" } ],
+  "environment": {
+    "php_version": "8.3.31", "wp_version": "7.1.3", "server_software": "Apache/2.4",
+    "object_cache": false, "multisite": false, "active_plugin_count": 4
+  }
+}
+```
+
+- `components` are sorted by `family`, then `slug`. `plugins` lists *every*
+  active plugin (slug and version only, sorted by slug); key-plugin
+  classification on top of it arrives in week 3.
+- Families in v1: `theme`, `parent_theme`, `page_builder`, `cache_plugin`.
+- `meta` is always a JSON object (`{}` when empty) with scalar values only.
+- `version` is `null` when the header has none.
+- `server_software` keeps only product and major.minor (`Apache/2.4`), or
+  `unknown`; OS and build strings are dropped (ADR-011).
 
 ## 4. Data that leaves the customer's site
 
