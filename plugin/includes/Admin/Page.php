@@ -96,7 +96,7 @@ final class Page {
 				<?php endif; ?>
 				<?php foreach ( $snapshot->components as $component ) : ?>
 					<tr data-slug="<?php echo esc_attr( $component->slug ); ?>">
-						<td><?php echo esc_html( Family::label_of( $component->family ) ); ?></td>
+						<td><?php echo esc_html( self::family_label( $component->family ) ); ?></td>
 						<td><?php echo esc_html( $component->name ); ?></td>
 						<td><?php echo esc_html( $component->version ?? '—' ); ?></td>
 						<td><?php echo esc_html( self::format_meta( $component->meta ) ); ?></td>
@@ -128,6 +128,20 @@ final class Page {
 			?>
 		</p>
 		<?php
+	}
+
+	/**
+	 * Translated label for a component family.
+	 *
+	 * @param Family $family Family to label.
+	 */
+	public static function family_label( Family $family ): string {
+		return match ( $family ) {
+			Family::Theme       => __( 'Theme', 'stackbeam' ),
+			Family::ParentTheme => __( 'Parent theme', 'stackbeam' ),
+			Family::PageBuilder => __( 'Page builder / editor', 'stackbeam' ),
+			Family::CachePlugin => __( 'Cache / optimisation', 'stackbeam' ),
+		};
 	}
 
 	/**

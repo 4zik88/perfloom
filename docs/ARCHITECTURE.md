@@ -173,7 +173,8 @@ dev-only dependency manager for PHPCS/PHPStan (see `CONTRIBUTING.md`).
 ### 3.1 StackDetector design
 
 - Each detector returns a list of `Component { family, slug, name, version?,
-  meta{} }` (`name` is for display only and is not serialised, §3.2) (empty when nothing is found). Detectors read WordPress only
+  meta{} }`, empty when nothing is found. `name` is for display only and is
+  not serialised (§3.2). Detectors read WordPress only
   through the `SiteState` interface, so each one is unit-tested against
   fixture stacks in `plugin/tests/fixtures/`. Detection prefers facts
   WordPress knows (active plugins by directory slug, `wp_get_theme`, option

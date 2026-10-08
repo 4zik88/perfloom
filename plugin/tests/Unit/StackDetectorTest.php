@@ -129,7 +129,7 @@ final class StackDetectorTest extends TestCase {
 	 */
 	public function test_every_family_has_a_label(): void {
 		foreach ( Family::cases() as $family ) {
-			$this->assertNotSame( '', Family::label_of( $family ) );
+			$this->assertNotSame( '', \Stackbeam\Admin\Page::family_label( $family ) );
 		}
 	}
 }
