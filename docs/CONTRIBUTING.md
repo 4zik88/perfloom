@@ -71,6 +71,7 @@ npm test                      # vitest
 npm run db:generate           # drizzle-kit: new migration from src/db/schema.ts
 npm run db:migrate            # apply migrations to ./data/perfloom.db
 docker compose up --build     # prod-like run (api + caddy); https://api.localhost/healthz
+HTTP_PORT=8080 HTTPS_PORT=8443 docker compose up -d   # if 80/443 are taken locally
 ```
 
 Landing page (`landing/`, static, no build step):
@@ -79,7 +80,6 @@ Landing page (`landing/`, static, no build step):
 cd landing && python3 -m http.server 8080 --bind 127.0.0.1   # http://localhost:8080
 # The page calls http://localhost:3100 when served from localhost; run the API
 # with LANDING_ORIGINS=http://localhost:8080 (the .env.example default includes it).
-HTTP_PORT=8080 HTTPS_PORT=8443 docker compose up -d   # if 80/443 are taken locally
 ```
 
 Inside wp-env the plugin reaches the host API at
