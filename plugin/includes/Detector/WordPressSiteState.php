@@ -15,6 +15,28 @@ defined( 'ABSPATH' ) || exit;
 final class WordPressSiteState implements SiteState {
 
 	/**
+	 * Transient that caches the home-page result (counts and CDN headers only).
+	 */
+	public const HOME_PAGE_TRANSIENT = 'perfloom_home_page';
+
+	/**
+	 * How long a successful fetch is reused.
+	 */
+	private const HOME_PAGE_TTL = HOUR_IN_SECONDS;
+
+	/**
+	 * How long a failed fetch is reused, so a glitch does not stick for an hour.
+	 */
+	private const HOME_PAGE_FAILURE_TTL = 5 * MINUTE_IN_SECONDS;
+
+	/**
+	 * Per-request cache of the home page.
+	 *
+	 * @var HomePage|null
+	 */
+	private ?HomePage $home_page = null;
+
+	/**
 	 * Cached active plugin list.
 	 *
 	 * @var list<PluginInfo>|null
@@ -132,6 +154,95 @@ final class WordPressSiteState implements SiteState {
 		} catch ( \Throwable $e ) {
 			return null; // A broken W3TC install must not break detection; its settings are simply absent.
 		}
+	}
+
+	/**
+	 * {@inheritDoc}
+	 *
+	 * One request to home_url( '/' ) at most per hour (R-13): 10 s timeout, a
+	 * cache-bypass header, no retries. Only counts and CDN headers are kept.
+	 */
+	public function home_page(): HomePage {
+		if ( null !== $this->home_page ) {
+			return $this->home_page;
+		}
+
+		$cached = HomePage::from_cache( get_transient( self::HOME_PAGE_TRANSIENT ) );
+		if ( null !== $cached ) {
+			$this->home_page = $cached;
+			return $cached;
+		}
+
+		$response = wp_remote_get(
+			home_url( '/' ),
+			array(
+				'timeout'             => 10,
+				'redirection'         => 3,
+				'headers'             => array( 'Cache-Control' => 'no-cache' ),
+				'user-agent'          => 'Perfloom/' . \Perfloom\VERSION . ' (+https://perfloom.dev)',
+				'limit_response_size' => HomePageParser::MAX_BYTES,
+				// Same as core's loopback requests: local and staging sites often use self-signed certificates.
+				'sslverify'           => (bool) apply_filters( 'https_local_ssl_verify', false ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core filter, not ours.
+			)
+		);
+
+		$page = self::home_page_from_response( $response );
+		set_transient( self::HOME_PAGE_TRANSIENT, $page->to_cache(), $page->fetched ? self::HOME_PAGE_TTL : self::HOME_PAGE_FAILURE_TTL );
+
+		$this->home_page = $page;
+		return $page;
+	}
+
+	/**
+	 * Maps a wp_remote_get() result to a HomePage.
+	 *
+	 * @param array<string, mixed>|\WP_Error $response HTTP API result.
+	 */
+	private static function home_page_from_response( array|\WP_Error $response ): HomePage {
+		if ( is_wp_error( $response ) ) {
+			return HomePage::failed( false !== stripos( $response->get_error_message(), 'timed out' ) ? 'timeout' : 'http_error' );
+		}
+
+		if ( self::redirected_off_site( $response ) ) {
+			return HomePage::failed( 'redirected_off_site', (int) wp_remote_retrieve_response_code( $response ) );
+		}
+
+		$raw = wp_remote_retrieve_headers( $response );
+		if ( $raw instanceof \WpOrg\Requests\Utility\CaseInsensitiveDictionary ) {
+			$raw = $raw->getAll();
+		}
+		$headers = array();
+		foreach ( (array) $raw as $name => $value ) {
+			$headers[ strtolower( (string) $name ) ] = $value;
+		}
+		$content_type = $headers['content-type'] ?? '';
+
+		return HomePageParser::parse(
+			(int) wp_remote_retrieve_response_code( $response ),
+			is_string( $content_type ) ? $content_type : '',
+			$headers,
+			(string) wp_remote_retrieve_body( $response )
+		);
+	}
+
+	/**
+	 * Whether redirects ended on another host than the site's own (www. ignored),
+	 * in which case the counts and headers belong to some other site.
+	 *
+	 * @param array<string, mixed> $response HTTP API result.
+	 */
+	private static function redirected_off_site( array $response ): bool {
+		$http = $response['http_response'] ?? null;
+		if ( ! $http instanceof \WP_HTTP_Requests_Response ) {
+			return false;
+		}
+		$final = wp_parse_url( (string) $http->get_response_object()->url, PHP_URL_HOST );
+		$home  = wp_parse_url( home_url(), PHP_URL_HOST );
+		if ( ! is_string( $final ) || ! is_string( $home ) ) {
+			return false;
+		}
+		$strip = static fn( string $host ): string => (string) preg_replace( '/^www\./', '', strtolower( $host ) );
+		return $strip( $final ) !== $strip( $home );
 	}
 
 	/**

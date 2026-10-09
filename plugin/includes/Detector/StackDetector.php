@@ -8,6 +8,7 @@
 namespace Perfloom\Detector;
 
 use Perfloom\Detector\Detectors\CachePluginDetector;
+use Perfloom\Detector\Detectors\CdnDetector;
 use Perfloom\Detector\Detectors\ImageOptimizerDetector;
 use Perfloom\Detector\Detectors\KeyPluginsDetector;
 use Perfloom\Detector\Detectors\PageBuilderDetector;
@@ -40,6 +41,7 @@ final class StackDetector {
 			new CachePluginDetector(),
 			new ImageOptimizerDetector(),
 			new KeyPluginsDetector(),
+			new CdnDetector(),
 		);
 	}
 
@@ -59,6 +61,6 @@ final class StackDetector {
 			array_push( $components, ...$detector->detect( $this->state ) );
 		}
 
-		return new Snapshot( $components, $this->state->active_plugins(), Environment::from_state( $this->state ) );
+		return new Snapshot( $components, $this->state->active_plugins(), Environment::from_state( $this->state ), $this->state->home_page() );
 	}
 }

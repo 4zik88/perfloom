@@ -41,6 +41,7 @@ final class AdminPageTest extends WP_UnitTestCase {
 		$html = (string) ob_get_clean();
 
 		$this->assertStringContainsString( 'Perfloom ' . \Perfloom\VERSION, $html );
+		$this->assertStringContainsString( 'perfloom-home-page-error', $html, 'real HTTP is blocked in tests, so the fetch fails gracefully' );
 	}
 
 	/**

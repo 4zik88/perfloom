@@ -8,6 +8,7 @@
 namespace Perfloom\Admin;
 
 use Perfloom\Detector\Family;
+use Perfloom\Detector\HomePage;
 use Perfloom\Detector\Snapshot;
 use Perfloom\Detector\StackDetector;
 
@@ -118,6 +119,7 @@ final class Page {
 				<tr><th scope="row"><?php esc_html_e( 'Active plugins', 'perfloom' ); ?></th><td><?php echo esc_html( (string) $env->active_plugin_count ); ?></td></tr>
 			</tbody>
 		</table>
+		<?php $this->render_home_page( $snapshot->home_page ); ?>
 		<p class="description">
 			<?php
 			echo esc_html(
@@ -129,6 +131,49 @@ final class Page {
 			);
 			?>
 		</p>
+		<?php
+	}
+
+	/**
+	 * Renders the home-page fetch result: counts, or why they are missing.
+	 *
+	 * @param HomePage $page Home-page fetch result.
+	 */
+	private function render_home_page( HomePage $page ): void {
+		?>
+		<h2><?php esc_html_e( 'Home page', 'perfloom' ); ?></h2>
+		<?php if ( ! $page->fetched ) : ?>
+			<p class="perfloom-home-page-error">
+				<?php
+				echo esc_html(
+					sprintf(
+						/* translators: %s: short error code such as "timeout" or "http_403". */
+						__( 'The home page could not be fetched from the server (%s), so asset counts are unavailable. Perfloom retries in a few minutes.', 'perfloom' ),
+						(string) $page->error
+					)
+				);
+				?>
+			</p>
+			<?php
+			return;
+		endif;
+		$rows = array(
+			__( 'HTML size', 'perfloom' )            => sprintf( '%d KB', $page->html_kb ),
+			__( 'Elements on the page', 'perfloom' ) => (string) $page->dom_nodes,
+			__( 'External scripts', 'perfloom' )     => (string) $page->scripts,
+			__( 'Delayed scripts', 'perfloom' )      => (string) $page->delayed_scripts,
+			__( 'Inline scripts', 'perfloom' )       => (string) $page->inline_scripts,
+			__( 'External stylesheets', 'perfloom' ) => (string) $page->styles,
+			__( 'Inline style blocks', 'perfloom' )  => (string) $page->inline_styles,
+		);
+		?>
+		<table class="widefat striped perfloom-home-page">
+			<tbody>
+				<?php foreach ( $rows as $label => $value ) : ?>
+					<tr><th scope="row"><?php echo esc_html( $label ); ?></th><td><?php echo esc_html( $value ); ?></td></tr>
+				<?php endforeach; ?>
+			</tbody>
+		</table>
 		<?php
 	}
 
@@ -145,6 +190,7 @@ final class Page {
 			Family::CachePlugin => __( 'Cache / optimisation', 'perfloom' ),
 			Family::ImageOptimizer => __( 'Image optimisation', 'perfloom' ),
 			Family::KeyPlugin => __( 'Key plugin', 'perfloom' ),
+			Family::Cdn => __( 'CDN', 'perfloom' ),
 		};
 	}
 

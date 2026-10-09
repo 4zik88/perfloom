@@ -9,6 +9,7 @@ namespace Perfloom\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
 use Perfloom\Detector\Family;
+use Perfloom\Detector\HomePage;
 use Perfloom\Detector\Snapshot;
 use Perfloom\Detector\StackDetector;
 use Perfloom\Tests\Support\FixtureSiteState;
@@ -25,7 +26,14 @@ final class StackDetectorTest extends TestCase {
 		$snapshot = ( new StackDetector( FixtureSiteState::load( 'elementor-litespeed-woo' ) ) )->snapshot()->to_array();
 
 		$this->assertSame( Snapshot::SCHEMA_VERSION, $snapshot['schema_version'] );
-		$this->assertSame( array( 'schema_version', 'components', 'plugins', 'environment' ), array_keys( $snapshot ) );
+		$this->assertSame( array( 'schema_version', 'components', 'plugins', 'environment', 'home_page' ), array_keys( $snapshot ) );
+		$this->assertSame(
+			array(
+				'fetched' => false,
+				'error'   => 'http_error',
+			),
+			$snapshot['home_page']
+		);
 
 		$components = array();
 		foreach ( $snapshot['components'] as $c ) {
@@ -131,6 +139,33 @@ final class StackDetectorTest extends TestCase {
 
 		$this->assertStringNotContainsString( 'Acme Dental', $json );
 		$this->assertStringNotContainsString( '"name"', $json );
+	}
+
+	/**
+	 * A fetched home page adds counts and, from its headers, a CDN component.
+	 */
+	public function test_home_page_and_cdn_in_snapshot(): void {
+		$page  = new HomePage( true, null, 200, 142, 1834, 23, 4, 11, 9, 6, array( 'cf-ray' => 'abc' ) );
+		$state = FixtureSiteState::load( 'elementor-litespeed-woo' )->with( array( 'home_page' => $page ) );
+
+		$snapshot = ( new StackDetector( $state ) )->snapshot()->to_array();
+
+		$this->assertSame(
+			array(
+				'fetched'         => true,
+				'status'          => 200,
+				'html_kb'         => 142,
+				'dom_nodes'       => 1834,
+				'scripts'         => 23,
+				'delayed_scripts' => 4,
+				'inline_scripts'  => 11,
+				'styles'          => 9,
+				'inline_styles'   => 6,
+			),
+			$snapshot['home_page']
+		);
+		$this->assertContains( 'cdn:cloudflare', array_map( static fn( array $c ): string => $c['family'] . ':' . $c['slug'], $snapshot['components'] ) );
+		$this->assertStringNotContainsString( 'cf-ray', (string) wp_json_encode( $snapshot ) );
 	}
 
 	/**

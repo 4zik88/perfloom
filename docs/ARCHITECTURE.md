@@ -191,22 +191,35 @@ dev-only dependency manager for PHPCS/PHPStan (see `CONTRIBUTING.md`).
 - Settings readers read a **whitelist** of keys from the target plugin's
   options and return booleans/enums, never raw option dumps. The whitelist is
   the full list of what can leave the site, and it is part of the opt-in text.
-- Front-end metrics (enqueued script/style count, total asset bytes if
-  computable, DOM size) come from a single server-side render of the home page
-  via `wp_remote_get` with a cache-bypass header, parsed with `DOMDocument`.
-  Kept lightweight; PSI is the real lab source.
+- Front-end metrics (external and inline script/style counts, element count,
+  HTML size) come from a single server-side fetch of the home page via
+  `wp_remote_get` (10 s timeout, `Cache-Control: no-cache`, body capped at
+  3 MB, a result from another host after redirects is discarded, certificate
+  check as for core's loopback requests), parsed with `DOMDocument`. Scripts
+  whose `src` a cache or lazy-load plugin moved aside (`data-src`,
+  `data-rocket-src`, `data-lazy-src`) count as external scripts and also as
+  `delayed_scripts`. The fetch lives in `WordPressSiteState`, not in a detector,
+  and its result (counts plus the few CDN-relevant response headers, never
+  the HTML) is cached in a transient for 1 hour, 5 minutes after a failure.
+  No asset is downloaded, so there are no byte totals; PSI is the real lab
+  source.
 - Deterministic: same site, same config → identical `Snapshot`, so the
-  fingerprint cache (§6) works.
+  fingerprint cache (§6) works. The exceptions come from the live home-page
+  fetch: the `home_page` counts, and `cdn` components found only through
+  response headers (they vanish while a fetch fails) together with their
+  `meta.via_headers`. Both are left out of the fingerprint.
 
-### 3.2 Snapshot schema v2
+### 3.2 Snapshot schema v3
 
 Served by `GET /wp-json/perfloom/v1/stack` and, from week 6, sent to the API.
 `schema_version` is bumped on any key or meaning change.
 
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "components": [
+    { "family": "cdn", "slug": "cloudflare", "version": null,
+      "meta": { "via_headers": true, "via_plugin": false }, "settings": null },
     { "family": "cache_plugin", "slug": "litespeed-cache", "version": "7.9.1", "meta": {},
       "settings": { "css_minify": true, "js_delay": false, "lazy_load_images": true, "page_cache": true } },
     { "family": "image_optimizer", "slug": "shortpixel", "version": "6.3.4", "meta": {}, "settings": null },
@@ -219,7 +232,10 @@ Served by `GET /wp-json/perfloom/v1/stack` and, from week 6, sent to the API.
   "environment": {
     "php_version": "8.3.31", "wp_version": "7.1.3", "server_software": "Apache/2.4",
     "object_cache": false, "multisite": false, "active_plugin_count": 4
-  }
+  },
+  "home_page": { "fetched": true, "status": 200, "html_kb": 142, "dom_nodes": 1834,
+                 "scripts": 23, "delayed_scripts": 4, "inline_scripts": 11,
+                 "styles": 9, "inline_styles": 6 }
 }
 ```
 
@@ -229,8 +245,9 @@ Served by `GET /wp-json/perfloom/v1/stack` and, from week 6, sent to the API.
   not a `key_plugin`: it is `meta.pro` on the `elementor` page builder.
 - Families in v2: `theme`, `parent_theme`, `page_builder`, `cache_plugin`,
   `image_optimizer` (including LiteSpeed Cache's built-in optimisation,
-  slug `litespeed-image-optimization`, when it is switched on), `key_plugin`.
-  `cdn` follows with the home-page fetch.
+  slug `litespeed-image-optimization`, when it is switched on), `key_plugin`,
+  `cdn` (`cloudflare`, `bunnycdn`, `quic-cloud`, `jetpack-cdn`; `meta`
+  says whether response headers, a plugin/setting, or both gave it away).
 - `settings` is `null` unless a settings reader exists for the component
   (LiteSpeed Cache, WP Rocket, W3 Total Cache). Then it is an object of
   booleans whose keys come only from the whitelist in `CacheSettings::KEYS`:
@@ -240,7 +257,19 @@ Served by `GET /wp-json/perfloom/v1/stack` and, from week 6, sent to the API.
   plugin is *configured* to do: LiteSpeed's `page_cache: true` on a server
   that is not LiteSpeed (and without QUIC.cloud) caches nothing, so the
   knowledge layer reads it together with `environment.server_software`.
+- `home_page` holds counts only. When the fetch fails it is
+  `{ "fetched": false, "error": "<code>" }` with codes `timeout`,
+  `http_error`, `http_<status>`, `not_html`, `empty_body`, `too_large`,
+  `parse_error`, `redirected_off_site`, `no_dom_extension`; CDN detection then relies on plugins and settings
+  (headers of a non-2xx response still count). Raw headers, HTML, URLs and
+  asset hostnames never appear in the snapshot.
+- `home_page` numbers drift slightly between fetches, and header-only `cdn`
+  components depend on the fetch succeeding, so the API's fingerprint (§6)
+  uses non-`cdn` components, versions, settings and metric buckets, plus
+  `cdn` slugs found through a plugin or setting; never `home_page` or
+  `meta.via_headers`.
 - v1 → v2 (2026-10-09): added `settings` and the two new families.
+- v2 → v3 (2026-10-09): added the `cdn` family and `home_page`.
 - `meta` is always a JSON object (`{}` when empty) with scalar values only.
 - `version` is `null` when the header has none.
 - Theme and plugin header **names are never serialised**: a custom theme's
