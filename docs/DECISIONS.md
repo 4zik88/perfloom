@@ -478,3 +478,10 @@ unit of deployment, so moving to a VPS later is about an hour of work.
   keep the nightly `sqlite3 .backup` + off-box copy from week 7, so one
   vendor is never the only copy of the data.
 - The week-1 "confirm the VPS runs Docker" task and risk R-10 are closed.
+
+**Update 2026-10-09.** Railway is the *interim* host. The owner intends to
+move the API to their own VPS later; no date or trigger is set yet. Until
+then, keep `docker-compose.yml` and `Caddyfile` working (the `docker compose
+up` run in `CONTRIBUTING.md` exercises them) so the move stays a
+redeploy, and avoid Railway-only features the VPS could not replace. When
+the move happens, it gets its own ADR.

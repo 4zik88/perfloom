@@ -42,10 +42,10 @@ billing), Neon (SQLite on a volume is zero-ops and sufficient below ~10 req/s),
 Upstash (queue is a DB table + in-process worker). Every one of these can be
 re-introduced behind an interface when a validation threshold is met.
 
-Hosting moved from the owner's VPS to Railway in ADR-018. The Docker image
-is still the unit of deployment, so a VPS (with the repo's
-`docker-compose.yml` and `Caddyfile`) or another container host remains a
-drop-in fallback.
+Hosting moved from the owner's VPS to Railway in ADR-018, as an interim
+host: the API is expected to move to the owner's VPS later. The Docker image
+is still the unit of deployment, so that move (with the repo's
+`docker-compose.yml` and `Caddyfile`) is a redeploy, not a rewrite.
 
 ## 2. How the plugin and the API talk
 
