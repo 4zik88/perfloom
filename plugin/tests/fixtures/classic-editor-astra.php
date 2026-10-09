@@ -2,7 +2,7 @@
 /**
  * Older blog: Astra + Classic Editor + W3 Total Cache + WP Super Cache (two page caches).
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
 return array(

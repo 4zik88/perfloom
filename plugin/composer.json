@@ -1,6 +1,6 @@
 {
-  "name": "stackbeam/stackbeam",
-  "description": "Stackbeam WordPress plugin. Composer is used for dev tooling only; nothing from vendor/ is shipped.",
+  "name": "perfloom/perfloom",
+  "description": "Perfloom WordPress plugin. Composer is used for dev tooling only; nothing from vendor/ is shipped.",
   "type": "wordpress-plugin",
   "license": "GPL-2.0-or-later",
   "require": {},
@@ -27,6 +27,6 @@
     "lint": "phpcs",
     "lint:fix": "phpcbf",
     "analyze": "phpstan analyse --memory-limit=1G --no-progress",
-    "test": "npx wp-env run tests-cli --env-cwd=wp-content/plugins/stackbeam vendor/bin/phpunit"
+    "test": "npx wp-env run tests-cli --env-cwd=wp-content/plugins/perfloom vendor/bin/phpunit"
   }
 }

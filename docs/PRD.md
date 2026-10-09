@@ -1,4 +1,4 @@
-# Stackbeam — Product Requirements (MVP)
+# Perfloom — Product Requirements (MVP)
 
 Status: draft for approval · Owner: Slava · Last updated: 2026-10-05
 
@@ -92,9 +92,9 @@ one-click fixes, free LLM tier, anonymised data, English UI, global market.
 
 ### 4.1 In scope
 
-**Plugin (`stackbeam`, free, GPL-2.0-or-later)**
+**Plugin (`perfloom`, free, GPL-2.0-or-later)**
 
-- One admin page under *Tools → Stackbeam* (no custom top-level menu in MVP).
+- One admin page under *Tools → Perfloom* (no custom top-level menu in MVP).
 - **StackDetector**: detects and reports
   - active theme (+ parent), page builder (Elementor, Divi, Beaver Builder,
     Bricks, WPBakery, Gutenberg-only, Oxygen),
@@ -112,7 +112,7 @@ one-click fixes, free LLM tier, anonymised data, English UI, global market.
   - a small, whitelisted set of *relevant settings* from the detected cache
     plugin (e.g. is CSS/JS minification on, is lazy-load on, is page cache on).
 - **Audit flow**: user clicks *Run audit* → plugin collects the stack snapshot
-  → calls the Stackbeam API → API fetches PageSpeed Insights (mobile +
+  → calls the Perfloom API → API fetches PageSpeed Insights (mobile +
   desktop) for the home page → API asks the LLM for recommendations grounded
   in the snapshot + metrics + knowledge layer → plugin renders the result.
 - **Result UI**: CWV summary (LCP, INP, CLS, field + lab), 5–10 prioritised
@@ -122,17 +122,17 @@ one-click fixes, free LLM tier, anonymised data, English UI, global market.
   primary quality signal).
 - **Privacy by design**: the plugin shows exactly what will be sent before the
   first audit and requires an explicit opt-in. The domain is sent only to the
-  Stackbeam API (needed for PageSpeed Insights); it is *never* forwarded to
+  Perfloom API (needed for PageSpeed Insights); it is *never* forwarded to
   the LLM. See `ARCHITECTURE.md` §Data sent off-site.
 - **Site key**: one API key per site, issued by the API on first opt-in, stored
-  in `stackbeam_settings`. No user accounts in MVP.
+  in `perfloom_settings`. No user accounts in MVP.
 - **Free-tier limits**: N audits per site per day (N decided by provider
   quota, see `ARCHITECTURE.md`), with a clear message when the limit is hit
   and when the audit is served from cache.
 - Audit history: last 10 audits stored locally in the site (one option / small
   custom table), so a maintainer can see "before / after".
 
-**API (`api.stackbeam.dev`, Node + TypeScript, single container on own VPS)**
+**API (`api.perfloom.dev`, Node + TypeScript, single container on own VPS)**
 
 - `POST /v1/audits` and `GET /v1/audits/:id` (async, polled by the plugin).
 - PageSpeed Insights client with per-URL daily cache.
@@ -146,7 +146,7 @@ one-click fixes, free LLM tier, anonymised data, English UI, global market.
 
 **Go-to-market minimum**
 
-- Landing page on `stackbeam.dev` with a waitlist form for the *agency plan*
+- Landing page on `perfloom.dev` with a waitlist form for the *agency plan*
   (white-label reports + monitoring) — this is the validation instrument.
 - Plugin distributed as a ZIP from the landing page during validation;
   WordPress.org submission after validation criteria are met.
@@ -204,7 +204,7 @@ maintain", plus a recommendation thumbs-up rate above a threshold.
 
 ## 6. Open questions
 
-- Is `stackbeam.dev` still registered to Slava? (Interview answer: nothing
+- Is `perfloom.dev` still registered to Slava? (Interview answer: nothing
   survived.) Confirm or re-register in week 1.
 - Home page only, or let the user pick one extra URL (e.g. a product page for
   WooCommerce)? Default: home page only; revisit after first 20 audits.

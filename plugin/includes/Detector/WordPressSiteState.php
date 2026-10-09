@@ -2,10 +2,10 @@
 /**
  * SiteState backed by the running WordPress install.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
-namespace Stackbeam\Detector;
+namespace Perfloom\Detector;
 
 defined( 'ABSPATH' ) || exit;
 

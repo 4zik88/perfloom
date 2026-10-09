@@ -2,10 +2,10 @@
 /**
  * A detected stack component.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
-namespace Stackbeam\Detector;
+namespace Perfloom\Detector;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -18,7 +18,7 @@ final class Component {
 	 * Constructor.
 	 *
 	 * @param Family                         $family  Component family.
-	 * @param string                         $slug    Canonical Stackbeam slug, e.g. "litespeed-cache".
+	 * @param string                         $slug    Canonical Perfloom slug, e.g. "litespeed-cache".
 	 * @param string                         $name    Human-readable name (admin display only, never serialised).
 	 * @param string|null                    $version Installed version, if known.
 	 * @param array<string, bool|int|string> $meta    Extra scalar facts (whitelisted by the detector).

@@ -2,14 +2,14 @@
 /**
  * Tests for Environment.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
-namespace Stackbeam\Tests\Unit;
+namespace Perfloom\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
-use Stackbeam\Detector\Environment;
-use Stackbeam\Tests\Support\FixtureSiteState;
+use Perfloom\Detector\Environment;
+use Perfloom\Tests\Support\FixtureSiteState;
 
 /**
  * Environment facts and server normalisation.

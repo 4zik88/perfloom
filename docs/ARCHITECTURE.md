@@ -1,4 +1,4 @@
-# Stackbeam — Architecture (MVP)
+# Perfloom — Architecture (MVP)
 
 Status: draft for approval · Last updated: 2026-10-05
 
@@ -10,9 +10,9 @@ room for later phases, it says so explicitly and keeps the reservation cheap.
 
 ```
 ┌──────────────────────────────┐         ┌─────────────────────────────────┐
-│  WordPress site (customer)   │  HTTPS  │  api.stackbeam.dev (own VPS)     │
+│  WordPress site (customer)   │  HTTPS  │  api.perfloom.dev (own VPS)     │
 │                              │ ──────▶ │  one Docker Compose stack        │
-│  stackbeam plugin            │         │                                  │
+│  perfloom plugin            │         │                                  │
 │   ├─ StackDetector           │ ◀────── │  ┌─ Caddy (TLS, reverse proxy)   │
 │   ├─ Admin page (Tools →)    │  JSON   │  ├─ api  (Node 24 LTS, Fastify)  │
 │   ├─ API client              │         │  │   ├─ /v1 routes              │
@@ -20,7 +20,7 @@ room for later phases, it says so explicitly and keeps the reservation cheap.
 └──────────────────────────────┘         │  │   ├─ PSI client + cache      │
                                          │  │   ├─ LLM provider layer      │
 ┌──────────────────────────────┐         │  │   └─ knowledge layer (YAML)  │
-│  stackbeam.dev (landing)     │ ──────▶ │  └─ SQLite file (volume)        │
+│  perfloom.dev (landing)     │ ──────▶ │  └─ SQLite file (volume)        │
 │  static HTML, waitlist form  │         └───────────┬──────────┬──────────┘
 └──────────────────────────────┘                     │          │
                                                      ▼          ▼
@@ -53,19 +53,19 @@ shared hosting without shell/Node, the fallback is a free container host
 
 No user accounts. Each site gets one **site key**.
 
-1. First time the admin opens *Tools → Stackbeam*, the plugin shows the opt-in
+1. First time the admin opens *Tools → Perfloom*, the plugin shows the opt-in
    screen listing exactly what will be sent (§4). Nothing leaves the site
    before the admin clicks *Agree and run first audit*.
 2. Plugin calls `POST /v1/sites` with `{ site_url, wp_version, plugin_version,
    verify_token }`. `verify_token` is a random nonce the plugin stored in
-   `stackbeam_settings`.
-3. API fetches `GET {site_url}/?stackbeam_verify=1` and expects the plugin to
+   `perfloom_settings`.
+3. API fetches `GET {site_url}/?perfloom_verify=1` and expects the plugin to
    answer with `verify_token`. This proves the plugin is really installed on
    that domain, which stops anyone from burning our PageSpeed/LLM quota on
    arbitrary URLs. Sites that block the fetch (basic-auth staging, local dev)
    get a clear error and a "local site" mode where PSI is skipped.
 4. API returns `{ site_id, site_key }`. The plugin stores the key in
-   `stackbeam_settings` (same option, one array, as before). The API stores
+   `perfloom_settings` (same option, one array, as before). The API stores
    only `sha256(site_key)`.
 5. Every later request carries `Authorization: Bearer <site_key>`.
 
@@ -93,8 +93,8 @@ Plugin                                      API
   │   {recommendation_id, vote:"up"|"down"}  │
 ```
 
-The browser never talks to `api.stackbeam.dev` directly. The admin page JS
-calls the plugin's own REST namespace (`stackbeam/v1/...`, nonce-protected,
+The browser never talks to `api.perfloom.dev` directly. The admin page JS
+calls the plugin's own REST namespace (`perfloom/v1/...`, nonce-protected,
 `manage_options`), and the PHP side forwards to the API with
 `wp_remote_post`. This keeps the site key server-side and avoids CORS.
 
@@ -117,26 +117,26 @@ something exact to code against.
 
 | Route | Purpose |
 |---|---|
-| `GET /wp-json/stackbeam/v1/stack` | current snapshot (also handy for debugging detectors) |
-| `POST /wp-json/stackbeam/v1/audits` | run: builds snapshot, forwards to API |
-| `GET /wp-json/stackbeam/v1/audits/:id` | poll proxy |
-| `POST /wp-json/stackbeam/v1/audits/:id/feedback` | vote proxy |
-| `GET /?stackbeam_verify=1` | front-end verification responder (no REST, works even if REST is disabled) |
+| `GET /wp-json/perfloom/v1/stack` | current snapshot (also handy for debugging detectors) |
+| `POST /wp-json/perfloom/v1/audits` | run: builds snapshot, forwards to API |
+| `GET /wp-json/perfloom/v1/audits/:id` | poll proxy |
+| `POST /wp-json/perfloom/v1/audits/:id/feedback` | vote proxy |
+| `GET /?perfloom_verify=1` | front-end verification responder (no REST, works even if REST is disabled) |
 
 ## 3. Plugin internals
 
 ```
-stackbeam/
-├─ stackbeam.php                 # header, constants, autoloader, bootstrap
-├─ uninstall.php                 # deletes stackbeam_settings + history table
+perfloom/
+├─ perfloom.php                 # header, constants, autoloader, bootstrap
+├─ uninstall.php                 # deletes perfloom_settings + history table
 ├─ readme.txt                    # WP.org readme incl. external-service disclosure
 ├─ includes/
 │  ├─ Plugin.php                 # singleton bootstrap, hooks
-│  ├─ Settings.php               # get/set within stackbeam_settings
+│  ├─ Settings.php               # get/set within perfloom_settings
 │  ├─ Autoloader.php             # PSR-4-ish spl_autoload_register, no Composer
 │  ├─ Admin/
-│  │  ├─ Page.php                # Tools → Stackbeam, renders views
-│  │  ├─ RestController.php      # stackbeam/v1 routes
+│  │  ├─ Page.php                # Tools → Perfloom, renders views
+│  │  ├─ RestController.php      # perfloom/v1 routes
 │  │  └─ views/                  # PHP templates, core admin markup
 │  ├─ Detector/
 │  │  ├─ StackDetector.php       # orchestrates, returns Snapshot
@@ -153,7 +153,7 @@ stackbeam/
 │  │        ├─ LiteSpeedCache.php, WpRocket.php, W3TotalCache.php ...
 │  ├─ Api/
 │  │  ├─ Client.php              # wp_remote_* wrapper, auth, retries, errors
-│  │  └─ Verification.php        # ?stackbeam_verify responder
+│  │  └─ Verification.php        # ?perfloom_verify responder
 │  ├─ Audit/
 │  │  ├─ Runner.php              # opt-in check → snapshot → client → store
 │  │  └─ History.php             # last 10 audits in a custom table
@@ -165,8 +165,8 @@ stackbeam/
 └─ tests/                        # PHPUnit via wp-env; detectors tested with fixtures
 ```
 
-Conventions kept from the previous version: namespace `Stackbeam\`, prefix
-`stackbeam_`, text domain `stackbeam`, single option `stackbeam_settings`,
+Conventions kept from the previous version: namespace `Perfloom\`, prefix
+`perfloom_`, text domain `perfloom`, single option `perfloom_settings`,
 WordPress Coding Standards, no Composer at runtime. Composer *is* used as a
 dev-only dependency manager for PHPCS/PHPStan (see `CONTRIBUTING.md`).
 
@@ -200,7 +200,7 @@ dev-only dependency manager for PHPCS/PHPStan (see `CONTRIBUTING.md`).
 
 ### 3.2 Snapshot schema v1
 
-Served by `GET /wp-json/stackbeam/v1/stack` and, from week 6, sent to the API.
+Served by `GET /wp-json/perfloom/v1/stack` and, from week 6, sent to the API.
 `schema_version` is bumped on any key or meaning change.
 
 ```json
@@ -241,7 +241,7 @@ Served by `GET /wp-json/stackbeam/v1/stack` and, from week 6, sent to the API.
 Three different recipients, three different payloads. This table is also the
 basis of the opt-in screen and the `readme.txt` disclosure.
 
-| Data | → Stackbeam API | → PageSpeed Insights (via API) | → LLM provider (via API) |
+| Data | → Perfloom API | → PageSpeed Insights (via API) | → LLM provider (via API) |
 |---|---|---|---|
 | Site URL / domain | yes (needed for PSI, verification) | yes (Google fetches the page) | **never** |
 | Site title, admin email, users, posts, content | never | n/a (Google renders public page) | never |
@@ -436,7 +436,7 @@ So that phase 2 does not require a rewrite, the MVP reserves:
 
 - `recommendation.fix_id` (nullable) in the result schema. The MVP always
   returns `null`.
-- A `Stackbeam\Fix\FixInterface` with `id()`, `applicable(Snapshot)`,
+- A `Perfloom\Fix\FixInterface` with `id()`, `applicable(Snapshot)`,
   `preview(): Diff`, `apply(): Receipt`, `revert(Receipt)`. No
   implementations ship in MVP; the interface exists so the admin UI and the
   KB can reference fix ids from day one.
@@ -449,7 +449,7 @@ Phase 2 principles, recorded now so they are not negotiated away later:
 2. **Dry-run by default**: `preview()` shows the exact option keys and
    before/after values; nothing is applied without a second explicit click.
 3. **Receipt and rollback**: every `apply()` stores the previous values in a
-   `stackbeam_fix_receipts` table; a *Revert* button restores them. Receipts
+   `perfloom_fix_receipts` table; a *Revert* button restores them. Receipts
    are kept 30 days.
 4. **Scope**: a fix is allowed only when the detected plugin version is within
    the range the KB entry was tested on.
@@ -480,8 +480,8 @@ Summarised here; exact commands in `CONTRIBUTING.md`.
   and Plugin Check run inside wp-env.
 - **API**: `npm run dev` on the host; wp-env containers reach it at
   `http://host.docker.internal:3100`, configured through the plugin's
-  `STACKBEAM_API_URL` constant in `wp-config` for dev.
+  `PERFLOOM_API_URL` constant in `wp-config` for dev.
 - **Deploy**: GitHub Actions builds the API image on push to `main`, pushes
   to GHCR, then SSHes to the VPS and runs `docker compose pull && up -d`.
-  Caddy handles TLS for `api.stackbeam.dev` and serves the static landing
-  page for `stackbeam.dev`.
+  Caddy handles TLS for `api.perfloom.dev` and serves the static landing
+  page for `perfloom.dev`.

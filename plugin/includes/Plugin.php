@@ -2,10 +2,10 @@
 /**
  * Plugin bootstrap.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
-namespace Stackbeam;
+namespace Perfloom;
 
 defined( 'ABSPATH' ) || exit;
 

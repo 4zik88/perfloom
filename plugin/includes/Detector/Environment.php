@@ -2,10 +2,10 @@
 /**
  * Server and WordPress environment facts.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
-namespace Stackbeam\Detector;
+namespace Perfloom\Detector;
 
 defined( 'ABSPATH' ) || exit;
 

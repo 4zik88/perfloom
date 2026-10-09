@@ -2,7 +2,7 @@
 /**
  * Agency brochure site: Divi child theme + WP Rocket + Autoptimize on nginx.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
 return array(

@@ -2,17 +2,17 @@
 /**
  * Detects page builders.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
-namespace Stackbeam\Detector\Detectors;
+namespace Perfloom\Detector\Detectors;
 
-use Stackbeam\Detector\Component;
-use Stackbeam\Detector\DetectorInterface;
-use Stackbeam\Detector\Family;
-use Stackbeam\Detector\PluginMatcher;
-use Stackbeam\Detector\SiteState;
-use Stackbeam\Detector\ThemeInfo;
+use Perfloom\Detector\Component;
+use Perfloom\Detector\DetectorInterface;
+use Perfloom\Detector\Family;
+use Perfloom\Detector\PluginMatcher;
+use Perfloom\Detector\SiteState;
+use Perfloom\Detector\ThemeInfo;
 
 defined( 'ABSPATH' ) || exit;
 

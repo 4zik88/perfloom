@@ -2,10 +2,10 @@
 /**
  * Matches active plugins against a known-plugin table.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
-namespace Stackbeam\Detector;
+namespace Perfloom\Detector;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -23,7 +23,7 @@ final class PluginMatcher {
 	 *
 	 * @param SiteState             $state  Site facts.
 	 * @param Family                $family Family to assign.
-	 * @param array<string, string> $known  Plugin slug => canonical Stackbeam slug.
+	 * @param array<string, string> $known  Plugin slug => canonical Perfloom slug.
 	 * @return list<Component>
 	 */
 	public static function match( SiteState $state, Family $family, array $known ): array {

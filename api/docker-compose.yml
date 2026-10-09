@@ -1,7 +1,7 @@
 services:
   api:
     build: .
-    image: ghcr.io/4zik88/stackbeam-api:latest
+    image: ghcr.io/4zik88/perfloom-api:latest
     restart: unless-stopped
     env_file:
       - path: .env
@@ -10,7 +10,7 @@ services:
       NODE_ENV: production
       # Caddyfile proxies to api:3100; keep these in sync.
       PORT: 3100
-      DATABASE_PATH: /app/data/stackbeam.db
+      DATABASE_PATH: /app/data/perfloom.db
     volumes:
       - api-data:/app/data
     expose:

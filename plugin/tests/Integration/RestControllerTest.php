@@ -1,13 +1,13 @@
 <?php
 /**
- * Integration tests for GET /wp-json/stackbeam/v1/stack.
+ * Integration tests for GET /wp-json/perfloom/v1/stack.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
-namespace Stackbeam\Tests\Integration;
+namespace Perfloom\Tests\Integration;
 
-use Stackbeam\Detector\Snapshot;
+use Perfloom\Detector\Snapshot;
 use WP_REST_Request;
 use WP_REST_Server;
 use WP_UnitTestCase;
@@ -37,17 +37,17 @@ final class RestControllerTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Dispatches GET /stackbeam/v1/stack.
+	 * Dispatches GET /perfloom/v1/stack.
 	 */
 	private function get_stack(): \WP_REST_Response {
-		return rest_get_server()->dispatch( new WP_REST_Request( 'GET', '/stackbeam/v1/stack' ) );
+		return rest_get_server()->dispatch( new WP_REST_Request( 'GET', '/perfloom/v1/stack' ) );
 	}
 
 	/**
 	 * The route is registered.
 	 */
 	public function test_route_is_registered(): void {
-		$this->assertArrayHasKey( '/stackbeam/v1/stack', rest_get_server()->get_routes() );
+		$this->assertArrayHasKey( '/perfloom/v1/stack', rest_get_server()->get_routes() );
 	}
 
 	/**
@@ -73,7 +73,7 @@ final class RestControllerTest extends WP_UnitTestCase {
 	 */
 	public function test_admin_gets_snapshot(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		update_option( 'active_plugins', array( 'stackbeam/stackbeam.php' ) );
+		update_option( 'active_plugins', array( 'perfloom/perfloom.php' ) );
 
 		$response = $this->get_stack();
 		$data     = $response->get_data();
@@ -86,8 +86,8 @@ final class RestControllerTest extends WP_UnitTestCase {
 		$this->assertSame(
 			array(
 				array(
-					'slug'    => 'stackbeam',
-					'version' => \Stackbeam\VERSION,
+					'slug'    => 'perfloom',
+					'version' => \Perfloom\VERSION,
 				),
 			),
 			$data['plugins']

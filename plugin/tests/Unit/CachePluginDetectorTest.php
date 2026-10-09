@@ -2,15 +2,15 @@
 /**
  * Tests for CachePluginDetector.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
-namespace Stackbeam\Tests\Unit;
+namespace Perfloom\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
-use Stackbeam\Detector\Component;
-use Stackbeam\Detector\Detectors\CachePluginDetector;
-use Stackbeam\Tests\Support\FixtureSiteState;
+use Perfloom\Detector\Component;
+use Perfloom\Detector\Detectors\CachePluginDetector;
+use Perfloom\Tests\Support\FixtureSiteState;
 
 /**
  * Cache and optimisation plugin detection.

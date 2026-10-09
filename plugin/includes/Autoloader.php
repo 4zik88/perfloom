@@ -2,15 +2,15 @@
 /**
  * Minimal PSR-4 style autoloader. No Composer at runtime.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
-namespace Stackbeam;
+namespace Perfloom;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Maps Stackbeam\Foo\Bar to includes/Foo/Bar.php.
+ * Maps Perfloom\Foo\Bar to includes/Foo/Bar.php.
  */
 final class Autoloader {
 
@@ -32,7 +32,7 @@ final class Autoloader {
 	}
 
 	/**
-	 * Loads a class file if it belongs to the Stackbeam namespace.
+	 * Loads a class file if it belongs to the Perfloom namespace.
 	 *
 	 * @param string $class_name Fully qualified class name.
 	 */

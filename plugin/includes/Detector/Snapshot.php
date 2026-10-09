@@ -2,10 +2,10 @@
 /**
  * Immutable snapshot of a site's stack.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
-namespace Stackbeam\Detector;
+namespace Perfloom\Detector;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -68,7 +68,7 @@ final class Snapshot {
 	}
 
 	/**
-	 * Serialisable form, as returned by GET /wp-json/stackbeam/v1/stack.
+	 * Serialisable form, as returned by GET /wp-json/perfloom/v1/stack.
 	 *
 	 * @return array{schema_version: int, components: list<array<string, mixed>>, plugins: list<array{slug: string, version: string|null}>, environment: array<string, bool|int|string>}
 	 */

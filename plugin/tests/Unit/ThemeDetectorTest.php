@@ -2,15 +2,15 @@
 /**
  * Tests for ThemeDetector.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
-namespace Stackbeam\Tests\Unit;
+namespace Perfloom\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
-use Stackbeam\Detector\Component;
-use Stackbeam\Detector\Detectors\ThemeDetector;
-use Stackbeam\Tests\Support\FixtureSiteState;
+use Perfloom\Detector\Component;
+use Perfloom\Detector\Detectors\ThemeDetector;
+use Perfloom\Tests\Support\FixtureSiteState;
 
 /**
  * Theme and parent theme detection.

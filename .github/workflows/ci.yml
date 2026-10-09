@@ -88,4 +88,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: docker build --tag stackbeam-api:ci api
+      - run: docker build --tag perfloom-api:ci api

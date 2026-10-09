@@ -2,7 +2,7 @@
 /**
  * Performance-minded build: Bricks theme + FlyingPress + Perfmatters on Apache.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
 return array(
