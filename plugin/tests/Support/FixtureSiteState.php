@@ -7,6 +7,7 @@
 
 namespace Perfloom\Tests\Support;
 
+use Perfloom\Detector\HomePage;
 use Perfloom\Detector\PluginInfo;
 use Perfloom\Detector\SiteState;
 use Perfloom\Detector\ThemeInfo;
@@ -25,6 +26,7 @@ use Perfloom\Detector\ThemeInfo;
  *         'multisite'    => false,
  *         'options'      => [ 'option_name' => value, … ],
  *         'w3tc'         => [ 'pgcache.enabled' => true, … ],
+ *         'home_page'    => HomePage (default: a failed fetch),
  *     ]
  */
 final class FixtureSiteState implements SiteState {
@@ -52,6 +54,7 @@ final class FixtureSiteState implements SiteState {
 			'multisite'    => false,
 			'options'      => array(),
 			'w3tc'         => array(),
+			'home_page'    => HomePage::failed( 'http_error' ),
 		);
 	}
 
@@ -150,6 +153,13 @@ final class FixtureSiteState implements SiteState {
 	 */
 	public function w3tc_config( string $key ): mixed {
 		return $this->data['w3tc'][ $key ] ?? null;
+	}
+
+	/**
+	 * Home page from the fixture.
+	 */
+	public function home_page(): HomePage {
+		return $this->data['home_page'];
 	}
 
 	/**

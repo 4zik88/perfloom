@@ -90,4 +90,134 @@ final class WordPressSiteStateTest extends WP_UnitTestCase {
 		$this->assertSame( 'litespeed-cache', PluginInfo::slug_from_file( 'litespeed-cache/litespeed-cache.php' ) );
 		$this->assertSame( 'hello', PluginInfo::slug_from_file( 'hello.php' ) );
 	}
+
+	/**
+	 * Requests seen by the fake HTTP layer.
+	 *
+	 * @var list<array{string, array<string, mixed>}>
+	 */
+	private array $requests = array();
+
+	/**
+	 * Starts every home-page test without a cached result.
+	 */
+	public function set_up(): void {
+		parent::set_up();
+		delete_transient( WordPressSiteState::HOME_PAGE_TRANSIENT );
+		$this->requests = array();
+	}
+
+	/**
+	 * Answers every HTTP request with the given response instead of the network.
+	 *
+	 * @param array<string, mixed>|\WP_Error $response Fake response.
+	 */
+	private function fake_http( array|\WP_Error $response ): void {
+		add_filter(
+			'pre_http_request',
+			function ( $pre, array $args, string $url ) use ( $response ) {
+				$this->requests[] = array( $url, $args );
+				return $response;
+			},
+			10,
+			3
+		);
+	}
+
+	/**
+	 * A fake HTML response.
+	 *
+	 * @param int                   $code    HTTP status.
+	 * @param array<string, string> $headers Extra headers.
+	 * @return array<string, mixed>
+	 */
+	private static function response( int $code, array $headers = array() ): array {
+		return array(
+			'headers'  => $headers + array( 'Content-Type' => 'text/html; charset=UTF-8' ),
+			'body'     => '<html><head><link rel="stylesheet" href="a.css"></head><body><p>x</p></body></html>', // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedStylesheet -- fake HTTP body, not page output.
+			'response' => array(
+				'code'    => $code,
+				'message' => '',
+			),
+			'cookies'  => array(),
+			'filename' => null,
+		);
+	}
+
+	/**
+	 * One request to the home URL, with a timeout, a cache-bypass header and our user agent.
+	 */
+	public function test_home_page_fetch(): void {
+		$this->fake_http(
+			self::response(
+				200,
+				array(
+					'CF-Ray'     => 'abc-AMS',
+					'Set-Cookie' => 'session=secret',
+				)
+			)
+		);
+
+		$page = ( new WordPressSiteState() )->home_page();
+
+		$this->assertTrue( $page->fetched );
+		$this->assertSame( 1, $page->styles );
+		$this->assertSame( array( 'cf-ray' => 'abc-AMS' ), $page->headers );
+
+		$this->assertCount( 1, $this->requests );
+		[ $url, $args ] = $this->requests[0];
+		$this->assertSame( home_url( '/' ), $url );
+		$this->assertSame( 10, $args['timeout'] );
+		$this->assertSame( 'no-cache', $args['headers']['Cache-Control'] ?? null );
+		$this->assertStringStartsWith( 'Perfloom/', $args['user-agent'] );
+	}
+
+	/**
+	 * The result is reused from the transient: a second reader makes no request.
+	 */
+	public function test_home_page_is_cached(): void {
+		$this->fake_http( self::response( 200 ) );
+
+		( new WordPressSiteState() )->home_page();
+		$again = ( new WordPressSiteState() )->home_page();
+
+		$this->assertTrue( $again->fetched );
+		$this->assertCount( 1, $this->requests );
+	}
+
+	/**
+	 * Transport errors and HTTP errors become short error codes, not exceptions.
+	 */
+	public function test_home_page_failures(): void {
+		$this->fake_http( new \WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out after 10001 milliseconds' ) );
+		$this->assertSame( 'timeout', ( new WordPressSiteState() )->home_page()->error );
+
+		delete_transient( WordPressSiteState::HOME_PAGE_TRANSIENT );
+		remove_all_filters( 'pre_http_request' );
+		$this->fake_http( new \WP_Error( 'http_request_failed', 'cURL error 7: Failed to connect' ) );
+		$this->assertSame( 'http_error', ( new WordPressSiteState() )->home_page()->error );
+
+		delete_transient( WordPressSiteState::HOME_PAGE_TRANSIENT );
+		remove_all_filters( 'pre_http_request' );
+		$this->fake_http( self::response( 503 ) );
+		$this->assertSame( 'http_503', ( new WordPressSiteState() )->home_page()->error );
+	}
+
+	/**
+	 * Failures are cached briefly, successes for an hour.
+	 */
+	public function test_cache_lifetimes(): void {
+		$this->fake_http( self::response( 503 ) );
+		( new WordPressSiteState() )->home_page();
+		$failure_ttl = (int) get_option( '_transient_timeout_' . WordPressSiteState::HOME_PAGE_TRANSIENT ) - time();
+
+		delete_transient( WordPressSiteState::HOME_PAGE_TRANSIENT );
+		remove_all_filters( 'pre_http_request' );
+		$this->fake_http( self::response( 200 ) );
+		( new WordPressSiteState() )->home_page();
+		$success_ttl = (int) get_option( '_transient_timeout_' . WordPressSiteState::HOME_PAGE_TRANSIENT ) - time();
+
+		$this->assertLessThanOrEqual( 5 * MINUTE_IN_SECONDS, $failure_ttl );
+		$this->assertGreaterThan( 50 * MINUTE_IN_SECONDS, $success_ttl );
+	}
 }

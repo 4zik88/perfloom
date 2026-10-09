@@ -72,4 +72,10 @@ interface SiteState {
 	 * @param string $key W3TC config key, e.g. "pgcache.enabled".
 	 */
 	public function w3tc_config( string $key ): mixed;
+
+	/**
+	 * The result of one server-side fetch of the home page. Never throws: a
+	 * failed fetch is a HomePage with fetched = false.
+	 */
+	public function home_page(): HomePage;
 }
