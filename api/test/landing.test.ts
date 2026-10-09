@@ -335,11 +335,13 @@ describe('createRateLimiter', () => {
     expect(limiter.hit('a').allowed).toBe(true);
   });
 
-  it('evicts the oldest keys beyond maxKeys within one window', () => {
+  it('evicts the least recently used keys beyond maxKeys within one window', () => {
     const limiter = createRateLimiter({ limit: 1, windowMs: 1000, maxKeys: 10, now: () => 0 });
     for (let i = 0; i < 50; i++) limiter.hit(`ip-${i}`);
 
     expect(limiter.size()).toBe(10);
+    expect(limiter.hit('ip-49').allowed).toBe(false);
+    expect(limiter.hit('ip-0').allowed).toBe(true);
   });
 
   it('forgets idle keys so memory stays bounded', () => {

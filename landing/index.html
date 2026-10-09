@@ -9,8 +9,8 @@
       content="A free WordPress plugin that reads your theme, page builder, cache plugin and its settings, then turns PageSpeed findings into steps for the exact plugins you run."
     />
     <meta name="perfloom-api" content="https://api.perfloom.dev" />
-    <link rel="stylesheet" href="styles.css?v=3" />
-    <script src="app.js?v=2" defer></script>
+    <link rel="stylesheet" href="styles.css?v=5" />
+    <script src="app.js?v=3" defer></script>
   </head>
   <body>
     <header class="site-header">
@@ -45,8 +45,8 @@
           <div class="fix" role="tabpanel" tabindex="0" id="fix-litespeed" aria-labelledby="tab-litespeed">
             <p class="fix-summary">LiteSpeed Cache can strip unused CSS for you. On this site it is switched off.</p>
             <ol class="steps">
-              <li><span class="path"><span>LiteSpeed Cache</span><span>Page Optimization</span><span>CSS Settings</span><span>CSS Minify</span></span> <span class="value">On</span></li>
-              <li><span class="path"><span>LiteSpeed Cache</span><span>Page Optimization</span><span>CSS Settings</span><span>Generate UCSS</span></span> <span class="value">On</span></li>
+              <li><span class="path"><span class="seg">LiteSpeed Cache</span><span class="sep"> › </span><span class="seg">Page Optimization</span><span class="sep"> › </span><span class="seg">CSS Settings</span><span class="sep"> › </span><span class="seg">CSS Minify</span></span> <span class="value">On</span></li>
+              <li><span class="path"><span class="seg">LiteSpeed Cache</span><span class="sep"> › </span><span class="seg">Page Optimization</span><span class="sep"> › </span><span class="seg">CSS Settings</span><span class="sep"> › </span><span class="seg">Generate UCSS</span></span> <span class="value">On</span></li>
               <li>Purge all caches, then check the home page and one Elementor template on mobile.</li>
             </ol>
             <p class="caveat">Generate UCSS uses QUIC.cloud credits. If a section loses its styling, add its CSS file to the UCSS allowlist instead of turning the option off.</p>
@@ -55,8 +55,8 @@
           <div class="fix" role="tabpanel" tabindex="0" id="fix-rocket" aria-labelledby="tab-rocket" hidden>
             <p class="fix-summary">WP Rocket and Divi both try to optimise CSS. Pick one, not both.</p>
             <ol class="steps">
-              <li><span class="path"><span>WP Rocket</span><span>File Optimization</span><span>CSS Files</span><span>Optimize CSS delivery</span></span> <span class="value">Remove Unused CSS</span></li>
-              <li><span class="path"><span>Divi</span><span>Theme Options</span><span>Performance</span><span>Critical CSS</span></span> <span class="value">Off</span></li>
+              <li><span class="path"><span class="seg">WP Rocket</span><span class="sep"> › </span><span class="seg">File Optimization</span><span class="sep"> › </span><span class="seg">CSS Files</span><span class="sep"> › </span><span class="seg">Optimize CSS delivery</span></span> <span class="value">Remove Unused CSS</span></li>
+              <li><span class="path"><span class="seg">Divi</span><span class="sep"> › </span><span class="seg">Theme Options</span><span class="sep"> › </span><span class="seg">Performance</span><span class="sep"> › </span><span class="seg">Critical CSS</span></span> <span class="value">Off</span></li>
               <li>Clear the WP Rocket cache and check the pages built with the Divi Builder.</li>
             </ol>
             <p class="caveat">If you prefer Divi's own Critical CSS, keep it and leave Remove Unused CSS off instead.</p>
@@ -65,9 +65,9 @@
           <div class="fix" role="tabpanel" tabindex="0" id="fix-autoptimize" aria-labelledby="tab-autoptimize" hidden>
             <p class="fix-summary">Autoptimize can inline the CSS above the fold and defer the rest.</p>
             <ol class="steps">
-              <li><span class="path"><span>Settings</span><span>Autoptimize</span><span>JS, CSS &amp; HTML</span><span>Optimize CSS Code</span></span> <span class="value">On</span></li>
-              <li><span class="path"><span>Settings</span><span>Autoptimize</span><span>JS, CSS &amp; HTML</span><span>Eliminate render-blocking CSS</span></span> <span class="value">On</span></li>
-              <li><span class="path"><span>Appearance</span><span>Customize</span><span>Performance</span><span>Load Google Fonts Locally</span></span> <span class="value">On</span> in Astra</li>
+              <li><span class="path"><span class="seg">Settings</span><span class="sep"> › </span><span class="seg">Autoptimize</span><span class="sep"> › </span><span class="seg">JS, CSS &amp; HTML</span><span class="sep"> › </span><span class="seg">Optimize CSS Code</span></span> <span class="value">On</span></li>
+              <li><span class="path"><span class="seg">Settings</span><span class="sep"> › </span><span class="seg">Autoptimize</span><span class="sep"> › </span><span class="seg">JS, CSS &amp; HTML</span><span class="sep"> › </span><span class="seg">Eliminate render-blocking CSS</span></span> <span class="value">On</span></li>
+              <li><span class="path"><span class="seg">Appearance</span><span class="sep"> › </span><span class="seg">Customize</span><span class="sep"> › </span><span class="seg">Performance</span><span class="sep"> › </span><span class="seg">Load Google Fonts Locally</span></span> <span class="value">On</span> in Astra</li>
             </ol>
             <p class="caveat">Check forms and menus after enabling. Deferred CSS can show unstyled content for a moment.</p>
           </div>

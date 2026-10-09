@@ -22,7 +22,9 @@ export interface RateLimiterOptions {
 
 /**
  * Sliding-window limiter kept in memory. Enough for one API process (ADR-003);
- * idle keys are swept once per window and the key count is capped.
+ * idle keys are swept once per window and the key count is capped. Known limit:
+ * someone cycling through more than `maxKeys` addresses within one window can
+ * evict their own key and start over; acceptable at this scale.
  */
 export function createRateLimiter({
   limit,

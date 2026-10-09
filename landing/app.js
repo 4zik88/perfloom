@@ -93,8 +93,9 @@
       if (interest === 'agency' && !body.sites_bucket) invalid.push('sites_bucket');
       if (!form.querySelector('input[type="email"]').checkValidity() || body.email === '') invalid.push('email');
       if (invalid.length) {
-        markInvalid(invalid);
+        // Message first, so the field's description is filled in when focus lands on it.
         show('error', MESSAGES[invalid[0]]);
+        markInvalid(invalid);
         return;
       }
       if (body.sites_bucket === '') delete body.sites_bucket;
@@ -111,8 +112,8 @@
           show('error', MESSAGES.rate_limited);
         } else {
           const fields = ((await response.json().catch(() => ({}))).fields || []).filter((f) => f in MESSAGES);
-          markInvalid(fields);
           show('error', MESSAGES[fields[0]] || MESSAGES.network);
+          markInvalid(fields);
         }
       } catch {
         show('error', MESSAGES.network);

@@ -343,11 +343,21 @@ main > .demo {
   font-weight: 500;
 }
 
-.path > span {
+.path > .seg {
   white-space: nowrap;
 }
 
-.path > span + span::before {
+/* Text separator for screen readers and copy-paste; the drawn chevron is what people see. */
+.path > .sep {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.path > .seg:not(:first-child)::before {
   content: '';
   display: inline-block;
   width: 0.375rem;
@@ -557,7 +567,8 @@ main > .points {
 }
 
 .signup-form .status:empty {
-  display: none;
+  /* Collapsed but still rendered: hiding a live region stops screen readers announcing what appears in it. */
+  margin: 0;
 }
 
 .signup-form .status[data-state='ok'] {
@@ -589,9 +600,6 @@ main > .points {
   padding: clamp(2.5rem, 9vw, 6rem) var(--gutter) 0;
 }
 
-.prose > * {
-  max-width: var(--measure);
-}
 
 .prose h1 {
   font-size: clamp(2rem, 5vw, 2.75rem);
