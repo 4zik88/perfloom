@@ -175,7 +175,11 @@ final class WordPressSiteStateTest extends WP_UnitTestCase {
 		$this->assertFalse( $args['sslverify'], 'loopback like core: self-signed certificates on local/staging sites' );
 
 		$stored = get_transient( WordPressSiteState::HOME_PAGE_TRANSIENT );
-		$this->assertSame( array_keys( $page->to_cache() ), array_keys( $stored ), 'only counts and CDN headers are cached' );
+		$this->assertSame(
+			array( 'fetched', 'error', 'status', 'html_kb', 'dom_nodes', 'scripts', 'delayed_scripts', 'inline_scripts', 'styles', 'inline_styles', 'headers' ),
+			array_keys( $stored ),
+			'only counts and CDN headers are cached, never the HTML'
+		);
 		$this->assertSame( array( 'cf-ray' => 'abc-AMS' ), $stored['headers'] );
 	}
 

@@ -158,13 +158,13 @@ final class Page {
 			return;
 		endif;
 		$rows = array(
-			__( 'HTML size', 'perfloom' )                 => sprintf( '%d KB', $page->html_kb ),
-			__( 'Elements on the page', 'perfloom' )      => (string) $page->dom_nodes,
-			__( 'External scripts', 'perfloom' )          => (string) $page->scripts,
-			__( 'Delayed until interaction', 'perfloom' ) => (string) $page->delayed_scripts,
-			__( 'Inline scripts', 'perfloom' )            => (string) $page->inline_scripts,
-			__( 'External stylesheets', 'perfloom' )      => (string) $page->styles,
-			__( 'Inline style blocks', 'perfloom' )       => (string) $page->inline_styles,
+			__( 'HTML size', 'perfloom' )            => sprintf( '%d KB', $page->html_kb ),
+			__( 'Elements on the page', 'perfloom' ) => (string) $page->dom_nodes,
+			__( 'External scripts', 'perfloom' )     => (string) $page->scripts,
+			__( 'Delayed scripts', 'perfloom' )      => (string) $page->delayed_scripts,
+			__( 'Inline scripts', 'perfloom' )       => (string) $page->inline_scripts,
+			__( 'External stylesheets', 'perfloom' ) => (string) $page->styles,
+			__( 'Inline style blocks', 'perfloom' )  => (string) $page->inline_styles,
 		);
 		?>
 		<table class="widefat striped perfloom-home-page">

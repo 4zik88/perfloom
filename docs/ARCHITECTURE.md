@@ -194,10 +194,11 @@ dev-only dependency manager for PHPCS/PHPStan (see `CONTRIBUTING.md`).
 - Front-end metrics (external and inline script/style counts, element count,
   HTML size) come from a single server-side fetch of the home page via
   `wp_remote_get` (10 s timeout, `Cache-Control: no-cache`, body capped at
-  3 MB, redirects only within the site, certificate check as for core's
-  loopback requests), parsed with `DOMDocument`. Scripts that cache plugins
-  delay (`data-src`, `data-rocket-src`) count as external scripts and also
-  as `delayed_scripts`. The fetch lives in `WordPressSiteState`, not in a detector,
+  3 MB, a result from another host after redirects is discarded, certificate
+  check as for core's loopback requests), parsed with `DOMDocument`. Scripts
+  whose `src` a cache or lazy-load plugin moved aside (`data-src`,
+  `data-rocket-src`, `data-lazy-src`) count as external scripts and also as
+  `delayed_scripts`. The fetch lives in `WordPressSiteState`, not in a detector,
   and its result (counts plus the few CDN-relevant response headers, never
   the HTML) is cached in a transient for 1 hour, 5 minutes after a failure.
   No asset is downloaded, so there are no byte totals; PSI is the real lab
