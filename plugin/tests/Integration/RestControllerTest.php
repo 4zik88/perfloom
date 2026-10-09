@@ -81,7 +81,8 @@ final class RestControllerTest extends WP_UnitTestCase {
 		$this->assertSame( 200, $response->get_status() );
 		$this->assertSame( 'no-store', $response->get_headers()['Cache-Control'] ?? null );
 		$this->assertSame( Snapshot::SCHEMA_VERSION, $data['schema_version'] );
-		$this->assertSame( array( 'schema_version', 'components', 'plugins', 'environment' ), array_keys( $data ) );
+		$this->assertSame( array( 'schema_version', 'components', 'plugins', 'environment', 'home_page' ), array_keys( $data ) );
+		$this->assertFalse( $data['home_page']['fetched'], 'real HTTP is blocked in tests' );
 		$this->assertContains( 'theme', array_column( $data['components'], 'family' ) );
 		$this->assertSame(
 			array(

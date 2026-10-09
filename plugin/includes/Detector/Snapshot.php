@@ -18,7 +18,7 @@ final class Snapshot {
 	/**
 	 * Bump when keys or meanings change; the API validates against it.
 	 */
-	public const SCHEMA_VERSION = 2;
+	public const SCHEMA_VERSION = 3;
 
 	/**
 	 * Detected components, sorted by family then slug.
@@ -40,11 +40,12 @@ final class Snapshot {
 	 * @param Component[]  $components  Detected components.
 	 * @param PluginInfo[] $plugins     Active plugins.
 	 * @param Environment  $environment Environment facts.
+	 * @param HomePage     $home_page   Home-page fetch result.
 	 *
 	 * @phpstan-param list<Component>  $components
 	 * @phpstan-param list<PluginInfo> $plugins
 	 */
-	public function __construct( array $components, array $plugins, public readonly Environment $environment ) {
+	public function __construct( array $components, array $plugins, public readonly Environment $environment, public readonly HomePage $home_page ) {
 		usort(
 			$components,
 			static fn( Component $a, Component $b ): int => array( $a->family->value, $a->slug ) <=> array( $b->family->value, $b->slug )
@@ -70,7 +71,7 @@ final class Snapshot {
 	/**
 	 * Serialisable form, as returned by GET /wp-json/perfloom/v1/stack.
 	 *
-	 * @return array{schema_version: int, components: list<array<string, mixed>>, plugins: list<array{slug: string, version: string|null}>, environment: array<string, bool|int|string>}
+	 * @return array{schema_version: int, components: list<array<string, mixed>>, plugins: list<array{slug: string, version: string|null}>, environment: array<string, bool|int|string>, home_page: array<string, bool|int|string>}
 	 */
 	public function to_array(): array {
 		return array(
@@ -84,6 +85,7 @@ final class Snapshot {
 				$this->plugins
 			),
 			'environment'    => $this->environment->to_array(),
+			'home_page'      => $this->home_page->to_array(),
 		);
 	}
 }
