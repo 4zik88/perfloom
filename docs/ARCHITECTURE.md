@@ -1,6 +1,6 @@
 # Perfloom — Architecture (MVP)
 
-Status: draft for approval · Last updated: 2026-10-05
+Status: draft for approval · Last updated: 2026-10-09
 
 Scope here is the MVP described in `PRD.md`: a free WordPress plugin, a thin
 API, no dashboard, no billing, no one-click fixes. Where the design reserves
@@ -10,18 +10,18 @@ room for later phases, it says so explicitly and keeps the reservation cheap.
 
 ```
 ┌──────────────────────────────┐         ┌─────────────────────────────────┐
-│  WordPress site (customer)   │  HTTPS  │  api.perfloom.dev (own VPS)     │
-│                              │ ──────▶ │  one Docker Compose stack        │
-│  perfloom plugin            │         │                                  │
-│   ├─ StackDetector           │ ◀────── │  ┌─ Caddy (TLS, reverse proxy)   │
-│   ├─ Admin page (Tools →)    │  JSON   │  ├─ api  (Node 24 LTS, Fastify)  │
+│  WordPress site (customer)   │  HTTPS  │  api.perfloom.dev (Railway)     │
+│                              │ ──────▶ │  one service, one Docker image  │
+│  perfloom plugin             │         │                                 │
+│   ├─ StackDetector           │ ◀────── │  ┌─ Railway edge (TLS)          │
+│   ├─ Admin page (Tools →)    │  JSON   │  ├─ api  (Node 24 LTS, Fastify) │
 │   ├─ API client              │         │  │   ├─ /v1 routes              │
 │   └─ local audit history     │         │  │   ├─ worker (in-process)     │
 └──────────────────────────────┘         │  │   ├─ PSI client + cache      │
                                          │  │   ├─ LLM provider layer      │
 ┌──────────────────────────────┐         │  │   └─ knowledge layer (YAML)  │
-│  perfloom.dev (landing)     │ ──────▶ │  └─ SQLite file (volume)        │
-│  static HTML, waitlist form  │         └───────────┬──────────┬──────────┘
+│  perfloom.dev (landing)      │ ──────▶ │  └─ SQLite on a Railway volume  │
+│  Cloudflare Pages, waitlist  │         └───────────┬──────────┬──────────┘
 └──────────────────────────────┘                     │          │
                                                      ▼          ▼
                                        PageSpeed Insights   LLM provider
@@ -33,19 +33,19 @@ Three deployable things, two of them trivial:
 | Component | Tech | Hosting | Cost |
 |---|---|---|---|
 | Plugin | PHP 8.1+ (see `DECISIONS.md` ADR-004 for the minimum), no runtime Composer | customer's site | — |
-| API | Node 24 LTS, TypeScript, Fastify, SQLite via Drizzle, single container | Slava's VPS behind Caddy | $0 (already paid) |
-| Landing | static HTML + CSS, form posts to the API | same VPS, served by Caddy | $0 |
+| API | Node 24 LTS, TypeScript, Fastify, SQLite via Drizzle, single container | Railway Hobby, SQLite on a volume (ADR-018) | $5/month, already paid |
+| Landing | static HTML + CSS, form posts to the API | Cloudflare Pages (ADR-018) | $0 |
 
 What is *gone* compared to the previous version, and why (full reasoning in
 `DECISIONS.md`): Next.js (no dashboard in MVP), Clerk (no users), Paddle (no
-billing), Neon (SQLite on the VPS is zero-ops and sufficient below ~10 req/s),
+billing), Neon (SQLite on a volume is zero-ops and sufficient below ~10 req/s),
 Upstash (queue is a DB table + in-process worker). Every one of these can be
 re-introduced behind an interface when a validation threshold is met.
 
-**Open point to confirm:** the "VPS or shared hosting I own" must be able to
-run Docker (or at least a Node 24 process behind a reverse proxy). If it is
-shared hosting without shell/Node, the fallback is a free container host
-(Fly.io or Koyeb free tier) and the architecture does not change.
+Hosting moved from the owner's VPS to Railway in ADR-018. The Docker image
+is still the unit of deployment, so a VPS (with the repo's
+`docker-compose.yml` and `Caddyfile`) or another container host remains a
+drop-in fallback.
 
 ## 2. How the plugin and the API talk
 
@@ -283,9 +283,10 @@ waitlist         id, email, sites_bucket, source, created_at
 jobs             id, type, payload_json, status, attempts, run_after, locked_at
 ```
 
-SQLite, one file, WAL mode, backed up nightly by a cron `sqlite3 .backup` to
-a second directory and rsynced off-box (a free Backblaze B2 bucket or simply
-to Slava's laptop). Migration to Postgres is a Drizzle driver swap plus a
+SQLite, one file, WAL mode, on a Railway volume. Backed up nightly by a
+`sqlite3 .backup` to a second file on the volume and copied off-box (a free
+Backblaze B2 bucket or simply Slava's laptop), plus Railway's own volume
+backups if the plan offers them (ADR-018). Migration to Postgres is a Drizzle driver swap plus a
 data copy; nothing in the code depends on SQLite specifics.
 
 ## 6. LLM provider layer, caching, quota control
@@ -383,7 +384,7 @@ not given.
 
 ### 6.4 Observability for a solo operator
 
-- Structured logs (pino) to stdout, rotated by Docker.
+- Structured logs (pino) to stdout, kept by Railway's log viewer.
 - A daily cron job inside the API writes a one-line summary (audits,
   cache hit rate, provider usage, failures) to the log and, optionally, to a
   Telegram bot. That is the "dashboard" in MVP.
@@ -425,8 +426,10 @@ audits and thumbs-down feedback. It is the moat; the model is replaceable.
   code, no file writes. Settings readers only *read*.
 - API: Fastify with schema validation on every route, helmet-style headers,
   per-IP and per-key rate limits, site keys hashed at rest, no PII beyond
-  the waitlist email and site URL, HTTPS only via Caddy, secrets in `.env`
-  outside the repo, Docker container runs as non-root.
+  the waitlist email and site URL, HTTPS only (TLS at the Railway edge),
+  secrets in Railway service variables (`.env` locally), never in the repo,
+  CORS only on `POST /v1/waitlist` and only for `perfloom.dev`, Docker
+  container runs as non-root.
 - Supply chain: `npm ci` with lockfile, Dependabot on, `composer audit` in
   CI for the dev tooling.
 
@@ -481,7 +484,10 @@ Summarised here; exact commands in `CONTRIBUTING.md`.
 - **API**: `npm run dev` on the host; wp-env containers reach it at
   `http://host.docker.internal:3100`, configured through the plugin's
   `PERFLOOM_API_URL` constant in `wp-config` for dev.
-- **Deploy**: GitHub Actions builds the API image on push to `main`, pushes
-  to GHCR, then SSHes to the VPS and runs `docker compose pull && up -d`.
-  Caddy handles TLS for `api.perfloom.dev` and serves the static landing
-  page for `perfloom.dev`.
+- **Deploy** (ADR-018): Railway builds `api/Dockerfile` and serves
+  `api.perfloom.dev` with its own TLS. Week 3 deploys by hand with
+  `railway up`; from week 7 Railway builds from GitHub on every push to
+  `main`. The SQLite file sits on a Railway volume at `/app/data`. The
+  landing page (`landing/`) is deployed to Cloudflare Pages for
+  `perfloom.dev`. `docker compose up` (api + Caddy) stays as the prod-like
+  local run and the way back to a VPS.

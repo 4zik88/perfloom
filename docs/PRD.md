@@ -1,6 +1,6 @@
 # Perfloom — Product Requirements (MVP)
 
-Status: draft for approval · Owner: Slava · Last updated: 2026-10-05
+Status: draft for approval · Owner: Slava · Last updated: 2026-10-09
 
 This document is the source of truth for *what* we build first and, just as
 important, what we refuse to build until there is evidence someone will pay.
@@ -89,6 +89,8 @@ Honest assessment of weak spots (see also `RISKS.md`):
 Constraints that shaped this scope (from the 2026-10-05 interview):
 6–8 h/week, $0 infrastructure, no designer, plugin + thin API only, no
 one-click fixes, free LLM tier, anonymised data, English UI, global market.
+(Since ADR-018, "$0" means no new spend: the API runs on the Railway Hobby
+plan the owner already pays for.)
 
 ### 4.1 In scope
 
@@ -132,7 +134,7 @@ one-click fixes, free LLM tier, anonymised data, English UI, global market.
 - Audit history: last 10 audits stored locally in the site (one option / small
   custom table), so a maintainer can see "before / after".
 
-**API (`api.perfloom.dev`, Node + TypeScript, single container on own VPS)**
+**API (`api.perfloom.dev`, Node + TypeScript, single container on Railway)**
 
 - `POST /v1/audits` and `GET /v1/audits/:id` (async, polled by the plugin).
 - PageSpeed Insights client with per-URL daily cache.

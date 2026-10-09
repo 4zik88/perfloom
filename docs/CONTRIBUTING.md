@@ -9,8 +9,9 @@ one is marked *superseded*.
 
 A free WordPress plugin (`plugin/`) plus a thin Node API (`api/`) that
 together produce stack-aware WordPress performance audits. No dashboard, no
-billing, no one-click fixes in MVP. Solo developer, 6–8 h/week, $0
-infrastructure. The owner is a WordPress/CWV expert, not a Node specialist:
+billing, no one-click fixes in MVP. Solo developer, 6–8 h/week, no new
+infrastructure spend (the API runs on the Railway Hobby plan the owner already
+pays for, ADR-018). The owner is a WordPress/CWV expert, not a Node specialist:
 prefer boring, well-documented choices over clever ones.
 
 ## Repository layout
@@ -31,10 +32,12 @@ perfloom/
 │  ├─ src/{routes,llm,psi,knowledge,worker,db,schemas}/
 │  ├─ knowledge/*.yaml        # the fix-rules knowledge layer (versioned)
 │  ├─ test/
-│  ├─ Dockerfile  docker-compose.yml  Caddyfile
+│  ├─ Dockerfile              # the image Railway builds (ADR-018)
+│  ├─ docker-compose.yml      # api + Caddy: prod-like local run, VPS fallback
+│  ├─ Caddyfile
 │  └─ package.json
-├─ landing/                   # static HTML/CSS for perfloom.dev
-├─ .github/workflows/         # ci.yml (lint+test both halves), deploy.yml (API image → VPS)
+├─ landing/                   # static HTML/CSS for perfloom.dev (Cloudflare Pages)
+├─ .github/workflows/         # ci.yml (lint+test both halves); deploys are done by Railway and Pages
 └─ scripts/                   # build-plugin-zip.sh, backup-db.sh
 ```
 

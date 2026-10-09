@@ -1,6 +1,6 @@
 # Perfloom — Demand Validation Plan
 
-Status: draft for approval · Last updated: 2026-10-05
+Status: draft for approval · Last updated: 2026-10-09
 
 Purpose: find out, before spending more than ~60 hours of development, whether
 freelancers and small agencies will pay for stack-aware WordPress performance
@@ -50,8 +50,8 @@ Record each conversation in `docs/validation/interviews/YYYY-MM-DD-slug.md`
 
 ### 2.2 Landing page with qualifying waitlist (week 1–2, ~4 h)
 
-`perfloom.dev`, one page, no framework (plain HTML on the VPS or a static
-host). Content: problem, the three value points, a sample recommendation
+`perfloom.dev`, one page, no framework (plain HTML on Cloudflare Pages,
+ADR-018). Content: problem, the three value points, a sample recommendation
 screenshot (from a concierge report), and two calls to action:
 
 1. **"Get the free plugin"** → email capture (plugin ZIP is sent by hand
@@ -66,7 +66,7 @@ count question separates qualifying signups from curious site owners.
 
 Tooling at $0: a static form posting to a tiny endpoint on the API (we need
 the API anyway), or Tally/Formspree free tier. Analytics: Plausible is paid;
-use Umami self-hosted on the VPS or simply count form submissions and
+use Umami self-hosted or simply count form submissions and
 server-side page hits. No cookie banners needed if there is no tracking.
 
 ### 2.3 Community distribution (week 3–8, ~1 h/week)
