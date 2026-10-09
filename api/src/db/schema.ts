@@ -1,5 +1,12 @@
 import { sql } from 'drizzle-orm';
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core';
 
 const createdAt = () =>
   text('created_at')
@@ -34,4 +41,32 @@ export const jobs = sqliteTable(
     createdAt: createdAt(),
   },
   (table) => [index('jobs_status_run_after_idx').on(table.status, table.runAfter)],
+);
+
+/**
+ * Landing-page signups (validation, ADR-002). Email, interest and a site-count
+ * bucket only: no IP, no user agent (RISKS.md R-15).
+ */
+export const waitlist = sqliteTable(
+  'waitlist',
+  {
+    id: text('id').primaryKey(),
+    email: text('email').notNull(),
+    interest: text('interest', { enum: ['plugin', 'agency'] }).notNull(),
+    sitesBucket: text('sites_bucket', { enum: ['0-4', '5-20', '21-100', '100+'] }),
+    source: text('source').notNull().default('landing'),
+    createdAt: createdAt(),
+  },
+  (table) => [uniqueIndex('waitlist_email_interest_unique').on(table.email, table.interest)],
+);
+
+/** Anonymous daily counters for the landing page's fake-door test: no IP, no cookie. */
+export const landingEvents = sqliteTable(
+  'landing_events',
+  {
+    day: text('day').notNull(),
+    event: text('event', { enum: ['view', 'cta_plugin', 'cta_agency'] }).notNull(),
+    count: integer('count').notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.day, table.event] })],
 );
