@@ -141,6 +141,7 @@ final class Page {
 			Family::ParentTheme => __( 'Parent theme', 'perfloom' ),
 			Family::PageBuilder => __( 'Page builder / editor', 'perfloom' ),
 			Family::CachePlugin => __( 'Cache / optimisation', 'perfloom' ),
+			Family::ImageOptimizer => __( 'Image optimisation', 'perfloom' ),
 		};
 	}
 
