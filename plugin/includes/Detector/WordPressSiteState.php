@@ -179,7 +179,7 @@ final class WordPressSiteState implements SiteState {
 				'timeout'             => 10,
 				'redirection'         => 3,
 				'headers'             => array( 'Cache-Control' => 'no-cache' ),
-				'user-agent'          => 'Perfloom/' . \Perfloom\VERSION . ' (+https://perfloom.dev)',
+				'user-agent'          => 'Perfloom/' . \Perfloom\VERSION . ' (+https://perfloom.com)',
 				'limit_response_size' => HomePageParser::MAX_BYTES,
 				// Same as core's loopback requests: local and staging sites often use self-signed certificates.
 				'sslverify'           => (bool) apply_filters( 'https_local_ssl_verify', false ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core filter, not ours.

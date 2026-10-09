@@ -4,7 +4,7 @@
 
   const local = ['localhost', '127.0.0.1'].includes(window.location.hostname);
   const metaApi = document.querySelector('meta[name="perfloom-api"]');
-  const API = local ? 'http://localhost:3100' : (metaApi && metaApi.content) || 'https://api.perfloom.dev';
+  const API = local ? 'http://localhost:3100' : (metaApi && metaApi.content) || 'https://api.perfloom.com';
 
   const post = (path, body, options = {}) =>
     fetch(API + path, {
@@ -55,7 +55,7 @@
     email: 'Enter a valid email address.',
     sites_bucket: 'Choose how many sites you maintain.',
     rate_limited: 'Too many attempts from your network. Try again in a few minutes.',
-    network: 'The server could not be reached. Check your connection and try again, or email hello@perfloom.dev.',
+    network: 'The server could not be reached. Check your connection and try again, or email hello@perfloom.com.',
   };
 
   for (const form of document.querySelectorAll('.signup-form')) {

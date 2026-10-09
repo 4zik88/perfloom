@@ -39,7 +39,8 @@ Build (~5 h):
 Accounts and checks (~2 h, start early, approvals take time):
 - [x] ~~Confirm the VPS runs Docker~~: no longer needed, the API goes to
       Railway Hobby (ADR-018).
-- [ ] Register `perfloom.com` and `perfloom.dev` (product renamed from Stackbeam, ADR-017).
+- [ ] Register `perfloom.com` at Cloudflare Registrar, with `hello@perfloom.com` forwarding
+      (one domain only, ADR-020).
 - [ ] Cloudflare account → Workers AI API token; Groq API key; Google Cloud
       project → PSI API key. Store in a password manager, never in the repo.
 - [ ] Enable 2FA on GitHub and wordpress.org accounts.
@@ -81,8 +82,8 @@ tests pass on PHP 8.1 and 8.3 in CI.
 - [x] Landing page (`landing/`): plain HTML, two CTAs, qualifying waitlist
       question; `POST /v1/waitlist` on the API with honeypot + IP limit.
 - [ ] Deploy the API to Railway (`railway up`, volume at `/app/data`,
-      custom domain `api.perfloom.dev`) and the landing page to Cloudflare
-      Pages (`perfloom.dev`); CORS on `POST /v1/waitlist` for the landing
+      custom domain `api.perfloom.com`) and the landing page to Cloudflare
+      Pages (`perfloom.com`); CORS on `POST /v1/waitlist` for the landing
       origin (ADR-018). Manual deploy this week; deploy on push in week 7.
 
 Validation: deliver concierge report #1 and #2; log notes.
@@ -168,7 +169,7 @@ switching the API off produces a readable error, not a white screen.
 Validation: concierge reports #3–#5 delivered.
 
 **Done when:** a real site (one of the concierge targets, with permission)
-runs a production audit from its wp-admin against `api.perfloom.dev`;
+runs a production audit from its wp-admin against `api.perfloom.com`;
 backup file exists off-box; the golden-fixture comparison is recorded in
 `docs/validation/prompt-eval.md`.
 

@@ -9,7 +9,7 @@ const ConfigSchema = z.object({
   /** Origins allowed to call the landing-page routes (comma-separated). */
   LANDING_ORIGINS: z
     .string()
-    .default('https://perfloom.dev')
+    .default('https://perfloom.com')
     .transform((value) =>
       value
         .split(',')

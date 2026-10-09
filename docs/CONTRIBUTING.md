@@ -36,7 +36,7 @@ perfloom/
 │  ├─ docker-compose.yml      # api + Caddy: prod-like local run, VPS fallback
 │  ├─ Caddyfile
 │  └─ package.json
-├─ landing/                   # static HTML/CSS for perfloom.dev (Cloudflare Pages)
+├─ landing/                   # static HTML/CSS for perfloom.com (Cloudflare Pages)
 ├─ .github/workflows/         # ci.yml (lint+test both halves); deploys are done by Railway and Pages
 └─ scripts/                   # build-plugin-zip.sh, backup-db.sh
 ```
