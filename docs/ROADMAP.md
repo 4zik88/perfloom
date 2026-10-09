@@ -1,6 +1,6 @@
 # Perfloom — Roadmap (MVP, weeks 1–12)
 
-Status: draft for approval · Last updated: 2026-10-05
+Status: draft for approval · Last updated: 2026-10-09
 
 Budget: 6–8 h/week, call it 7. Of those, ~5 h build and ~2 h validation
 from week 2 on. Total through week 10 ≈ 70 h. Weeks are calendar weeks
@@ -37,7 +37,8 @@ Build (~5 h):
       lint + typecheck + test.
 
 Accounts and checks (~2 h, start early, approvals take time):
-- [ ] Confirm the VPS runs Docker (or pick the fallback, ADR-003).
+- [x] ~~Confirm the VPS runs Docker~~: no longer needed, the API goes to
+      Railway Hobby (ADR-018).
 - [ ] Register `perfloom.com` and `perfloom.dev` (product renamed from Stackbeam, ADR-017).
 - [ ] Cloudflare account → Workers AI API token; Groq API key; Google Cloud
       project → PSI API key. Store in a password manager, never in the repo.
@@ -77,8 +78,10 @@ tests pass on PHP 8.1 and 8.3 in CI.
 - [ ] Home-page asset counts via one server-side fetch (non-fatal on failure).
 - [ ] Landing page (`landing/`): plain HTML, two CTAs, qualifying waitlist
       question; `POST /v1/waitlist` on the API with honeypot + IP limit.
-- [ ] Deploy API + landing to the VPS via Compose + Caddy (manual deploy
-      this week; Actions deploy in week 7).
+- [ ] Deploy the API to Railway (`railway up`, volume at `/app/data`,
+      custom domain `api.perfloom.dev`) and the landing page to Cloudflare
+      Pages (`perfloom.dev`); CORS on `POST /v1/waitlist` for the landing
+      origin (ADR-018). Manual deploy this week; deploy on push in week 7.
 
 Validation: deliver concierge report #1 and #2; log notes.
 
@@ -150,8 +153,10 @@ switching the API off produces a readable error, not a white screen.
 
 ### Week 7 (Nov 17–23) · Production, KB expansion, prompt tuning
 
-- [ ] GitHub Actions deploy: build image → GHCR → SSH → `compose pull && up`.
-- [ ] Nightly SQLite backup + off-box copy; UptimeRobot; daily summary log.
+- [ ] Deploy on push: connect the Railway service to GitHub so `main`
+      deploys after CI; Cloudflare Pages deploys `landing/` the same way.
+- [ ] Nightly SQLite backup + off-box copy (plus Railway volume backups if
+      the plan has them); UptimeRobot; daily summary log.
 - [ ] KB: remaining cache plugins (W3TC, WP Super Cache, WP Fastest Cache,
       Autoptimize, Perfmatters, FlyingPress), image optimisers, Divi/Bricks/
       WPBakery basics.

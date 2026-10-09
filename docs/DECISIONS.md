@@ -57,7 +57,8 @@ only after the `VALIDATION.md` gate.
 
 ## ADR-003 · Stack: keep Node/TypeScript + Fastify; drop Next.js, Clerk, Paddle, Neon, Upstash for MVP; SQLite on own VPS
 
-**Date:** 2026-10-05 · **Status:** accepted
+**Date:** 2026-10-05 · **Status:** accepted · Hosting superseded by ADR-018
+(Railway + Cloudflare Pages); the rest of the stack stands
 
 **Context.** Previous stack listed seven managed pieces for zero users.
 Owner is comfortable debugging Node/TS; owns a VPS; budget is $0.
@@ -416,3 +417,64 @@ name; no company or product found by web search. A formal trademark search
 
 **Why now.** Nothing is released, so the rename is a mechanical find and
 replace with no migration for users. The cost only grows from week 3.
+
+---
+
+## ADR-018 · Host the API on Railway Hobby, the landing page on Cloudflare Pages
+
+**Date:** 2026-10-09 · **Status:** accepted · Supersedes the hosting part of
+ADR-003
+
+**Context.** ADR-003 put the API and the landing page on the owner's VPS
+behind Caddy, pending a week-1 check that the VPS runs Docker. That check
+never happened. The owner already pays for Railway's Hobby plan for other
+work, so hosting there adds no new spend and removes a server to maintain.
+
+**Decision.**
+- API: one Railway service built from `api/Dockerfile`, unchanged. Railway
+  terminates TLS for `api.perfloom.dev` (CNAME + TXT records), so Caddy is
+  not used in production.
+- Database: the SQLite file lives on a Railway volume mounted at
+  `/app/data` (`DATABASE_PATH` unchanged).
+- Deploy: manual `railway up` from the repo in week 3; from week 7 Railway
+  builds from GitHub on every push to `main`. This replaces the planned
+  GitHub Actions → GHCR → SSH pipeline.
+- Landing page: static files from `landing/` on Cloudflare Pages (free),
+  serving `perfloom.dev`. The waitlist form posts to the API.
+- `docker-compose.yml` and `Caddyfile` stay in the repo for prod-like local
+  runs and as the ready-made way back to a VPS.
+
+**Facts checked on 2026-10-09** (Railway docs). Hobby is $5/month and
+includes $5 of usage; RAM $10/GB/month, CPU $20/vCPU/month, volume storage
+$0.15/GB/month. One volume per service, 5 GB max on Hobby. A service with a
+volume has a short downtime on every redeploy, even with a health check.
+Images that run as a non-root user hit permission errors on the volume
+unless `RAILWAY_RUN_UID=0` is set. Volume backups exist (daily kept 6 days,
+weekly 27 days, monthly 89 days); the docs do not say which plans get them.
+
+**Alternatives.**
+- *Owner's VPS (ADR-003)*: $0, but the owner patches and monitors the
+  server, and Docker support is still unconfirmed.
+- *Fly.io / Koyeb free tiers*: free, but a new account, and free tiers move.
+- *Cloudflare Workers + D1*: rejected in ADR-003 for the runtime
+  constraints; still true.
+- *Landing page on Railway too*: possible behind the API, but Pages is free,
+  global and keeps the landing page up when the API is redeploying.
+
+**Why.** No new cost, no server to maintain, and the Docker image stays the
+unit of deployment, so moving to a VPS later is about an hour of work.
+
+**Consequences.**
+- The "$0 infrastructure" constraint becomes "no new spend": the $5/month
+  is already paid. One idle Node container is expected to stay inside the
+  included $5; check usage on the Railway dashboard after week 3.
+- The runtime image runs as `node`, so the week-3 deploy either sets
+  `RAILWAY_RUN_UID=0` or fixes the volume's ownership at start-up.
+- The landing page and the API are on different origins, so
+  `POST /v1/waitlist` needs CORS for `perfloom.dev` (that route only).
+- Redeploys cause seconds of downtime; the plugin already handles an
+  unreachable API (R-09).
+- Backups: turn on Railway's daily volume backup if Hobby offers it, and
+  keep the nightly `sqlite3 .backup` + off-box copy from week 7, so one
+  vendor is never the only copy of the data.
+- The week-1 "confirm the VPS runs Docker" task and risk R-10 are closed.

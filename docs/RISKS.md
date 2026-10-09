@@ -1,6 +1,6 @@
 # Perfloom — Risks and Mitigations
 
-Status: draft for approval · Last updated: 2026-10-05
+Status: draft for approval · Last updated: 2026-10-09
 
 Ordered by (likelihood × impact) as judged today. Each risk names an owner
 action and, where useful, a tripwire: the observable signal that means the
@@ -16,8 +16,8 @@ risk is happening. Review this file at the end of every roadmap phase.
 | R-06 | **PSI quota, throttling or ToS**: undocumented 500s under concurrency; ToS forbids reselling a PSI-equivalent or long-lived raw caching | M | M | Per-URL 24 h cache; concurrency ≤ 2; derived metrics only, raw ≤ 24 h; attribution in UI; CrUX API as cheaper field-data source later | PSI error rate > 10 %/day |
 | R-07 | **Agency hypothesis is wrong**, or right but unreachable with 0–2 contacts and no audience | M | H | H1–H4 with numeric gates and a stop/pivot rule at week 10 (`VALIDATION.md` §3); concierge work doubles as content; fallback outcome (lead magnet for own consulting) is acceptable | < 5 qualifying waitlist signups after 6 weeks live |
 | R-08 | **Competition**: PSI is free; WP Rocket, NitroPack, Perfmatters, hosts' own tools; another "AI PageSpeed" plugin appears | M | M | Differentiate on settings-level stack detection (inside WP, exact) and practitioner-grade KB; do not compete on "fix it for you" in MVP | A tester names a tool that already does this for their stack |
-| R-09 | **Single VPS = single point of failure; data loss repeats** | M | M | Nightly `sqlite3 .backup` + off-box copy; Docker Compose in repo so rebuild is one command; UptimeRobot on `/healthz`; the plugin degrades gracefully when the API is down (shows last audit, explains) | Backup job silent for 2 days |
-| R-10 | **VPS cannot actually run Docker** (if it is shared hosting) | M | L | Confirm in week 1; fallback is Fly.io or Koyeb free container, or Cloudflare Workers (ADR-003); architecture unchanged | Week-1 check fails |
+| R-09 | **Single host = single point of failure; data loss repeats** (one Railway service, SQLite on its volume) | M | M | Nightly `sqlite3 .backup` + off-box copy, plus Railway volume backups if available (ADR-018); the Docker image and Compose file in the repo make a rebuild on any host one command; UptimeRobot on `/healthz`; the plugin degrades gracefully when the API is down (shows last audit, explains) | Backup job silent for 2 days |
+| R-10 | ~~**VPS cannot actually run Docker**~~ Closed 2026-10-09: the API moved to Railway (ADR-018). Replaced by: **Railway usage outgrows the included $5 or pricing changes** | L | L | One small container; check usage on the Railway dashboard monthly; the Docker image runs unchanged on a VPS or another container host | Railway bill above $5 for a month |
 | R-11 | **Model output is wrong in a harmful way** (tells a user to disable something critical) | L | H | KB grounding; prompt bans actions outside KB; every recommendation is advice, not an action (no fixes in MVP); "caveats" field per recommendation; thumbs-down triggers manual review of that fingerprint | Any thumbs-down with the comment "broke my site" |
 | R-12 | **Detector false positives/negatives** on unusual stacks (multisite, Bedrock, must-use plugins, custom builders) | M | M | Fixture-based detector tests; `GET perfloom/v1/stack` for users to report what was detected; "Was this detected correctly?" link in the UI; multisite unsupported in MVP and said so | Detector-related thumbs-down or support emails |
 | R-13 | **Plugin's own home-page fetch** (asset counting) is blocked, slow, or counted as traffic | M | L | 10 s timeout, cache-bypass header, failure is non-fatal (asset counts become "unknown"); never fetch more than one URL | Snapshot missing asset counts on > 20 % of sites |
