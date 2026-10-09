@@ -201,7 +201,7 @@ been triaged into KB issues.
 
 - [ ] Community post #3 (Elementor/LiteSpeed community).
 - [ ] Pricing emails to every qualifying signup; collect answers.
-- [ ] Fill in the `VALIDATION.md` §3 tables with real numbers.
+- [ ] Fill in the `private/VALIDATION.md` §3 tables with real numbers.
 - [ ] Decision meeting with yourself, written as the next ADR: **go / pivot /
       stop**, and if go, which phase-2 feature first.
 
@@ -237,5 +237,5 @@ ADR-006 if anything moved.
 
 - One 3 h block for build, one 2 h block for build, one 2 h block for
   validation and admin. Put them in the calendar.
-- Friday: tick the boxes here, push, write one line in `docs/validation/log.md`
+- Friday: tick the boxes here, push, write one line in `private/log.md`
   with the week's numbers (audits, signups, thumbs).

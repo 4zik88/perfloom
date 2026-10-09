@@ -18,9 +18,9 @@ prefer boring, well-documented choices over clever ones.
 
 ```
 perfloom/
-├─ docs/                      # PRD, ARCHITECTURE, DECISIONS, ROADMAP, VALIDATION, RISKS, CONTRIBUTING
+├─ docs/                      # PRD, ARCHITECTURE, DECISIONS, ROADMAP, RISKS, CONTRIBUTING
 │  ├─ api/openapi.json        # generated from api/src/schemas, do not edit by hand
-│  └─ validation/interviews/  # one markdown note per conversation
+│  └─ validation/             # concierge report template (format only, no client data)
 ├─ plugin/                    # the WordPress plugin, slug `perfloom`
 │  ├─ perfloom.php
 │  ├─ includes/ assets/ languages/ tests/
@@ -132,6 +132,12 @@ Inside wp-env the plugin reaches the host API at
   No `Co-Authored-By` trailers or tool attributions in commits or PRs.
 - Assistant/editor tooling files (agent instruction files, per-tool settings
   folders) are never committed; keep them in `.git/info/exclude`.
+- Business material never goes into git (ADR-019): validation plan, pricing,
+  market notes, business risks, competitor research, interviews, concierge
+  reports and the weekly validation log live in `private/`, which is listed
+  in `.git/info/exclude`. A fresh clone must add that line before creating
+  the folder. Tracked docs may point to `private/` files but never copy
+  their content.
 - Commit at least once per working session, push before closing the laptop.
   The previous codebase was lost; the remote is the backup.
 - Tag plugin releases `plugin-vX.Y.Z` and API releases `api-vX.Y.Z`.

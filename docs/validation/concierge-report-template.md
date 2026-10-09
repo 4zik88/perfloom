@@ -1,6 +1,6 @@
 # Concierge report template
 
-Use this for the hand-made audits in `VALIDATION.md` §2.1. The structure is
+Use this for the hand-made audits in `private/VALIDATION.md` §2.1. The structure is
 deliberately identical to what the plugin will render (`PRD.md` §4.1), so that:
 
 - recipients react to the real product format, not to a consultant's essay;
@@ -18,10 +18,12 @@ How to fill it:
    name the exact plugin, setting path or theme option *for this stack*.
    Anything you could have written without knowing the stack does not belong.
 4. Send it with the questions in §4, and log the reply in
-   `docs/validation/interviews/YYYY-MM-DD-<slug>.md`.
+   `private/interviews/YYYY-MM-DD-<slug>.md`.
 5. Save the filled report (anonymised: no domain) as
-   `docs/validation/reports/YYYY-MM-DD-<stack-slug>.md` and the snapshot JSON
-   next to it. These are the golden fixtures.
+   `private/reports/YYYY-MM-DD-<stack-slug>.md` and the snapshot JSON next to
+   it. Filled reports never go into git (ADR-019). When week 7 turns them into
+   golden fixtures, only the anonymised stack JSON, metrics and expected
+   top 3 are copied into the API's test fixtures.
 
 ---
 

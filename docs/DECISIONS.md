@@ -485,3 +485,46 @@ then, keep `docker-compose.yml` and `Caddyfile` working (the `docker compose
 up` run in `CONTRIBUTING.md` exercises them) so the move stays a
 redeploy, and avoid Railway-only features the VPS could not replace. When
 the move happens, it gets its own ADR.
+
+---
+
+## ADR-019 · Business documents live outside git
+
+**Date:** 2026-10-09 · **Status:** accepted · Narrows ADR-001
+
+**Context.** ADR-001 put every plan and validation note in the repo. The repo
+now holds pricing hypotheses, go/stop thresholds, business risks and soon
+interview notes with real people and concierge reports on client sites. The
+owner may sell the product or open-source the plugin later, and does not want
+that material in git history. A second private repository was considered
+and declined by the owner.
+
+**Decision.**
+- Technical documents stay in git: `ARCHITECTURE.md`, `DECISIONS.md`,
+  `CONTRIBUTING.md`, `ROADMAP.md`, the product scope in `PRD.md`, the
+  technical and operational risks in `RISKS.md`, and the concierge report
+  template (format only).
+- Business material lives in `private/` at the repo root, listed in
+  `.git/info/exclude`: `VALIDATION.md`, `MARKET.md` (paying-user hypothesis,
+  weak spots, go-to-market, validation gate and business signal, split out
+  of `PRD.md`), `RISKS-BUSINESS.md` (R-01, R-07, R-08 and later business
+  risks), `research/`, `interviews/`, `reports/`, `log.md`.
+- Tracked docs may point to `private/` files but never copy their content.
+  Mentions of `VALIDATION.md` in earlier ADRs now mean `private/VALIDATION.md`.
+
+**Alternatives.**
+- *Everything in git (ADR-001 as is)*: rejected by the owner (privacy, sale).
+- *Second private repository*: versioned and backed up, but declined by the
+  owner as one more thing to manage.
+- *The whole `docs/` folder out of git*: rejected; the code and tests rely on
+  the technical docs, and they are part of what a buyer gets.
+
+**Consequences.**
+- `private/` has no version history and no remote backup. ADR-001's lesson
+  (the previous codebase was lost) applies to it: the owner keeps a backup
+  copy outside the laptop (cloud drive or Time Machine).
+- Earlier versions of `VALIDATION.md` and the moved `PRD.md` sections remain
+  in git history. That is acceptable while the repo is private; rewrite the
+  history before the repo is ever made public.
+- A fresh clone has no `private/` folder; add `private/` to
+  `.git/info/exclude` before restoring it from the backup.
