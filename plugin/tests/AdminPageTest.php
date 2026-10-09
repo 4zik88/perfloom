@@ -44,6 +44,23 @@ final class AdminPageTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Settings render as sorted "key: on/off" pairs; no reader or nothing stored shows a dash.
+	 */
+	public function test_settings_formatting(): void {
+		$this->assertSame(
+			'css_minify: off, page_cache: on',
+			Page::format_settings(
+				array(
+					'page_cache' => true,
+					'css_minify' => false,
+				)
+			)
+		);
+		$this->assertSame( '—', Page::format_settings( null ) );
+		$this->assertSame( '—', Page::format_settings( array() ) );
+	}
+
+	/**
 	 * Users without manage_options get no output.
 	 */
 	public function test_render_outputs_nothing_for_subscribers(): void {

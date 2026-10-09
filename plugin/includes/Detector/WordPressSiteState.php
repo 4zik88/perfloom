@@ -126,8 +126,12 @@ final class WordPressSiteState implements SiteState {
 		if ( ! is_callable( $factory ) ) {
 			return null;
 		}
-		$config = call_user_func( $factory );
-		return is_object( $config ) && method_exists( $config, 'get' ) ? $config->get( $key ) : null;
+		try {
+			$config = call_user_func( $factory );
+			return is_object( $config ) && method_exists( $config, 'get' ) ? $config->get( $key ) : null;
+		} catch ( \Throwable $e ) {
+			return null; // A broken W3TC install must not break detection; its settings are simply absent.
+		}
 	}
 
 	/**

@@ -236,7 +236,10 @@ Served by `GET /wp-json/perfloom/v1/stack` and, from week 6, sent to the API.
   booleans whose keys come only from the whitelist in `CacheSettings::KEYS`:
   `page_cache`, `css_minify`, `css_combine`, `js_minify`, `js_combine`,
   `js_defer`, `js_delay`, `unused_css_removal`, `lazy_load_images`. A key
-  the plugin has no answer for is absent, not `false`.
+  the plugin has no answer for is absent, not `false`. Values are what the
+  plugin is *configured* to do: LiteSpeed's `page_cache: true` on a server
+  that is not LiteSpeed (and without QUIC.cloud) caches nothing, so the
+  knowledge layer reads it together with `environment.server_software`.
 - v1 → v2 (2026-10-09): added `settings` and the two new families.
 - `meta` is always a JSON object (`{}` when empty) with scalar values only.
 - `version` is `null` when the header has none.

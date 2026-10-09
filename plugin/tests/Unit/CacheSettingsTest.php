@@ -89,6 +89,46 @@ final class CacheSettingsTest extends TestCase {
 	}
 
 	/**
+	 * Unexpected stored types never break a reader or produce non-boolean values.
+	 */
+	public function test_odd_option_types(): void {
+		$state = FixtureSiteState::load( 'block-theme-vanilla' );
+
+		$litespeed = CacheSettings::read(
+			'litespeed-cache',
+			$state->with(
+				array(
+					'options' => array(
+						'litespeed.conf.cache'         => '0',
+						'litespeed.conf.media-lazy'    => array( 'x' ),
+						'litespeed.conf.optm-js_defer' => '2',
+					),
+				)
+			)
+		);
+		$this->assertSame(
+			array(
+				'page_cache'       => false,
+				'lazy_load_images' => true,
+				'js_defer'         => false,
+				'js_delay'         => true,
+			),
+			$litespeed
+		);
+
+		$object_defer = CacheSettings::read(
+			'litespeed-cache',
+			$state->with( array( 'options' => array( 'litespeed.conf.optm-js_defer' => new \stdClass() ) ) )
+		);
+		$this->assertSame( array(), $object_defer, 'a non-scalar defer value is ignored' );
+
+		$this->assertSame(
+			array(),
+			CacheSettings::read( 'wp-rocket', $state->with( array( 'options' => array( 'wp_rocket_settings' => 'corrupted' ) ) ) )
+		);
+	}
+
+	/**
 	 * Every reader returns only whitelisted keys with boolean values.
 	 */
 	public function test_readers_stay_inside_the_whitelist(): void {

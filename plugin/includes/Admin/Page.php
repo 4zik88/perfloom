@@ -165,12 +165,13 @@ final class Page {
 	}
 
 	/**
-	 * Formats whitelisted settings as "key: on/off" pairs, sorted by key.
+	 * Formats whitelisted settings as "key: on/off" pairs, sorted by key; a dash
+	 * when there is no reader or nothing is stored.
 	 *
 	 * @param array<string, bool>|null $settings Component settings, null when there is no reader.
 	 */
 	public static function format_settings( ?array $settings ): string {
-		if ( null === $settings ) {
+		if ( null === $settings || array() === $settings ) {
 			return '—';
 		}
 		ksort( $settings );

@@ -134,22 +134,6 @@ final class StackDetectorTest extends TestCase {
 	}
 
 	/**
-	 * Settings render as sorted "key: on/off" pairs; components without a reader show a dash.
-	 */
-	public function test_settings_formatting_on_the_admin_page(): void {
-		$this->assertSame(
-			'css_minify: off, page_cache: on',
-			\Perfloom\Admin\Page::format_settings(
-				array(
-					'page_cache' => true,
-					'css_minify' => false,
-				)
-			)
-		);
-		$this->assertSame( '—', \Perfloom\Admin\Page::format_settings( null ) );
-	}
-
-	/**
 	 * Every family has a label, so new cases cannot break the admin table.
 	 */
 	public function test_every_family_has_a_label(): void {

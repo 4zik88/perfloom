@@ -51,7 +51,7 @@ final class LiteSpeedCacheReader implements SettingsReader {
 		}
 
 		$defer = $state->option( self::JS_DEFER_OPTION );
-		if ( null !== $defer ) {
+		if ( is_scalar( $defer ) ) {
 			$settings['js_defer'] = 1 === (int) $defer;
 			$settings['js_delay'] = 2 === (int) $defer;
 		}
