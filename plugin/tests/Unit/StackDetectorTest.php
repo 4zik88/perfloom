@@ -34,11 +34,20 @@ final class StackDetectorTest extends TestCase {
 		$this->assertSame(
 			array(
 				'cache_plugin:litespeed-cache' => '7.5.0.1',
+				'key_plugin:woocommerce'       => '10.2.1',
+				'key_plugin:yoast-seo'         => '26.1',
 				'page_builder:elementor'       => '3.32.2',
 				'theme:hello-elementor'        => '3.4.4',
 			),
 			$components
 		);
+
+		$litespeed = $snapshot['components'][0];
+		$this->assertSame( 'litespeed-cache', $litespeed['slug'] );
+		$this->assertInstanceOf( \stdClass::class, $litespeed['settings'] );
+		$this->assertTrue( $litespeed['settings']->page_cache );
+		$this->assertTrue( $litespeed['settings']->css_minify );
+		$this->assertTrue( $litespeed['settings']->lazy_load_images );
 
 		$plugins = array_column( $snapshot['plugins'], 'version', 'slug' );
 		$this->assertSame( '10.2.1', $plugins['woocommerce'] );
@@ -122,6 +131,22 @@ final class StackDetectorTest extends TestCase {
 
 		$this->assertStringNotContainsString( 'Acme Dental', $json );
 		$this->assertStringNotContainsString( '"name"', $json );
+	}
+
+	/**
+	 * Settings render as sorted "key: on/off" pairs; components without a reader show a dash.
+	 */
+	public function test_settings_formatting_on_the_admin_page(): void {
+		$this->assertSame(
+			'css_minify: off, page_cache: on',
+			\Perfloom\Admin\Page::format_settings(
+				array(
+					'page_cache' => true,
+					'css_minify' => false,
+				)
+			)
+		);
+		$this->assertSame( '—', \Perfloom\Admin\Page::format_settings( null ) );
 	}
 
 	/**

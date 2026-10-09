@@ -88,11 +88,12 @@ final class Page {
 					<th scope="col"><?php esc_html_e( 'Name', 'perfloom' ); ?></th>
 					<th scope="col"><?php esc_html_e( 'Version', 'perfloom' ); ?></th>
 					<th scope="col"><?php esc_html_e( 'Details', 'perfloom' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Settings', 'perfloom' ); ?></th>
 				</tr>
 			</thead>
 			<tbody>
 				<?php if ( array() === $snapshot->components ) : ?>
-					<tr><td colspan="4"><?php esc_html_e( 'Nothing detected.', 'perfloom' ); ?></td></tr>
+					<tr><td colspan="5"><?php esc_html_e( 'Nothing detected.', 'perfloom' ); ?></td></tr>
 				<?php endif; ?>
 				<?php foreach ( $snapshot->components as $component ) : ?>
 					<tr data-slug="<?php echo esc_attr( $component->slug ); ?>">
@@ -100,6 +101,7 @@ final class Page {
 						<td><?php echo esc_html( $component->name ); ?></td>
 						<td><?php echo esc_html( $component->version ?? '—' ); ?></td>
 						<td><?php echo esc_html( self::format_meta( $component->meta ) ); ?></td>
+						<td><?php echo esc_html( self::format_settings( $component->settings ) ); ?></td>
 					</tr>
 				<?php endforeach; ?>
 			</tbody>
@@ -158,6 +160,23 @@ final class Page {
 				$value = $value ? 'yes' : 'no';
 			}
 			$parts[] = $key . ': ' . $value;
+		}
+		return implode( ', ', $parts );
+	}
+
+	/**
+	 * Formats whitelisted settings as "key: on/off" pairs, sorted by key.
+	 *
+	 * @param array<string, bool>|null $settings Component settings, null when there is no reader.
+	 */
+	public static function format_settings( ?array $settings ): string {
+		if ( null === $settings ) {
+			return '—';
+		}
+		ksort( $settings );
+		$parts = array();
+		foreach ( $settings as $key => $value ) {
+			$parts[] = $key . ': ' . ( $value ? 'on' : 'off' );
 		}
 		return implode( ', ', $parts );
 	}

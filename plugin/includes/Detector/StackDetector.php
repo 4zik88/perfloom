@@ -8,6 +8,8 @@
 namespace Perfloom\Detector;
 
 use Perfloom\Detector\Detectors\CachePluginDetector;
+use Perfloom\Detector\Detectors\ImageOptimizerDetector;
+use Perfloom\Detector\Detectors\KeyPluginsDetector;
 use Perfloom\Detector\Detectors\PageBuilderDetector;
 use Perfloom\Detector\Detectors\ThemeDetector;
 
@@ -36,6 +38,8 @@ final class StackDetector {
 			new ThemeDetector(),
 			new PageBuilderDetector(),
 			new CachePluginDetector(),
+			new ImageOptimizerDetector(),
+			new KeyPluginsDetector(),
 		);
 	}
 

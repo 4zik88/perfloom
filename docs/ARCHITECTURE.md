@@ -198,19 +198,22 @@ dev-only dependency manager for PHPCS/PHPStan (see `CONTRIBUTING.md`).
 - Deterministic: same site, same config → identical `Snapshot`, so the
   fingerprint cache (§6) works.
 
-### 3.2 Snapshot schema v1
+### 3.2 Snapshot schema v2
 
 Served by `GET /wp-json/perfloom/v1/stack` and, from week 6, sent to the API.
 `schema_version` is bumped on any key or meaning change.
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "components": [
-    { "family": "cache_plugin", "slug": "litespeed-cache", "version": "7.9.1", "meta": {} },
-    { "family": "page_builder", "slug": "elementor", "version": "4.3.4", "meta": { "pro": false } },
+    { "family": "cache_plugin", "slug": "litespeed-cache", "version": "7.9.1", "meta": {},
+      "settings": { "css_minify": true, "js_delay": false, "lazy_load_images": true, "page_cache": true } },
+    { "family": "image_optimizer", "slug": "shortpixel", "version": "6.3.4", "meta": {}, "settings": null },
+    { "family": "key_plugin", "slug": "woocommerce", "version": "11.2.0", "meta": {}, "settings": null },
+    { "family": "page_builder", "slug": "elementor", "version": "4.3.4", "meta": { "pro": false }, "settings": null },
     { "family": "theme", "slug": "twentytwentyfive", "version": "1.5",
-      "meta": { "block_theme": true, "child_theme": false } }
+      "meta": { "block_theme": true, "child_theme": false }, "settings": null }
   ],
   "plugins": [ { "slug": "woocommerce", "version": "11.2.0" } ],
   "environment": {
@@ -221,9 +224,20 @@ Served by `GET /wp-json/perfloom/v1/stack` and, from week 6, sent to the API.
 ```
 
 - `components` are sorted by `family`, then `slug`. `plugins` lists *every*
-  active plugin (slug and version only, sorted by slug); key-plugin
-  classification on top of it arrives in week 3.
-- Families in v1: `theme`, `parent_theme`, `page_builder`, `cache_plugin`.
+  active plugin (slug and version only, sorted by slug); the heavy ones from
+  PRD §4.1 are also reported as `key_plugin` components. Elementor Pro is
+  not a `key_plugin`: it is `meta.pro` on the `elementor` page builder.
+- Families in v2: `theme`, `parent_theme`, `page_builder`, `cache_plugin`,
+  `image_optimizer` (including LiteSpeed Cache's built-in optimisation,
+  slug `litespeed-image-optimization`, when it is switched on), `key_plugin`.
+  `cdn` follows with the home-page fetch.
+- `settings` is `null` unless a settings reader exists for the component
+  (LiteSpeed Cache, WP Rocket, W3 Total Cache). Then it is an object of
+  booleans whose keys come only from the whitelist in `CacheSettings::KEYS`:
+  `page_cache`, `css_minify`, `css_combine`, `js_minify`, `js_combine`,
+  `js_defer`, `js_delay`, `unused_css_removal`, `lazy_load_images`. A key
+  the plugin has no answer for is absent, not `false`.
+- v1 → v2 (2026-10-09): added `settings` and the two new families.
 - `meta` is always a JSON object (`{}` when empty) with scalar values only.
 - `version` is `null` when the header has none.
 - Theme and plugin header **names are never serialised**: a custom theme's
