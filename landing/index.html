@@ -3,21 +3,159 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Perfloom</title>
-    <meta name="description" content="Stack-aware performance audits for WordPress." />
-    <style>
-      body {
-        font: 18px/1.5 system-ui, sans-serif;
-        max-width: 40rem;
-        margin: 4rem auto;
-        padding: 0 1rem;
-        color: #1d2327;
-        background: #fff;
-      }
-    </style>
+    <title>Perfloom: speed advice for the WordPress stack you already run</title>
+    <meta
+      name="description"
+      content="A free WordPress plugin that reads your theme, page builder, cache plugin and its settings, then turns PageSpeed findings into steps for the exact plugins you run."
+    />
+    <meta name="perfloom-api" content="https://api.perfloom.dev" />
+    <link rel="stylesheet" href="styles.css?v=5" />
+    <script src="app.js?v=3" defer></script>
   </head>
   <body>
-    <h1>Perfloom</h1>
-    <p>Stack-aware performance audits for WordPress. Coming soon.</p>
+    <header class="site-header">
+      <a class="wordmark" href="/">Perfloom</a>
+      <a class="header-cta" href="#early-access">Get early access</a>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <h1 id="hero-title">PageSpeed tells you what is slow. Perfloom tells you which setting to change on your stack.</h1>
+        <p class="lede">
+          A free WordPress plugin that reads your theme, page builder, cache plugin and its current settings, then turns
+          PageSpeed findings into steps for the plugins you already run.
+        </p>
+      </section>
+
+      <section class="demo" aria-labelledby="demo-title">
+        <p class="demo-caption" id="demo-title">The same PageSpeed warning, three different fixes</p>
+        <div class="demo-card">
+          <div class="warning">
+            <span class="metric-poor" aria-hidden="true"></span>
+            <strong>Reduce unused CSS</strong>
+            <span class="warning-detail">Mobile LCP 3.9 s <span class="rating-poor">Poor</span></span>
+          </div>
+
+          <div class="stack-picker" role="tablist" aria-label="Choose a stack">
+            <button role="tab" id="tab-litespeed" aria-controls="fix-litespeed" aria-selected="true">Elementor + LiteSpeed Cache</button>
+            <button role="tab" id="tab-rocket" aria-controls="fix-rocket" aria-selected="false" tabindex="-1">Divi + WP Rocket</button>
+            <button role="tab" id="tab-autoptimize" aria-controls="fix-autoptimize" aria-selected="false" tabindex="-1">Astra + Autoptimize</button>
+          </div>
+
+          <div class="fix" role="tabpanel" tabindex="0" id="fix-litespeed" aria-labelledby="tab-litespeed">
+            <p class="fix-summary">LiteSpeed Cache can strip unused CSS for you. On this site it is switched off.</p>
+            <ol class="steps">
+              <li><span class="path"><span class="seg">LiteSpeed Cache</span><span class="sep"> › </span><span class="seg">Page Optimization</span><span class="sep"> › </span><span class="seg">CSS Settings</span><span class="sep"> › </span><span class="seg">CSS Minify</span></span> <span class="value">On</span></li>
+              <li><span class="path"><span class="seg">LiteSpeed Cache</span><span class="sep"> › </span><span class="seg">Page Optimization</span><span class="sep"> › </span><span class="seg">CSS Settings</span><span class="sep"> › </span><span class="seg">Generate UCSS</span></span> <span class="value">On</span></li>
+              <li>Purge all caches, then check the home page and one Elementor template on mobile.</li>
+            </ol>
+            <p class="caveat">Generate UCSS uses QUIC.cloud credits. If a section loses its styling, add its CSS file to the UCSS allowlist instead of turning the option off.</p>
+          </div>
+
+          <div class="fix" role="tabpanel" tabindex="0" id="fix-rocket" aria-labelledby="tab-rocket" hidden>
+            <p class="fix-summary">WP Rocket and Divi both try to optimise CSS. Pick one, not both.</p>
+            <ol class="steps">
+              <li><span class="path"><span class="seg">WP Rocket</span><span class="sep"> › </span><span class="seg">File Optimization</span><span class="sep"> › </span><span class="seg">CSS Files</span><span class="sep"> › </span><span class="seg">Optimize CSS delivery</span></span> <span class="value">Remove Unused CSS</span></li>
+              <li><span class="path"><span class="seg">Divi</span><span class="sep"> › </span><span class="seg">Theme Options</span><span class="sep"> › </span><span class="seg">Performance</span><span class="sep"> › </span><span class="seg">Critical CSS</span></span> <span class="value">Off</span></li>
+              <li>Clear the WP Rocket cache and check the pages built with the Divi Builder.</li>
+            </ol>
+            <p class="caveat">If you prefer Divi's own Critical CSS, keep it and leave Remove Unused CSS off instead.</p>
+          </div>
+
+          <div class="fix" role="tabpanel" tabindex="0" id="fix-autoptimize" aria-labelledby="tab-autoptimize" hidden>
+            <p class="fix-summary">Autoptimize can inline the CSS above the fold and defer the rest.</p>
+            <ol class="steps">
+              <li><span class="path"><span class="seg">Settings</span><span class="sep"> › </span><span class="seg">Autoptimize</span><span class="sep"> › </span><span class="seg">JS, CSS &amp; HTML</span><span class="sep"> › </span><span class="seg">Optimize CSS Code</span></span> <span class="value">On</span></li>
+              <li><span class="path"><span class="seg">Settings</span><span class="sep"> › </span><span class="seg">Autoptimize</span><span class="sep"> › </span><span class="seg">JS, CSS &amp; HTML</span><span class="sep"> › </span><span class="seg">Eliminate render-blocking CSS</span></span> <span class="value">On</span></li>
+              <li><span class="path"><span class="seg">Appearance</span><span class="sep"> › </span><span class="seg">Customize</span><span class="sep"> › </span><span class="seg">Performance</span><span class="sep"> › </span><span class="seg">Load Google Fonts Locally</span></span> <span class="value">On</span> in Astra</li>
+            </ol>
+            <p class="caveat">Check forms and menus after enabling. Deferred CSS can show unstyled content for a moment.</p>
+          </div>
+        </div>
+        <p class="demo-note">Example recommendations. The plugin writes them for the stack and settings it finds on your site.</p>
+      </section>
+
+      <section class="points" aria-labelledby="points-title">
+        <h2 id="points-title">Why it is different from another speed report</h2>
+        <dl>
+          <div>
+            <dt>It reads the stack from inside WordPress</dt>
+            <dd>
+              Theme, page builder, cache and image plugins, CDN, and the settings that are switched on right now. Nothing
+              is guessed from the outside.
+            </dd>
+          </div>
+          <div>
+            <dt>It works with the plugins you already have</dt>
+            <dd>No new cache plugin to install, nothing to upgrade to, no vendor to favour. Advice only, so nothing changes until you change it.</dd>
+          </div>
+          <div>
+            <dt>Real-user data, private by default</dt>
+            <dd>
+              Core Web Vitals come from Google PageSpeed Insights. Your site's address is never sent to the AI model that
+              writes the advice.
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="signup" aria-label="Sign up">
+        <form class="signup-form" id="early-access" data-interest="plugin" novalidate>
+          <h2>Get early access</h2>
+          <p>
+            The plugin is free. Leave your email and we will send it when the beta opens, plus occasional updates about
+            Perfloom. Unsubscribe any time.
+          </p>
+          <label for="plugin-email">Email</label>
+          <div class="field-row">
+            <input id="plugin-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" aria-describedby="plugin-status" required />
+            <button type="submit">Get early access</button>
+          </div>
+          <div class="trap" aria-hidden="true">
+            <label for="plugin-hp">Leave this empty</label>
+            <input id="plugin-hp" name="hp_ref" type="text" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore />
+          </div>
+          <p class="status" id="plugin-status" role="status" aria-live="polite"></p>
+        </form>
+
+        <form class="signup-form agency" id="agency" data-interest="agency" novalidate>
+          <h2>Agency plan</h2>
+          <p class="price"><strong>$29</strong> per month for 10 sites, planned</p>
+          <p>
+            Monitoring for every client site and white-label reports you can send to clients. It is not on sale yet: join
+            the waitlist and we will ask you what it should do first.
+          </p>
+          <label for="agency-sites">How many WordPress sites do you maintain?</label>
+          <select id="agency-sites" name="sites_bucket" aria-describedby="agency-status" required>
+            <option value="">Choose one</option>
+            <option value="0-4">0 to 4</option>
+            <option value="5-20">5 to 20</option>
+            <option value="21-100">21 to 100</option>
+            <option value="100+">More than 100</option>
+          </select>
+          <label for="agency-email">Work email</label>
+          <div class="field-row">
+            <input id="agency-email" name="email" type="email" autocomplete="email" placeholder="you@agency.com" aria-describedby="agency-status" required />
+            <button type="submit">Join the waitlist</button>
+          </div>
+          <div class="trap" aria-hidden="true">
+            <label for="agency-hp">Leave this empty</label>
+            <input id="agency-hp" name="hp_ref" type="text" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore />
+          </div>
+          <p class="status" id="agency-status" role="status" aria-live="polite"></p>
+        </form>
+        <noscript>
+          <p class="noscript">The forms need JavaScript. You can also email <a href="mailto:hello@perfloom.dev">hello@perfloom.dev</a>.</p>
+        </noscript>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Perfloom is built by a WordPress performance consultant. No tracking cookies on this site.</p>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="privacy.html">Privacy</a>
+        <a href="mailto:hello@perfloom.dev">hello@perfloom.dev</a>
+      </nav>
+    </footer>
   </body>
 </html>

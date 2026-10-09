@@ -106,7 +106,8 @@ calls the plugin's own REST namespace (`perfloom/v1/...`, nonce-protected,
 | `POST` | `/v1/audits` | submit snapshot, get `audit_id` |
 | `GET` | `/v1/audits/:id` | poll status / fetch result |
 | `POST` | `/v1/audits/:id/feedback` | thumbs up/down per recommendation |
-| `POST` | `/v1/waitlist` | landing page form (no auth, rate-limited by IP + captcha-less honeypot) |
+| `POST` | `/v1/waitlist` | landing page forms (no auth; honeypot, 5 per IP per 10 min; repeat signups get the same 202) |
+| `POST` | `/v1/landing/events` | anonymous daily counters for page views and the two buttons (no IP, no cookie) |
 | `GET` | `/healthz` | uptime check |
 
 All request/response schemas are defined once in TypeScript (zod) and
@@ -325,7 +326,8 @@ llm_cache        fingerprint (pk), result_json, provider, model,
 psi_cache        url_hash + strategy (pk), metrics_json, raw_json?, fetched_at
 feedback         id, audit_id, recommendation_id, vote, created_at
 provider_usage   provider, day, minute_bucket, requests, tokens_in, tokens_out
-waitlist         id, email, sites_bucket, source, created_at
+waitlist         id, email, interest (plugin|agency), sites_bucket, source, created_at; unique (email, interest)
+landing_events   day + event (pk), count   — anonymous daily counters: view, cta_plugin, cta_agency
 jobs             id, type, payload_json, status, attempts, run_after, locked_at
 ```
 
@@ -474,7 +476,7 @@ audits and thumbs-down feedback. It is the moat; the model is replaceable.
   per-IP and per-key rate limits, site keys hashed at rest, no PII beyond
   the waitlist email and site URL, HTTPS only (TLS at the Railway edge),
   secrets in Railway service variables (`.env` locally), never in the repo,
-  CORS only on `POST /v1/waitlist` and only for `perfloom.dev`, Docker
+  CORS only on the two landing routes and only for `LANDING_ORIGINS`, Docker
   container runs as non-root.
 - Supply chain: `npm ci` with lockfile, Dependabot on, `composer audit` in
   CI for the dev tooling.

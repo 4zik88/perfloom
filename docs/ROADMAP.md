@@ -78,7 +78,7 @@ tests pass on PHP 8.1 and 8.3 in CI.
 - [x] `CacheSettings` readers (whitelisted booleans) for LiteSpeed Cache,
       WP Rocket, W3 Total Cache; others return `null` settings gracefully.
 - [x] Home-page asset counts via one server-side fetch (non-fatal on failure).
-- [ ] Landing page (`landing/`): plain HTML, two CTAs, qualifying waitlist
+- [x] Landing page (`landing/`): plain HTML, two CTAs, qualifying waitlist
       question; `POST /v1/waitlist` on the API with honeypot + IP limit.
 - [ ] Deploy the API to Railway (`railway up`, volume at `/app/data`,
       custom domain `api.perfloom.dev`) and the landing page to Cloudflare
