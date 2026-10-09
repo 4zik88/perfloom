@@ -145,6 +145,7 @@ final class Page {
 			Family::CachePlugin => __( 'Cache / optimisation', 'perfloom' ),
 			Family::ImageOptimizer => __( 'Image optimisation', 'perfloom' ),
 			Family::KeyPlugin => __( 'Key plugin', 'perfloom' ),
+			Family::Cdn => __( 'CDN', 'perfloom' ),
 		};
 	}
 
