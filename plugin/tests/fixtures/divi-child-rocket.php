@@ -24,4 +24,18 @@ return array(
 	'php'          => '8.1.33',
 	'wp'           => '6.7.2',
 	'server'       => 'nginx/1.27.4',
+	'options'      => array(
+		'wp_rocket_settings' => array(
+			'minify_css'            => 1,
+			'minify_js'             => 0,
+			'minify_concatenate_js' => 0,
+			'defer_all_js'          => 1,
+			'delay_js'              => 1,
+			'remove_unused_css'     => 0,
+			'lazyload'              => 1,
+			'cache_mobile'          => 1,
+			'consumer_key'          => 'abc123secret',
+			'cdn_cnames'            => array( 'cdn.acme-dental.example' ),
+		),
+	),
 );

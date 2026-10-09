@@ -17,4 +17,11 @@ return array(
 		array( 'wp-super-cache/wp-cache.php', 'WP Super Cache', '3.0.1' ),
 		array( 'hello.php', 'Hello Dolly', '1.7.2' ),
 	),
+	'w3tc'    => array(
+		'pgcache.enabled'   => true,
+		'minify.enabled'    => false,
+		'minify.css.enable' => true,
+		'minify.js.enable'  => true,
+		'lazyload.enabled'  => false,
+	),
 );
