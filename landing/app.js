@@ -34,10 +34,15 @@
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', () => select(tab));
     tab.addEventListener('keydown', (event) => {
-      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-      if (!step) return;
+      const targets = {
+        ArrowRight: tabs[(index + 1) % tabs.length],
+        ArrowLeft: tabs[(index - 1 + tabs.length) % tabs.length],
+        Home: tabs[0],
+        End: tabs[tabs.length - 1],
+      };
+      const next = targets[event.key];
+      if (!next) return;
       event.preventDefault();
-      const next = tabs[(index + step + tabs.length) % tabs.length];
       select(next);
       next.focus();
     });
@@ -57,6 +62,7 @@
     const interest = form.dataset.interest;
     const status = form.querySelector('.status');
     const button = form.querySelector('button[type="submit"]');
+    let counted = false;
 
     const show = (state, message) => {
       status.dataset.state = state;
@@ -73,10 +79,14 @@
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
-      count(interest === 'agency' ? 'cta_agency' : 'cta_plugin');
+      // One click per form per visit, so retries after a typo do not inflate the fake-door ratio.
+      if (!counted) {
+        counted = true;
+        count(interest === 'agency' ? 'cta_agency' : 'cta_plugin');
+      }
 
       const data = new FormData(form);
-      const body = { email: String(data.get('email') || '').trim(), interest, website: String(data.get('website') || '') };
+      const body = { email: String(data.get('email') || '').trim(), interest, hp_ref: String(data.get('hp_ref') || '') };
       if (interest === 'agency') body.sites_bucket = String(data.get('sites_bucket') || '');
 
       const invalid = [];

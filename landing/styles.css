@@ -1,37 +1,54 @@
 /* Perfloom landing. System fonts only: the page promises privacy, so it loads nothing from third parties. */
 
 :root {
-  --paper: #f7f8fa;
+  color-scheme: light dark;
+
+  --paper: #f6f7f9;
   --surface: #ffffff;
-  --ink: #1b2330;
-  --ink-soft: #4a5566;
-  --rule: #d5d9e0;
-  --action: #1e5bb8;
+  --sunken: #eef0f4;
+  --ink: #161c26;
+  --ink-soft: #566173;
+  --rule: #e1e4ea;
+  --rule-strong: #c9ced8;
+  --action: #2160c4;
+  --action-hover: #1a4fa6;
   --action-ink: #ffffff;
+  --ring: rgb(33 96 196 / 0.28);
   --good: #0a7d45;
+  --good-bg: #e3f4ea;
   --poor: #c2362b;
-  --code-bg: #eef1f5;
+  --poor-bg: #fbe9e7;
+  --shadow: 0 1px 2px rgb(22 28 38 / 0.06), 0 4px 16px rgb(22 28 38 / 0.05);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%23566173' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 
   --sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
 
-  --measure: 40rem;
+  --measure: 38rem;
   --wide: 60rem;
   --gutter: clamp(1rem, 4vw, 2rem);
+  --control: 2.5rem;
+  --radius: 8px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #12161d;
-    --surface: #1a2029;
-    --ink: #e8ebf0;
-    --ink-soft: #a7b0bd;
-    --rule: #323b48;
-    --action: #6ea0f0;
-    --action-ink: #0e1218;
-    --good: #45c486;
-    --poor: #f0776d;
-    --code-bg: #232b36;
+    --paper: #0f1319;
+    --surface: #171c24;
+    --sunken: #11161d;
+    --ink: #e9ecf1;
+    --ink-soft: #9aa4b2;
+    --rule: #262d38;
+    --rule-strong: #343d4a;
+    --action: #5b93ef;
+    --action-hover: #77a6f3;
+    --action-ink: #0b0f15;
+    --ring: rgb(91 147 239 / 0.35);
+    --good: #4cc78b;
+    --good-bg: rgb(76 199 139 / 0.12);
+    --poor: #f07b70;
+    --poor-bg: rgb(240 123 112 / 0.12);
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.25);
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%239aa4b2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   }
 }
 
@@ -49,59 +66,70 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font: 1.0625rem/1.6 var(--sans);
+  font: 1rem/1.6 var(--sans);
+  -webkit-font-smoothing: antialiased;
 }
 
 a {
   color: var(--action);
-  text-underline-offset: 0.15em;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
 }
 
 :focus-visible {
-  outline: 3px solid var(--action);
+  outline: 2px solid var(--action);
   outline-offset: 2px;
-}
-
-code {
-  font-family: var(--mono);
-  font-size: 0.875em;
 }
 
 /* Header and footer */
 
-.site-header,
-.site-footer {
+.site-header {
   max-width: var(--wide);
   margin: 0 auto;
-  padding: 1.25rem var(--gutter);
+  padding: 1rem var(--gutter);
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 1rem;
-  flex-wrap: wrap;
 }
 
 .wordmark {
   color: var(--ink);
   font-weight: 800;
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   letter-spacing: -0.02em;
   text-decoration: none;
 }
 
-.header-link {
+.header-cta {
+  font-size: 0.875rem;
   font-weight: 600;
+  text-decoration: none;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.header-cta:hover {
+  border-color: var(--action);
+  color: var(--action);
 }
 
 /* The rule spans the content width only, not the gutters. */
 .site-footer {
   width: min(calc(100% - 2 * var(--gutter)), calc(var(--wide) - 2 * var(--gutter)));
-  padding-left: 0;
-  padding-right: 0;
+  margin: 5rem auto 0;
+  padding: 1.25rem 0 2rem;
   border-top: 1px solid var(--rule);
-  margin-top: 4rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem 1.5rem;
+  flex-wrap: wrap;
   color: var(--ink-soft);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
 }
 
 .site-footer p {
@@ -112,8 +140,6 @@ code {
   display: flex;
   gap: 1.25rem;
 }
-
-/* Sections share one column; the demo and the forms run wider. */
 
 /* Every section shares the header's left edge; only running text is held to the reading measure. */
 main > section {
@@ -131,133 +157,147 @@ main > section {
 /* Hero */
 
 main > .hero {
-  padding-top: clamp(2rem, 8vw, 5rem);
+  padding-top: clamp(2.5rem, 9vw, 6rem);
 }
 
 h1 {
-  font-size: clamp(2rem, 5.2vw, 3.25rem);
-  line-height: 1.08;
-  letter-spacing: -0.03em;
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  line-height: 1.06;
+  letter-spacing: -0.035em;
   font-weight: 800;
   margin: 0 0 1.25rem;
-  max-width: 18ch;
+  max-width: 19ch;
+  text-wrap: balance;
 }
 
 .lede {
-  font-size: 1.1875rem;
+  font-size: 1.125rem;
   color: var(--ink-soft);
   margin: 0 0 3rem;
+  text-wrap: pretty;
 }
 
 h2 {
-  font-size: 1.5rem;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
-  margin: 0 0 1rem;
+  font-size: 1.375rem;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.75rem;
 }
 
-/* Demo: the one bold element on the page. */
+/* Demo card: the one bold element on the page. */
 
 main > .demo {
-  margin-bottom: 4.5rem;
-}
-
-.demo-warning,
-.stack-picker,
-.fix,
-.demo-note {
-  max-width: none;
+  margin-bottom: 5rem;
 }
 
 .demo-caption {
-  margin: 0 0 0.5rem;
+  margin: 0 0 0.625rem;
   color: var(--ink-soft);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
+}
+
+.demo-card {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
 }
 
 .warning {
-  margin: 0;
   padding: 1rem 1.25rem;
-  background: var(--surface);
-  border: 1px solid var(--rule);
-  border-bottom: 0;
-  border-radius: 10px 10px 0 0;
-  font-weight: 700;
-  font-size: 1.125rem;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.625rem;
   flex-wrap: wrap;
+  border-bottom: 1px solid var(--rule);
+}
+
+.warning strong {
+  font-size: 1.0625rem;
 }
 
 .warning-detail {
-  font-weight: 400;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rating-poor {
   color: var(--poor);
-  font-size: 0.9375rem;
+  background: var(--poor-bg);
+  font-weight: 600;
+  font-size: 0.75rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
 }
 
 /* PageSpeed's own vocabulary: a red triangle for poor. */
 .metric-poor {
+  flex: none;
   width: 0;
   height: 0;
-  border-left: 0.5rem solid transparent;
-  border-right: 0.5rem solid transparent;
-  border-bottom: 0.875rem solid var(--poor);
+  border-left: 0.4375rem solid transparent;
+  border-right: 0.4375rem solid transparent;
+  border-bottom: 0.75rem solid var(--poor);
 }
 
+/* Segmented control */
 .stack-picker {
   display: flex;
-  flex-wrap: wrap;
-  background: var(--ink);
-  border-radius: 0;
+  gap: 0.25rem;
+  margin: 1rem 1.25rem 0;
+  padding: 0.25rem;
+  background: var(--sunken);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
 }
 
 .stack-picker button {
-  flex: 1 1 12rem;
+  flex: 1 1 0;
+  min-height: 2.25rem;
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  padding: 0.875rem 1rem;
+  padding: 0.375rem 0.75rem;
   border: 0;
-  border-right: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 7px;
   background: transparent;
-  color: rgb(255 255 255 / 0.72);
+  color: var(--ink-soft);
   cursor: pointer;
-  text-align: left;
+  transition:
+    background-color 120ms,
+    color 120ms;
 }
 
-.stack-picker button:last-child {
-  border-right: 0;
-}
-
-@media (max-width: 40rem) {
-  .stack-picker button {
-    flex-basis: 100%;
-    border-right: 0;
-    border-bottom: 1px solid rgb(255 255 255 / 0.12);
-  }
+.stack-picker button:hover {
+  color: var(--ink);
 }
 
 .stack-picker button[aria-selected='true'] {
-  background: var(--action);
-  color: #fff;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow:
+    0 1px 2px rgb(22 28 38 / 0.12),
+    0 0 0 1px var(--rule);
 }
 
-@media (prefers-color-scheme: dark) {
+.stack-picker button:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (max-width: 40rem) {
   .stack-picker {
-    background: #0b0e13;
-  }
-  .stack-picker button[aria-selected='true'] {
-    color: #0b0e13;
+    flex-direction: column;
   }
 }
 
 .fix {
-  background: var(--surface);
-  border: 1px solid var(--rule);
-  border-top: 0;
-  border-radius: 0 0 10px 10px;
-  padding: 1.5rem 1.25rem 1.25rem;
+  padding: 1.25rem;
 }
 
 .fix-summary {
@@ -267,40 +307,90 @@ main > .demo {
 
 .steps {
   margin: 0 0 1rem;
-  padding-left: 1.5rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
 }
 
 .steps li {
-  margin-bottom: 0.625rem;
-  padding-left: 0.25rem;
+  counter-increment: step;
+  position: relative;
+  padding: 0.125rem 0 0 2.25rem;
+  margin-bottom: 0.75rem;
+  line-height: 1.75;
 }
 
-.steps code {
-  background: var(--code-bg);
-  padding: 0.125rem 0.375rem;
-  border-radius: 4px;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
+/* A numbered step: the order matters (purge after changing settings). */
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0.2rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--sunken);
+  border: 1px solid var(--rule);
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.375rem;
+  text-align: center;
+}
+
+/* A WordPress admin path: menu labels separated by drawn chevrons. */
+.path {
+  font-weight: 500;
+}
+
+.path > span {
+  white-space: nowrap;
+}
+
+.path > span + span::before {
+  content: '';
+  display: inline-block;
+  width: 0.375rem;
+  height: 0.375rem;
+  margin: 0 0.5rem 0.1em 0.3rem;
+  border-top: 1.5px solid var(--ink-soft);
+  border-right: 1.5px solid var(--ink-soft);
+  transform: rotate(45deg);
+  vertical-align: middle;
+}
+
+.value {
+  display: inline-block;
+  margin-left: 0.375rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: var(--good-bg);
+  color: var(--good);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+  white-space: nowrap;
 }
 
 .caveat {
   margin: 0;
-  padding-left: 0.875rem;
-  border-left: 3px solid var(--rule);
+  padding: 0.75rem 0.875rem;
+  background: var(--sunken);
+  border-radius: var(--radius);
   color: var(--ink-soft);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
 }
 
 .demo-note {
   margin: 0.75rem 0 0;
   color: var(--ink-soft);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
 }
 
 /* Value points: a plain definition list, not cards. */
 
 main > .points {
-  margin-bottom: 4.5rem;
+  margin-bottom: 5rem;
 }
 
 .points dl {
@@ -314,7 +404,7 @@ main > .points {
 
 .points dt {
   font-weight: 700;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.125rem;
 }
 
 .points dd {
@@ -327,71 +417,126 @@ main > .points {
 .signup {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-  gap: 1.5rem;
+  gap: 1.25rem;
   align-items: start;
 }
 
 .signup-form {
   background: var(--surface);
   border: 1px solid var(--rule);
-  border-radius: 10px;
+  border-radius: 14px;
   padding: 1.5rem;
 }
 
 .signup-form.agency {
-  border-color: var(--ink);
-  border-width: 2px;
+  border-color: var(--action);
+  box-shadow: 0 0 0 1px var(--action);
+}
+
+.signup-form h2 {
+  font-size: 1.25rem;
+  margin-bottom: 0.5rem;
 }
 
 .signup-form p {
-  margin: 0 0 1rem;
+  margin: 0 0 1.25rem;
   color: var(--ink-soft);
+  font-size: 0.9375rem;
 }
 
 .signup-form .price {
+  margin-bottom: 0.75rem;
   color: var(--ink);
 }
 
 .price strong {
   font-size: 1.75rem;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
+  margin-right: 0.125rem;
 }
 
 .signup-form label {
   display: block;
   font-weight: 600;
   margin: 0 0 0.375rem;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
 }
 
 .signup-form input,
 .signup-form select {
   display: block;
   width: 100%;
+  height: var(--control);
   font: inherit;
-  padding: 0.625rem 0.75rem;
-  margin: 0 0 1rem;
-  border: 1px solid var(--ink-soft);
-  border-radius: 6px;
-  background: var(--paper);
+  font-size: 0.9375rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background-color: var(--paper);
   color: var(--ink);
+  transition:
+    border-color 120ms,
+    box-shadow 120ms;
+}
+
+.signup-form input::placeholder {
+  color: var(--ink-soft);
+  opacity: 0.7;
+}
+
+.signup-form select {
+  appearance: none;
+  padding-right: 2.25rem;
+  background-image: var(--chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 0.75rem;
+  margin-bottom: 1rem;
+  cursor: pointer;
+}
+
+.signup-form input:focus,
+.signup-form select:focus {
+  outline: none;
+  border-color: var(--action);
+  box-shadow: 0 0 0 3px var(--ring);
 }
 
 .signup-form input[aria-invalid='true'],
 .signup-form select[aria-invalid='true'] {
   border-color: var(--poor);
-  border-width: 2px;
+  box-shadow: 0 0 0 3px var(--poor-bg);
+}
+
+/* Email and button share one row; the button drops below on narrow screens. */
+.field-row {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.field-row input {
+  flex: 1 1 12rem;
+  width: auto;
 }
 
 .signup-form button {
+  flex: none;
+  height: var(--control);
   font: inherit;
-  font-weight: 700;
-  padding: 0.75rem 1.25rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  padding: 0 1rem;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: var(--action);
   color: var(--action-ink);
   cursor: pointer;
+  transition: background-color 120ms;
+}
+
+.signup-form button:hover {
+  background: var(--action-hover);
 }
 
 .signup-form button[disabled] {
@@ -399,10 +544,20 @@ main > .points {
   cursor: progress;
 }
 
+@media (max-width: 30rem) {
+  .field-row button {
+    flex: 1 1 100%;
+  }
+}
+
 .signup-form .status {
-  margin: 1rem 0 0;
-  min-height: 1.6em;
+  margin: 0.75rem 0 0;
+  font-size: 0.875rem;
   font-weight: 600;
+}
+
+.signup-form .status:empty {
+  display: none;
 }
 
 .signup-form .status[data-state='ok'] {
@@ -426,22 +581,63 @@ main > .points {
   grid-column: 1 / -1;
 }
 
-/* Privacy page */
+/* Document pages (privacy) use the homepage container: same width and left edge as the header and footer. */
 
 .prose {
-  max-width: var(--measure);
+  max-width: var(--wide);
   margin: 0 auto;
-  padding: 2rem var(--gutter) 0;
+  padding: clamp(2.5rem, 9vw, 6rem) var(--gutter) 0;
+}
+
+.prose > * {
+  max-width: var(--measure);
 }
 
 .prose h1 {
-  font-size: clamp(1.75rem, 4vw, 2.5rem);
-  max-width: none;
+  font-size: clamp(2rem, 5vw, 2.75rem);
+  margin-bottom: 0.25rem;
+}
+
+.prose .meta {
+  margin: 0 0 2rem;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
 }
 
 .prose h2 {
-  font-size: 1.25rem;
-  margin-top: 2rem;
+  font-size: 1.0625rem;
+  margin: 2.25rem 0 0.375rem;
+}
+
+.prose p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.summary {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: 1.25rem 1.5rem;
+}
+
+.prose .summary h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.summary ul {
+  margin: 0;
+  padding-left: 1.125rem;
+}
+
+.summary li {
+  margin: 0.25rem 0;
+}
+
+.summary li::marker {
+  color: var(--action);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -453,5 +649,11 @@ main > .points {
     from {
       opacity: 0;
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
   }
 }
