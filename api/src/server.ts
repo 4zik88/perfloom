@@ -6,6 +6,10 @@ const config = loadConfig();
 const db = openDb(config.DATABASE_PATH);
 const app = buildApp({ config, db });
 
+if (config.NODE_ENV === 'production' && config.TRUST_PROXY_HOPS === 0) {
+  app.log.warn('TRUST_PROXY_HOPS is 0: behind a proxy every visitor shares one rate limit');
+}
+
 const shutdown = async (signal: string): Promise<void> => {
   app.log.info({ signal }, 'shutting down');
   let exitCode = 0;

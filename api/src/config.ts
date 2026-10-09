@@ -16,11 +16,12 @@ const ConfigSchema = z.object({
         .map((origin) => origin.trim())
         .filter((origin) => origin !== ''),
     ),
-  /** Trust X-Forwarded-For from the platform's proxy (true on Railway). */
-  TRUST_PROXY: z
-    .enum(['true', 'false'])
-    .default('false')
-    .transform((value) => value === 'true'),
+  /**
+   * Proxies in front of the API whose X-Forwarded-For entry is trusted: 1 behind
+   * Railway or Caddy, 0 when clients connect directly. A hop count, not "trust
+   * everything", so a client cannot spoof its address for rate limits.
+   */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

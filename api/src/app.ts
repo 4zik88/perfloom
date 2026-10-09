@@ -14,12 +14,20 @@ export interface AppDeps {
 /** Builds the Fastify app without listening, so tests can use app.inject(). */
 export function buildApp({ config, db, logStream }: AppDeps): FastifyInstance {
   const app = Fastify({
-    // Behind Railway's proxy the client IP is in X-Forwarded-For (rate limits key on it).
-    trustProxy: config.TRUST_PROXY,
+    // Behind Railway or Caddy the client IP is the entry the proxy appended to X-Forwarded-For.
+    // Trust only that many hops, so entries a client wrote itself are never used.
+    trustProxy:
+      config.TRUST_PROXY_HOPS > 0
+        ? (_address: string, hop: number) => hop < config.TRUST_PROXY_HOPS
+        : false,
     logger: {
       level: config.LOG_LEVEL,
-      // Never log bodies or auth headers (docs/CONTRIBUTING.md).
-      redact: ['req.headers.authorization'],
+      // Never log bodies, auth headers or client IPs (docs/CONTRIBUTING.md, privacy page).
+      serializers: {
+        req(request) {
+          return { method: request.method, url: request.url };
+        },
+      },
       ...(logStream ? { stream: logStream } : {}),
     },
   });

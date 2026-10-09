@@ -12,7 +12,7 @@ services:
       PORT: 3100
       DATABASE_PATH: /app/data/perfloom.db
       # Caddy sits in front of the API, so the client IP comes from X-Forwarded-For.
-      TRUST_PROXY: 'true'
+      TRUST_PROXY_HOPS: 1
     volumes:
       - api-data:/app/data
     expose:

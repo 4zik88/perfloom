@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
-import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Config } from '../config.js';
 import type { Db } from '../db/client.js';
 import { landingEvents, waitlist } from '../db/schema.js';
 import { landingCors } from '../http/cors.js';
-import { createRateLimiter, type RateLimiter } from '../http/rate-limit.js';
+import { createRateLimiter, rateLimitKey, type RateLimiter } from '../http/rate-limit.js';
 
 const SITES_BUCKETS = ['0-4', '5-20', '21-100', '100+'] as const;
 
@@ -21,8 +21,8 @@ const WaitlistBody = z
       .max(64)
       .regex(/^[a-z0-9_-]+$/i)
       .optional(),
-    /** Honeypot: hidden on the page, so only bots fill it in. */
-    website: z.string().max(2048).optional(),
+    /** Honeypot: hidden on the page and named so autofill leaves it alone; only bots fill it in. */
+    hp_ref: z.string().max(2048).optional(),
   })
   .superRefine((body, ctx) => {
     if (body.interest === 'agency' && body.sites_bucket === undefined) {
@@ -38,7 +38,9 @@ const EventBody = z.object({ event: z.enum(['view', 'cta_plugin', 'cta_agency'])
 
 /** Field names of the failed checks, never the submitted values. */
 const fieldsOf = (error: z.ZodError): string[] => [
-  ...new Set(error.issues.map((issue) => String(issue.path[0]))),
+  ...new Set(
+    error.issues.map((issue) => (issue.path.length === 0 ? 'body' : String(issue.path[0]))),
+  ),
 ];
 
 const tooMany = (reply: FastifyReply, retryAfterSeconds: number) =>
@@ -70,10 +72,16 @@ export function landingRoutes(
   const cors = landingCors(config.LANDING_ORIGINS);
   cors.preflight(app, '/v1/waitlist');
   cors.preflight(app, '/v1/landing/events');
+  // In onRequest, so framework errors (413, bad JSON) also reach the page instead of looking like a network failure.
+  const withCors = {
+    onRequest: (request: FastifyRequest, reply: FastifyReply, done: () => void) => {
+      cors.apply(request, reply);
+      done();
+    },
+  };
 
-  app.post('/v1/waitlist', { bodyLimit: 4096 }, async (request, reply) => {
-    cors.apply(request, reply);
-    const limit = waitlistLimiter.hit(request.ip);
+  app.post('/v1/waitlist', { bodyLimit: 4096, ...withCors }, async (request, reply) => {
+    const limit = waitlistLimiter.hit(rateLimitKey(request.ip));
     if (!limit.allowed) return tooMany(reply, limit.retryAfterSeconds);
 
     const parsed = WaitlistBody.safeParse(request.body);
@@ -82,7 +90,7 @@ export function landingRoutes(
     }
     const body = parsed.data;
 
-    if (body.website !== undefined && body.website.trim() !== '') {
+    if (body.hp_ref !== undefined && body.hp_ref.trim() !== '') {
       request.log.info({ reason: 'honeypot' }, 'waitlist submission discarded');
       return reply.code(202).send({ ok: true });
     }
@@ -102,9 +110,8 @@ export function landingRoutes(
     return reply.code(202).send({ ok: true });
   });
 
-  app.post('/v1/landing/events', { bodyLimit: 1024 }, async (request, reply) => {
-    cors.apply(request, reply);
-    const limit = eventsLimiter.hit(request.ip);
+  app.post('/v1/landing/events', { bodyLimit: 1024, ...withCors }, async (request, reply) => {
+    const limit = eventsLimiter.hit(rateLimitKey(request.ip));
     if (!limit.allowed) return tooMany(reply, limit.retryAfterSeconds);
 
     const parsed = EventBody.safeParse(request.body);
