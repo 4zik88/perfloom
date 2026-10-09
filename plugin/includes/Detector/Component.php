@@ -22,6 +22,7 @@ final class Component {
 	 * @param string                         $name    Human-readable name (admin display only, never serialised).
 	 * @param string|null                    $version Installed version, if known.
 	 * @param array<string, bool|int|string> $meta    Extra scalar facts (whitelisted by the detector).
+	 * @param array<string, bool>|null       $settings Whitelisted plugin settings, null when there is no reader.
 	 */
 	public function __construct(
 		public readonly Family $family,
@@ -29,7 +30,17 @@ final class Component {
 		public readonly string $name,
 		public readonly ?string $version = null,
 		public readonly array $meta = array(),
+		public readonly ?array $settings = null,
 	) {}
+
+	/**
+	 * Copy of this component with the given settings.
+	 *
+	 * @param array<string, bool>|null $settings Whitelisted settings, or null.
+	 */
+	public function with_settings( ?array $settings ): self {
+		return new self( $this->family, $this->slug, $this->name, $this->version, $this->meta, $settings );
+	}
 
 	/**
 	 * Serialisable form. Keys are part of the snapshot schema.
@@ -41,17 +52,26 @@ final class Component {
 	 * which agencies often set to the client's name (ADR-011). It is only used
 	 * for display on the admin page.
 	 *
-	 * @return array{family: string, slug: string, version: string|null, meta: \stdClass}
+	 * `settings` is null when no settings reader exists for the component, and
+	 * otherwise an object (keys sorted) for the same reason as `meta`.
+	 *
+	 * @return array{family: string, slug: string, version: string|null, meta: \stdClass, settings: \stdClass|null}
 	 */
 	public function to_array(): array {
 		$meta = $this->meta;
 		ksort( $meta );
 
+		$settings = $this->settings;
+		if ( null !== $settings ) {
+			ksort( $settings );
+		}
+
 		return array(
-			'family'  => $this->family->value,
-			'slug'    => $this->slug,
-			'version' => $this->version,
-			'meta'    => (object) $meta,
+			'family'   => $this->family->value,
+			'slug'     => $this->slug,
+			'version'  => $this->version,
+			'meta'     => (object) $meta,
+			'settings' => null === $settings ? null : (object) $settings,
 		);
 	}
 }

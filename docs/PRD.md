@@ -108,7 +108,8 @@ plan the owner already pays for.)
   - image optimiser (ShortPixel, Imagify, Smush, EWWW, Optimole, LiteSpeed
     built-in, WebP Express),
   - key heavy plugins (WooCommerce, Yoast/RankMath, Jetpack, Elementor Pro,
-    Contact Form 7, WPML, Slider Revolution, Wordfence),
+    Contact Form 7, WPML, Slider Revolution, Wordfence); Elementor Pro is
+    reported on the Elementor page-builder entry (`meta.pro`), not twice,
   - environment: PHP version, WP version, server software, object cache
     present, active plugin count, total enqueued scripts/styles on home page,
   - a small, whitelisted set of *relevant settings* from the detected cache

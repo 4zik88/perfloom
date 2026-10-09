@@ -23,6 +23,8 @@ use Perfloom\Detector\ThemeInfo;
  *         'server'       => 'LiteSpeed',
  *         'object_cache' => false,
  *         'multisite'    => false,
+ *         'options'      => [ 'option_name' => value, … ],
+ *         'w3tc'         => [ 'pgcache.enabled' => true, … ],
  *     ]
  */
 final class FixtureSiteState implements SiteState {
@@ -48,6 +50,8 @@ final class FixtureSiteState implements SiteState {
 			'server'       => '',
 			'object_cache' => false,
 			'multisite'    => false,
+			'options'      => array(),
+			'w3tc'         => array(),
 		);
 	}
 
@@ -128,6 +132,24 @@ final class FixtureSiteState implements SiteState {
 	 */
 	public function multisite(): bool {
 		return $this->data['multisite'];
+	}
+
+	/**
+	 * Option value from the fixture, null when absent.
+	 *
+	 * @param string $name Option name.
+	 */
+	public function option( string $name ): mixed {
+		return $this->data['options'][ $name ] ?? null;
+	}
+
+	/**
+	 * W3TC config value from the fixture, null when absent.
+	 *
+	 * @param string $key W3TC config key.
+	 */
+	public function w3tc_config( string $key ): mixed {
+		return $this->data['w3tc'][ $key ] ?? null;
 	}
 
 	/**

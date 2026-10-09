@@ -40,6 +40,25 @@ final class WordPressSiteStateTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Existing options come back as stored; missing ones as null, not false.
+	 */
+	public function test_option_reads_existing_and_missing_options(): void {
+		update_option( 'perfloom_test_flag', '1' );
+
+		$state = new WordPressSiteState();
+
+		$this->assertSame( '1', $state->option( 'perfloom_test_flag' ) );
+		$this->assertNull( $state->option( 'perfloom_option_that_does_not_exist' ) );
+	}
+
+	/**
+	 * Without W3 Total Cache loaded there is no W3TC config.
+	 */
+	public function test_w3tc_config_is_null_without_w3tc(): void {
+		$this->assertNull( ( new WordPressSiteState() )->w3tc_config( 'pgcache.enabled' ) );
+	}
+
+	/**
 	 * Theme facts match WordPress.
 	 */
 	public function test_reads_theme(): void {

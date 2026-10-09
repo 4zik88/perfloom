@@ -22,4 +22,16 @@ return array(
 	'wp'           => '6.8.3',
 	'server'       => 'LiteSpeed',
 	'object_cache' => true,
+	'options'      => array(
+		'litespeed.conf.cache'         => '1',
+		'litespeed.conf.optm-css_min'  => '1',
+		'litespeed.conf.optm-css_comb' => '',
+		'litespeed.conf.optm-js_min'   => '',
+		'litespeed.conf.optm-js_comb'  => '',
+		'litespeed.conf.optm-js_defer' => 2,
+		'litespeed.conf.optm-ucss'     => '',
+		'litespeed.conf.media-lazy'    => '1',
+		'litespeed.conf.img_optm-auto' => '',
+		'litespeed.conf.img_optm-webp' => 0,
+	),
 );

@@ -56,4 +56,20 @@ interface SiteState {
 	 * Whether this is a multisite install.
 	 */
 	public function multisite(): bool;
+
+	/**
+	 * A WordPress option, or null when it does not exist. Settings readers call
+	 * this only with option names from their own whitelist.
+	 *
+	 * @param string $name Option name.
+	 */
+	public function option( string $name ): mixed;
+
+	/**
+	 * A W3 Total Cache setting, or null when W3TC is not loaded. W3TC keeps its
+	 * settings in a config file, not in wp_options, so it needs its own accessor.
+	 *
+	 * @param string $key W3TC config key, e.g. "pgcache.enabled".
+	 */
+	public function w3tc_config( string $key ): mixed;
 }

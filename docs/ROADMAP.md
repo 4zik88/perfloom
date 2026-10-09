@@ -72,8 +72,10 @@ tests pass on PHP 8.1 and 8.3 in CI.
 
 ### Week 3 (Oct 20–26) · Detector completeness + landing page
 
-- [ ] Detectors: `Cdn` (headers + plugins), `ImageOptimizer`, `KeyPlugins`.
-- [ ] `CacheSettings` readers (whitelisted booleans) for LiteSpeed Cache,
+- [x] Detectors: `ImageOptimizer`, `KeyPlugins`.
+- [ ] Detector: `Cdn` (headers + plugins), together with the home-page fetch
+      below.
+- [x] `CacheSettings` readers (whitelisted booleans) for LiteSpeed Cache,
       WP Rocket, W3 Total Cache; others return `null` settings gracefully.
 - [ ] Home-page asset counts via one server-side fetch (non-fatal on failure).
 - [ ] Landing page (`landing/`): plain HTML, two CTAs, qualifying waitlist

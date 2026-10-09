@@ -8,6 +8,7 @@
 namespace Perfloom\Detector\Detectors;
 
 use Perfloom\Detector\Component;
+use Perfloom\Detector\Detectors\CacheSettings\CacheSettings;
 use Perfloom\Detector\DetectorInterface;
 use Perfloom\Detector\Family;
 use Perfloom\Detector\PluginMatcher;
@@ -18,6 +19,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Reports every active cache / optimisation plugin. Several at once is common
  * (e.g. a page cache plus Autoptimize) and is itself worth flagging later.
+ * Plugins with a settings reader also carry their whitelisted settings
+ * (see CacheSettings); the others carry null.
  */
 final class CachePluginDetector implements DetectorInterface {
 
@@ -49,6 +52,9 @@ final class CachePluginDetector implements DetectorInterface {
 	 * @return list<Component>
 	 */
 	public function detect( SiteState $state ): array {
-		return PluginMatcher::match( $state, Family::CachePlugin, self::PLUGINS );
+		return array_map(
+			static fn( Component $component ): Component => $component->with_settings( CacheSettings::read( $component->slug, $state ) ),
+			PluginMatcher::match( $state, Family::CachePlugin, self::PLUGINS )
+		);
 	}
 }

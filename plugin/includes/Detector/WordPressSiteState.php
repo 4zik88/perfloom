@@ -108,6 +108,33 @@ final class WordPressSiteState implements SiteState {
 	}
 
 	/**
+	 * {@inheritDoc}
+	 *
+	 * @param string $name Option name.
+	 */
+	public function option( string $name ): mixed {
+		return get_option( $name, null );
+	}
+
+	/**
+	 * {@inheritDoc}
+	 *
+	 * @param string $key W3TC config key.
+	 */
+	public function w3tc_config( string $key ): mixed {
+		$factory = array( 'W3TC\Dispatcher', 'config' );
+		if ( ! is_callable( $factory ) ) {
+			return null;
+		}
+		try {
+			$config = call_user_func( $factory );
+			return is_object( $config ) && method_exists( $config, 'get' ) ? $config->get( $key ) : null;
+		} catch ( \Throwable $e ) {
+			return null; // A broken W3TC install must not break detection; its settings are simply absent.
+		}
+	}
+
+	/**
 	 * Maps a WP_Theme to ThemeInfo.
 	 *
 	 * @param \WP_Theme $theme Theme object.
