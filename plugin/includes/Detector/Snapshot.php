@@ -18,7 +18,7 @@ final class Snapshot {
 	/**
 	 * Bump when keys or meanings change; the API validates against it.
 	 */
-	public const SCHEMA_VERSION = 1;
+	public const SCHEMA_VERSION = 2;
 
 	/**
 	 * Detected components, sorted by family then slug.

@@ -26,13 +26,14 @@ final class ThemeDetectorTest extends TestCase {
 		$this->assertEquals(
 			array(
 				array(
-					'family'  => 'theme',
-					'slug'    => 'hello-elementor',
-					'version' => '3.4.4',
-					'meta'    => (object) array(
+					'family'   => 'theme',
+					'slug'     => 'hello-elementor',
+					'version'  => '3.4.4',
+					'meta'     => (object) array(
 						'block_theme' => false,
 						'child_theme' => false,
 					),
+					'settings' => null,
 				),
 			),
 			array_map( static fn( Component $c ): array => $c->to_array(), $components )
