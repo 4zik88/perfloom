@@ -18,4 +18,5 @@ enum Family: string {
 	case PageBuilder    = 'page_builder';
 	case CachePlugin    = 'cache_plugin';
 	case ImageOptimizer = 'image_optimizer';
+	case KeyPlugin      = 'key_plugin';
 }
