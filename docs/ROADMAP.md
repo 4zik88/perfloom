@@ -53,15 +53,17 @@ localhost:3100/healthz` returns `{"ok":true}`; the four API keys exist.
 
 ### Week 2 (Oct 13–19) · StackDetector core
 
-- [ ] `Snapshot` value object + JSON serialisation; `DetectorInterface`.
-- [ ] Detectors: `Theme` (+parent), `PageBuilder`, `CachePlugin`,
+- [x] `Snapshot` value object + JSON serialisation; `DetectorInterface`.
+- [x] Detectors: `Theme` (+parent), `PageBuilder`, `CachePlugin`,
       `Environment` (PHP/WP/server, object cache, active plugin count).
-- [ ] `GET /wp-json/stackbeam/v1/stack` (manage_options) returning the
+- [x] `GET /wp-json/stackbeam/v1/stack` (manage_options) returning the
       snapshot; a debug table on the admin page.
-- [ ] Fixture-based PHPUnit tests for each detector via wp-env tests env.
+- [x] Fixture-based PHPUnit tests for each detector via wp-env tests env.
 
-Validation (~2 h): write the concierge report template (format identical to
-the future plugin output). Pick the first 2 target sites (own clients).
+Validation (~2 h):
+- [x] Concierge report template (format identical to the future plugin
+      output): `docs/validation/concierge-report-template.md`.
+- [ ] Pick the first 2 target sites (own clients). *(owner)*
 
 **Done when:** on the wp-env site with Elementor, LiteSpeed Cache and
 WooCommerce installed, the snapshot JSON names all three with versions;

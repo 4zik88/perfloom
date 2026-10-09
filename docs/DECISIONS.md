@@ -137,7 +137,7 @@ plain docker-compose (own the test wiring); Studio by WordPress.com (fast,
 SQLite, no core test suite, fine for manual QA only); Local WP (GUI-driven,
 symlink problems).
 
-**Why.** One JSON file, non-interactive commands that scripts and agents can run, CI
+**Why.** One JSON file, non-interactive commands that scripts and CI can run, CI
 parity, and the WordPress core test harness for free.
 
 **Consequences.** Docker Desktop or OrbStack required. Keep `vendor/` and

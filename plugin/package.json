@@ -7,7 +7,8 @@
     "env:start": "wp-env start",
     "env:stop": "wp-env stop",
     "env:destroy": "wp-env destroy",
-    "env:cli": "wp-env run cli"
+    "env:cli": "wp-env run cli",
+    "env:seed": "wp-env run cli wp plugin install elementor litespeed-cache woocommerce && wp-env run cli wp plugin activate woocommerce && wp-env run cli wp plugin activate elementor && wp-env run cli wp plugin activate litespeed-cache"
   },
   "devDependencies": {
     "@wordpress/env": "^11.16.0"

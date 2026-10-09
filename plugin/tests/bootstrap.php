@@ -24,3 +24,5 @@ tests_add_filter(
 );
 
 require $stackbeam_tests_dir . '/includes/bootstrap.php';
+
+require_once __DIR__ . '/Support/FixtureSiteState.php';
