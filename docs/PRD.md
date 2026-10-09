@@ -125,7 +125,7 @@ plan the owner already pays for.)
 - Audit history: last 10 audits stored locally in the site (one option / small
   custom table), so a maintainer can see "before / after".
 
-**API (`api.perfloom.dev`, Node + TypeScript, single container on Railway)**
+**API (`api.perfloom.com`, Node + TypeScript, single container on Railway)**
 
 - `POST /v1/audits` and `GET /v1/audits/:id` (async, polled by the plugin).
 - PageSpeed Insights client with per-URL daily cache.
@@ -184,7 +184,7 @@ Defined in `private/VALIDATION.md` (not in git, ADR-019).
 
 ## 6. Open questions
 
-- Is `perfloom.dev` still registered to Slava? (Interview answer: nothing
-  survived.) Confirm or re-register in week 1.
+- Register `perfloom.com` (the only domain, ADR-020) in week 3, before the
+  landing page goes live.
 - Home page only, or let the user pick one extra URL (e.g. a product page for
   WooCommerce)? Default: home page only; revisit after first 20 audits.

@@ -528,3 +528,31 @@ and declined by the owner.
   history before the repo is ever made public.
 - A fresh clone has no `private/` folder; add `private/` to
   `.git/info/exclude` before restoring it from the backup.
+
+---
+
+## ADR-020 · One domain: perfloom.com
+
+**Date:** 2026-10-09 · **Status:** accepted · Replaces `perfloom.dev` in
+ADR-017 and ADR-018
+
+**Context.** ADR-017 planned to register `perfloom.com` and `perfloom.dev`,
+and ADR-018 put the landing page on `perfloom.dev` and the API on
+`api.perfloom.dev`. The owner wants a single domain.
+
+**Decision.** Register only `perfloom.com`, at Cloudflare Registrar (the
+landing page and email routing are on Cloudflare anyway). The landing page is
+`perfloom.com`, the API `api.perfloom.com`, the contact address
+`hello@perfloom.com`. Mentions of `perfloom.dev` in earlier ADRs now mean
+`perfloom.com`.
+
+**Why `.com`.** Agency owners and site owners type and trust `.com` by
+default, and the `.com` carries most of the name's value if the product is
+sold. `.dev`'s built-in HTTPS adds nothing, since Cloudflare and Railway serve
+HTTPS anyway.
+
+**Consequences.** Someone else could register `perfloom.dev`; low risk, as
+people rarely type it, and buying it later stays an option. The
+`api.perfloom.com` DNS record must be DNS-only (not proxied by Cloudflare),
+or the API sits behind two proxies and `TRUST_PROXY_HOPS=1` picks the wrong
+client IP.

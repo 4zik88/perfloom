@@ -5,7 +5,7 @@ import { loadConfig } from '../src/config.js';
 import { openDb, type Db } from '../src/db/client.js';
 import { createRateLimiter, rateLimitKey } from '../src/http/rate-limit.js';
 
-const ORIGIN = 'https://perfloom.dev';
+const ORIGIN = 'https://perfloom.com';
 
 describe('landing routes', () => {
   let app: FastifyInstance;

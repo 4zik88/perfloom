@@ -10,7 +10,7 @@ room for later phases, it says so explicitly and keeps the reservation cheap.
 
 ```
 ┌──────────────────────────────┐         ┌─────────────────────────────────┐
-│  WordPress site (customer)   │  HTTPS  │  api.perfloom.dev (Railway)     │
+│  WordPress site (customer)   │  HTTPS  │  api.perfloom.com (Railway)     │
 │                              │ ──────▶ │  one service, one Docker image  │
 │  perfloom plugin             │         │                                 │
 │   ├─ StackDetector           │ ◀────── │  ┌─ Railway edge (TLS)          │
@@ -20,7 +20,7 @@ room for later phases, it says so explicitly and keeps the reservation cheap.
 └──────────────────────────────┘         │  │   ├─ PSI client + cache      │
                                          │  │   ├─ LLM provider layer      │
 ┌──────────────────────────────┐         │  │   └─ knowledge layer (YAML)  │
-│  perfloom.dev (landing)      │ ──────▶ │  └─ SQLite on a Railway volume  │
+│  perfloom.com (landing)      │ ──────▶ │  └─ SQLite on a Railway volume  │
 │  Cloudflare Pages, waitlist  │         └───────────┬──────────┬──────────┘
 └──────────────────────────────┘                     │          │
                                                      ▼          ▼
@@ -93,7 +93,7 @@ Plugin                                      API
   │   {recommendation_id, vote:"up"|"down"}  │
 ```
 
-The browser never talks to `api.perfloom.dev` directly. The admin page JS
+The browser never talks to `api.perfloom.com` directly. The admin page JS
 calls the plugin's own REST namespace (`perfloom/v1/...`, nonce-protected,
 `manage_options`), and the PHP side forwards to the API with
 `wp_remote_post`. This keeps the site key server-side and avoids CORS.
@@ -533,9 +533,9 @@ Summarised here; exact commands in `CONTRIBUTING.md`.
   `http://host.docker.internal:3100`, configured through the plugin's
   `PERFLOOM_API_URL` constant in `wp-config` for dev.
 - **Deploy** (ADR-018): Railway builds `api/Dockerfile` and serves
-  `api.perfloom.dev` with its own TLS. Week 3 deploys by hand with
+  `api.perfloom.com` with its own TLS. Week 3 deploys by hand with
   `railway up`; from week 7 Railway builds from GitHub on every push to
   `main`. The SQLite file sits on a Railway volume at `/app/data`. The
   landing page (`landing/`) is deployed to Cloudflare Pages for
-  `perfloom.dev`. `docker compose up` (api + Caddy) stays as the prod-like
+  `perfloom.com`. `docker compose up` (api + Caddy) stays as the prod-like
   local run and the way back to a VPS.
