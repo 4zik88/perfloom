@@ -85,7 +85,9 @@ tests pass on PHP 8.1 and 8.3 in CI.
       Pages (`perfloom.dev`); CORS on `POST /v1/waitlist` for the landing
       origin (ADR-018). Manual deploy this week; deploy on push in week 7.
 
-Validation: deliver concierge report #1 and #2; log notes.
+Validation: deliver concierge report #1 and #2; log notes. On the same two
+sites, run BoltAudit's free audit and compare its top 3 recommendations with
+ours; record the result in `docs/validation/competitors.md`.
 
 **Done when:** landing page is live over HTTPS and a test signup lands in
 the `waitlist` table; snapshot for the Elementor + LiteSpeed test site
