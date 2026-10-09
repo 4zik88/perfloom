@@ -37,9 +37,8 @@ sites for clients.** They sell "care plans" and performance work. They need
 (a) fast triage of a new client site, (b) something to show the client that
 justifies the invoice, (c) early warning when a site regresses.
 
-Hypothesis to validate: they will pay for white-label PDF reports and
-multi-site CWV monitoring. *This is unproven.* See `VALIDATION.md` for how we
-test it and what number means "proceed".
+Whether they will pay, and for what, is a hypothesis still being tested; the
+hypothesis and the test plan live in `private/` (not in git, ADR-019).
 
 ### Secondary (free users, acquisition channel)
 
@@ -72,17 +71,8 @@ combination of:
 - **Evidence**: field data (CrUX) and lab data (Lighthouse) from the
   PageSpeed Insights API attached to each recommendation.
 
-Honest assessment of weak spots (see also `RISKS.md`):
-
-- The recommendation quality ceiling is set by the knowledge layer, not the
-  model. Building and maintaining that is Slava's domain expertise and is the
-  real product work. If it is thin, the product is a worse PageSpeed
-  Insights.
-- PageSpeed Insights already gives free recommendations. The product must be
-  noticeably *more actionable* for the stack, or nobody switches.
-- Without one-click fixes the plugin is "advice only". That is acceptable for
-  the paying segment (they do the work anyway) but weaker for site owners.
-  Fixes are deferred, not cancelled.
+The weak spots of this proposition are assessed in `private/MARKET.md`
+(not in git, ADR-019); the technical risks are in `RISKS.md`.
 
 ## 4. MVP scope
 
@@ -147,17 +137,13 @@ plan the owner already pays for.)
 - Feedback endpoint for thumbs up/down.
 - Minimal ops: health endpoint, structured logs, daily backup of the DB.
 
-**Go-to-market minimum**
-
-- Landing page on `perfloom.dev` with a waitlist form for the *agency plan*
-  (white-label reports + monitoring) — this is the validation instrument.
-- Plugin distributed as a ZIP from the landing page during validation;
-  WordPress.org submission after validation criteria are met.
+**Go-to-market minimum**: a landing page with a waitlist and a ZIP download
+during validation; details in `private/MARKET.md` (not in git).
 
 ### 4.2 Explicitly out of scope for MVP
 
-These are not "later if time permits". They are not built until
-`VALIDATION.md` thresholds are met.
+These are not "later if time permits". They are not built until the
+validation gate is met (`private/VALIDATION.md`, not in git).
 
 - Web dashboard, user accounts, login (no Next.js, no Clerk).
 - Billing of any kind (no Paddle). Nobody can pay in MVP; we collect intent.
@@ -183,9 +169,7 @@ These are not "later if time permits". They are not built until
 
 ### Validation gate (decides whether we build beyond MVP)
 
-Defined precisely in `VALIDATION.md`. Summary: a stated number of agency
-waitlist signups with a *qualifying* answer to "how many sites do you
-maintain", plus a recommendation thumbs-up rate above a threshold.
+Defined in `private/VALIDATION.md` (not in git, ADR-019).
 
 ### Product health (tracked from day one, anonymised, opt-in)
 
@@ -197,13 +181,6 @@ maintain", plus a recommendation thumbs-up rate above a threshold.
 | Recommendation thumbs-up rate | Core quality signal | ≥ 65 % up, ≤ 15 % down |
 | Second audit on same site within 14 days | Did they act on advice and come back to check? | ≥ 30 % of activated sites |
 | Cache hit rate on LLM calls | Keeps us inside free tier | ≥ 40 % after 100 distinct sites |
-
-### Business signal
-
-| Metric | Target to move to phase 2 |
-|---|---|
-| Agency waitlist signups (qualifying: ≥ 5 sites maintained) | see `VALIDATION.md` |
-| Replies to "would you pay $X/month for Y" | see `VALIDATION.md` |
 
 ## 6. Open questions
 
