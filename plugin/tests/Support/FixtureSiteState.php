@@ -2,14 +2,14 @@
 /**
  * SiteState built from a fixture array, for detector unit tests.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
-namespace Stackbeam\Tests\Support;
+namespace Perfloom\Tests\Support;
 
-use Stackbeam\Detector\PluginInfo;
-use Stackbeam\Detector\SiteState;
-use Stackbeam\Detector\ThemeInfo;
+use Perfloom\Detector\PluginInfo;
+use Perfloom\Detector\SiteState;
+use Perfloom\Detector\ThemeInfo;
 
 /**
  * Fixture format (see tests/fixtures/*.php):

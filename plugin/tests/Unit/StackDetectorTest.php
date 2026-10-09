@@ -2,16 +2,16 @@
 /**
  * Tests for StackDetector and Snapshot.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
-namespace Stackbeam\Tests\Unit;
+namespace Perfloom\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
-use Stackbeam\Detector\Family;
-use Stackbeam\Detector\Snapshot;
-use Stackbeam\Detector\StackDetector;
-use Stackbeam\Tests\Support\FixtureSiteState;
+use Perfloom\Detector\Family;
+use Perfloom\Detector\Snapshot;
+use Perfloom\Detector\StackDetector;
+use Perfloom\Tests\Support\FixtureSiteState;
 
 /**
  * Full snapshot shape and determinism.
@@ -129,7 +129,7 @@ final class StackDetectorTest extends TestCase {
 	 */
 	public function test_every_family_has_a_label(): void {
 		foreach ( Family::cases() as $family ) {
-			$this->assertNotSame( '', \Stackbeam\Admin\Page::label_for_family( $family ) );
+			$this->assertNotSame( '', \Perfloom\Admin\Page::label_for_family( $family ) );
 		}
 	}
 }

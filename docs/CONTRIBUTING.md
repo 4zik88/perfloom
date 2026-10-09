@@ -1,4 +1,4 @@
-# Stackbeam — Contributing and Conventions
+# Perfloom — Contributing and Conventions
 
 Read `PRD.md` and `ARCHITECTURE.md` before touching code. If a task
 conflicts with them, stop and say so; do not silently widen the scope.
@@ -16,12 +16,12 @@ prefer boring, well-documented choices over clever ones.
 ## Repository layout
 
 ```
-stackbeam/
+perfloom/
 ├─ docs/                      # PRD, ARCHITECTURE, DECISIONS, ROADMAP, VALIDATION, RISKS, CONTRIBUTING
 │  ├─ api/openapi.json        # generated from api/src/schemas, do not edit by hand
 │  └─ validation/interviews/  # one markdown note per conversation
-├─ plugin/                    # the WordPress plugin, slug `stackbeam`
-│  ├─ stackbeam.php
+├─ plugin/                    # the WordPress plugin, slug `perfloom`
+│  ├─ perfloom.php
 │  ├─ includes/ assets/ languages/ tests/
 │  ├─ composer.json           # dev-only tooling, never shipped
 │  ├─ package.json            # dev-only: @wordpress/env
@@ -33,7 +33,7 @@ stackbeam/
 │  ├─ test/
 │  ├─ Dockerfile  docker-compose.yml  Caddyfile
 │  └─ package.json
-├─ landing/                   # static HTML/CSS for stackbeam.dev
+├─ landing/                   # static HTML/CSS for perfloom.dev
 ├─ .github/workflows/         # ci.yml (lint+test both halves), deploy.yml (API image → VPS)
 └─ scripts/                   # build-plugin-zip.sh, backup-db.sh
 ```
@@ -52,8 +52,8 @@ composer lint                 # phpcs (WordPress + PHPCompatibilityWP, testVersi
 composer lint:fix             # phpcbf
 composer analyze              # phpstan level 6 with phpstan-wordpress
 composer test                 # PHPUnit inside the wp-env tests container
-npx wp-env run cli wp plugin check stackbeam   # Plugin Check (repo + security categories)
-npx wp-env run cli wp i18n make-pot . languages/stackbeam.pot
+npx wp-env run cli wp plugin check perfloom   # Plugin Check (repo + security categories)
+npx wp-env run cli wp i18n make-pot . languages/perfloom.pot
 WP_ENV_PHP_VERSION=8.1 npx wp-env start        # floor-version run for compatibility
 ```
 
@@ -66,34 +66,34 @@ npm run lint                  # eslint + prettier check
 npm run typecheck
 npm test                      # vitest
 npm run db:generate           # drizzle-kit: new migration from src/db/schema.ts
-npm run db:migrate            # apply migrations to ./data/stackbeam.db
+npm run db:migrate            # apply migrations to ./data/perfloom.db
 docker compose up --build     # prod-like run (api + caddy); https://api.localhost/healthz
 HTTP_PORT=8080 HTTPS_PORT=8443 docker compose up -d   # if 80/443 are taken locally
 ```
 
 Inside wp-env the plugin reaches the host API at
-`http://host.docker.internal:3100` via the `STACKBEAM_API_URL` constant set in
+`http://host.docker.internal:3100` via the `PERFLOOM_API_URL` constant set in
 `.wp-env.json`. Never hard-code `localhost` in PHP.
 
 ## Conventions
 
 ### Plugin (PHP)
 
-- Namespace `Stackbeam\`, function/option/hook prefix `stackbeam_`, text
-  domain `stackbeam`, one option `stackbeam_settings` (array), custom table
-  `{$wpdb->prefix}stackbeam_audits`.
+- Namespace `Perfloom\`, function/option/hook prefix `perfloom_`, text
+  domain `perfloom`, one option `perfloom_settings` (array), custom table
+  `{$wpdb->prefix}perfloom_audits`.
 - `Requires PHP: 8.1`, `Requires at least: 6.6`, `Tested up to:` the current
   stable major.minor (never above the current RC). Keep the three in sync
-  between `stackbeam.php` and `readme.txt`.
+  between `perfloom.php` and `readme.txt`.
 - WordPress Coding Standards (WPCS 3.x) are the law: tabs, Yoda conditions,
   `esc_*` on every output, `sanitize_*`/`wp_unslash` on every input, nonces
   and `current_user_can( 'manage_options' )` on every admin action and REST
   route. PHPCS must pass with zero errors before a commit.
 - No Composer autoloader at runtime: `includes/Autoloader.php` maps
-  `Stackbeam\Foo\Bar` to `includes/Foo/Bar.php`.
+  `Perfloom\Foo\Bar` to `includes/Foo/Bar.php`.
 - Use PHP 8.1 features freely (enums, readonly, `never`) but nothing from 8.2+,
   because the floor is 8.1. PHPCompatibilityWP enforces it.
-- Remote calls only through `Stackbeam\Api\Client` (`wp_remote_*`, explicit
+- Remote calls only through `Perfloom\Api\Client` (`wp_remote_*`, explicit
   timeouts, no `curl_*`). The browser never calls the API directly.
 - Detectors are pure: read WordPress state, return a value object, no side
   effects, no output. Each detector has a fixture-based unit test.
@@ -101,7 +101,7 @@ Inside wp-env the plugin reaches the host API at
   opt-in text *and* in `readme.txt` → "External services". One test checks the
   first two agree.
 - Never `eval`, never fetch remote code, never write files.
-- Strings: `__()` / `esc_html__()` with the `stackbeam` domain.
+- Strings: `__()` / `esc_html__()` with the `perfloom` domain.
 
 ### API (TypeScript)
 
@@ -153,7 +153,7 @@ Inside wp-env the plugin reaches the host API at
   Elementor fatals if it is activated in the same process.
 - Docker Desktop once bound port 8888 itself; wp-env is pinned to 8890/8891.
 - The repo folder is `plugin/`, but wp-env mounts it as
-  `wp-content/plugins/stackbeam` through `mappings` in `.wp-env.json`, and
+  `wp-content/plugins/perfloom` through `mappings` in `.wp-env.json`, and
   activates it in `afterStart`. Do not switch back to `"plugins": ["."]`,
   which would name the plugin `plugin`.
 - The WP core test suite of the tests env (WP 6.6) refuses PHPUnit 10+, so

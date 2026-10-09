@@ -2,7 +2,7 @@
 /**
  * Typical WooCommerce shop: Hello Elementor + Elementor Pro + LiteSpeed Cache on a LiteSpeed host.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
 return array(

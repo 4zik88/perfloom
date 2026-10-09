@@ -1,4 +1,4 @@
-# Stackbeam — Demand Validation Plan
+# Perfloom — Demand Validation Plan
 
 Status: draft for approval · Last updated: 2026-10-05
 
@@ -29,7 +29,7 @@ can be tested with zero code (see §2.1).
 
 ### 2.1 Concierge audits (week 1–4, zero code)
 
-Slava manually produces 5–8 "Stackbeam-style" reports for real sites: stack
+Slava manually produces 5–8 "Perfloom-style" reports for real sites: stack
 listed, CWV numbers, 5–10 prioritised, stack-specific recommendations in the
 exact format the plugin will use. Targets:
 
@@ -50,7 +50,7 @@ Record each conversation in `docs/validation/interviews/YYYY-MM-DD-slug.md`
 
 ### 2.2 Landing page with qualifying waitlist (week 1–2, ~4 h)
 
-`stackbeam.dev`, one page, no framework (plain HTML on the VPS or a static
+`perfloom.dev`, one page, no framework (plain HTML on the VPS or a static
 host). Content: problem, the three value points, a sample recommendation
 screenshot (from a concierge report), and two calls to action:
 

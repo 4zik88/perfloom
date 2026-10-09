@@ -1,22 +1,22 @@
 <?php
 /**
- * Plugin Name:       Stackbeam
- * Plugin URI:        https://stackbeam.dev
+ * Plugin Name:       Perfloom
+ * Plugin URI:        https://perfloom.dev
  * Description:       Stack-aware WordPress performance audits: detects your theme, page builder, cache and optimisation plugins and explains what to change.
  * Version:           0.0.1
  * Requires at least: 6.6
  * Requires PHP:      8.1
  * Author:            Viacheslav Tykhenkyi
- * Author URI:        https://stackbeam.dev
+ * Author URI:        https://perfloom.dev
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain:       stackbeam
+ * Text Domain:       perfloom
  * Domain Path:       /languages
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
-namespace Stackbeam;
+namespace Perfloom;
 
 defined( 'ABSPATH' ) || exit;
 

@@ -1,4 +1,4 @@
-=== Stackbeam ===
+=== Perfloom ===
 Contributors: 4zik88
 Tags: performance, core web vitals, pagespeed, audit, speed
 Requires at least: 6.6
@@ -12,13 +12,13 @@ Stack-aware performance audits for WordPress: recommendations for the theme, pag
 
 == Description ==
 
-Stackbeam detects your theme, page builder, cache and optimisation plugins, CDN and image optimiser, and explains what to change in those exact tools to improve Core Web Vitals.
+Perfloom detects your theme, page builder, cache and optimisation plugins, CDN and image optimiser, and explains what to change in those exact tools to improve Core Web Vitals.
 
-This is an early development version. It adds a page under Tools → Stackbeam and does not run audits yet.
+This is an early development version. It adds a page under Tools → Perfloom and does not run audits yet.
 
 == External services ==
 
-This version makes no external requests. Later versions will connect to the Stackbeam API only after you explicitly opt in; this section will then list exactly what is sent, when, and to whom.
+This version makes no external requests. Later versions will connect to the Perfloom API only after you explicitly opt in; this section will then list exactly what is sent, when, and to whom.
 
 == Changelog ==
 

@@ -1,8 +1,8 @@
 {
-  "name": "stackbeam-api",
+  "name": "perfloom-api",
   "version": "0.0.1",
   "private": true,
-  "description": "Stackbeam API: turns a WordPress stack snapshot into performance recommendations.",
+  "description": "Perfloom API: turns a WordPress stack snapshot into performance recommendations.",
   "license": "UNLICENSED",
   "type": "module",
   "engines": {

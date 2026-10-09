@@ -2,10 +2,10 @@
 /**
  * Read-only view of the WordPress state the detectors need.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
-namespace Stackbeam\Detector;
+namespace Perfloom\Detector;
 
 defined( 'ABSPATH' ) || exit;
 

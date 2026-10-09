@@ -2,13 +2,13 @@
 /**
  * Integration tests for WordPressSiteState against a real WordPress.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
-namespace Stackbeam\Tests\Integration;
+namespace Perfloom\Tests\Integration;
 
-use Stackbeam\Detector\PluginInfo;
-use Stackbeam\Detector\WordPressSiteState;
+use Perfloom\Detector\PluginInfo;
+use Perfloom\Detector\WordPressSiteState;
 use WP_UnitTestCase;
 
 /**
@@ -20,14 +20,14 @@ final class WordPressSiteStateTest extends WP_UnitTestCase {
 	 * Active plugins are read from the active_plugins option with header data.
 	 */
 	public function test_reads_active_plugins_with_versions(): void {
-		update_option( 'active_plugins', array( 'stackbeam/stackbeam.php', 'missing/missing.php' ) );
+		update_option( 'active_plugins', array( 'perfloom/perfloom.php', 'missing/missing.php' ) );
 
 		$plugins = ( new WordPressSiteState() )->active_plugins();
 
 		$this->assertCount( 1, $plugins, 'plugins missing on disk are skipped' );
-		$this->assertSame( 'stackbeam', $plugins[0]->slug );
-		$this->assertSame( 'Stackbeam', $plugins[0]->name );
-		$this->assertSame( \Stackbeam\VERSION, $plugins[0]->version );
+		$this->assertSame( 'perfloom', $plugins[0]->slug );
+		$this->assertSame( 'Perfloom', $plugins[0]->name );
+		$this->assertSame( \Perfloom\VERSION, $plugins[0]->version );
 	}
 
 	/**

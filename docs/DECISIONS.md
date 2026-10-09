@@ -1,4 +1,4 @@
-# Stackbeam — Decision Log (ADRs)
+# Perfloom — Decision Log (ADRs)
 
 Append-only. Format: context → decision → alternatives → why → consequences.
 A reversed decision gets a new entry; the old one is marked *Superseded by
@@ -251,7 +251,7 @@ rules-adapted prompt.
 **Date:** 2026-10-05 · **Status:** accepted
 
 **Decision.** One key per site, issued after the API verifies
-`GET {site_url}/?stackbeam_verify=1` returns the plugin's nonce. Key hashed
+`GET {site_url}/?perfloom_verify=1` returns the plugin's nonce. Key hashed
 at rest. Per-key daily audit limit. Local/staging sites can run in "local
 mode" without PSI.
 
@@ -301,7 +301,7 @@ service.
 **Date:** 2026-10-05 · **Status:** accepted
 
 **Decision.** MVP ships recommendations only. The result schema carries a
-nullable `fix_id`; `Stackbeam\Fix\FixInterface` (preview/apply/revert)
+nullable `fix_id`; `Perfloom\Fix\FixInterface` (preview/apply/revert)
 exists without implementations. Phase 2 fixes: options only via public
 APIs, dry-run by default, receipts with 30-day rollback, version-range
 gating, never triggered by the server.
@@ -363,8 +363,8 @@ evaluated when the switch is made.
 
 **Date:** 2026-10-05 · **Status:** accepted
 
-**Decision.** Namespace `Stackbeam\`, prefix `stackbeam_`, text domain
-`stackbeam`, single option `stackbeam_settings`, WPCS, no runtime Composer.
+**Decision.** Namespace `Perfloom\`, prefix `perfloom_`, text domain
+`perfloom`, single option `perfloom_settings`, WPCS, no runtime Composer.
 Composer is used *as a dev dependency manager only* (WPCS 3.4, PHPStan 2 +
 phpstan-wordpress, PHPCompatibilityWP, wp-phpunit), never shipped.
 
@@ -393,3 +393,26 @@ thresholds and a stop/pivot condition at week 10. Budget 2 h/week for
 validation as scheduled roadmap items. If the gate fails, the fallback
 outcome (free plugin as a lead magnet for the owner's own consulting) is
 still worth the ~70 hours.
+
+---
+
+## ADR-017 · Rename the product from Stackbeam to Perfloom
+
+**Date:** 2026-10-09 · **Status:** accepted
+
+**Context.** A Swedish MarTech company already trades as "Stackbeam" and
+`stackbeam.com` is a parked for-sale listing. The owner may sell the product
+later, so the name must be one nobody else uses.
+
+**Decision.** The product is **Perfloom**. Namespace `Perfloom\`, prefix
+`perfloom_`, text domain and plugin slug `perfloom`, option
+`perfloom_settings`, REST namespace `perfloom/v1`. ADR-015's conventions are
+unchanged apart from the name.
+
+**Checks on 2026-10-09.** `perfloom.com`, `.dev` and `.io` unregistered
+(RDAP); no wordpress.org plugin, GitHub account or npm package by that
+name; no company or product found by web search. A formal trademark search
+(TMview, classes 9 and 42) is an owner task before registering the domains.
+
+**Why now.** Nothing is released, so the rename is a mechanical find and
+replace with no migration for users. The cost only grows from week 3.

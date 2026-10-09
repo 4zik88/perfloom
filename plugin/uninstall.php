@@ -2,9 +2,9 @@
 /**
  * Removes all plugin data on uninstall.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
-delete_option( 'stackbeam_settings' );
+delete_option( 'perfloom_settings' );

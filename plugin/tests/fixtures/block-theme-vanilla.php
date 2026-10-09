@@ -2,7 +2,7 @@
 /**
  * Fresh install: block theme, no builder, no cache plugin.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
 return array(

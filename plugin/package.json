@@ -1,7 +1,7 @@
 {
-  "name": "stackbeam-plugin-dev",
+  "name": "perfloom-plugin-dev",
   "private": true,
-  "description": "Dev-only tooling for the Stackbeam WordPress plugin. Not shipped.",
+  "description": "Dev-only tooling for the Perfloom WordPress plugin. Not shipped.",
   "license": "GPL-2.0-or-later",
   "scripts": {
     "env:start": "wp-env start",

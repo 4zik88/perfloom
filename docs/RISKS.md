@@ -1,4 +1,4 @@
-# Stackbeam — Risks and Mitigations
+# Perfloom — Risks and Mitigations
 
 Status: draft for approval · Last updated: 2026-10-05
 
@@ -19,18 +19,18 @@ risk is happening. Review this file at the end of every roadmap phase.
 | R-09 | **Single VPS = single point of failure; data loss repeats** | M | M | Nightly `sqlite3 .backup` + off-box copy; Docker Compose in repo so rebuild is one command; UptimeRobot on `/healthz`; the plugin degrades gracefully when the API is down (shows last audit, explains) | Backup job silent for 2 days |
 | R-10 | **VPS cannot actually run Docker** (if it is shared hosting) | M | L | Confirm in week 1; fallback is Fly.io or Koyeb free container, or Cloudflare Workers (ADR-003); architecture unchanged | Week-1 check fails |
 | R-11 | **Model output is wrong in a harmful way** (tells a user to disable something critical) | L | H | KB grounding; prompt bans actions outside KB; every recommendation is advice, not an action (no fixes in MVP); "caveats" field per recommendation; thumbs-down triggers manual review of that fingerprint | Any thumbs-down with the comment "broke my site" |
-| R-12 | **Detector false positives/negatives** on unusual stacks (multisite, Bedrock, must-use plugins, custom builders) | M | M | Fixture-based detector tests; `GET stackbeam/v1/stack` for users to report what was detected; "Was this detected correctly?" link in the UI; multisite unsupported in MVP and said so | Detector-related thumbs-down or support emails |
+| R-12 | **Detector false positives/negatives** on unusual stacks (multisite, Bedrock, must-use plugins, custom builders) | M | M | Fixture-based detector tests; `GET perfloom/v1/stack` for users to report what was detected; "Was this detected correctly?" link in the UI; multisite unsupported in MVP and said so | Detector-related thumbs-down or support emails |
 | R-13 | **Plugin's own home-page fetch** (asset counting) is blocked, slow, or counted as traffic | M | L | 10 s timeout, cache-bypass header, failure is non-fatal (asset counts become "unknown"); never fetch more than one URL | Snapshot missing asset counts on > 20 % of sites |
 | R-14 | **Site key abuse / quota burn** by someone scripting our API | L | M | Domain verification at registration (ADR-009); per-key and per-IP limits; keys revocable; waitlist endpoint honeypot | Unknown sites in `sites` with failed verification |
 | R-15 | **GDPR/data-protection questions** on the API side (site URL, waitlist email are personal data in the EU sense) | L | M | Minimal data; privacy page on the landing site; deletion on request via email; no third-party analytics; logs without bodies | A deletion request we cannot fulfil in a day |
-| R-16 | **Domain stackbeam.dev not owned** (interview: nothing survived) | M | M | Check in week 1; register or pick an alternative before the landing page goes live | WHOIS shows another registrant |
+| R-16 | **Domains perfloom.com / perfloom.dev not yet registered** (unregistered on 2026-10-09, ADR-017) | M | M | Register both, after a TMview check, before the landing page goes live in week 3 | RDAP shows another registrant |
 | R-17 | **PHP/WP version drift** causes syntax errors on customer sites (happened before) | M | M | PHP 8.1 floor enforced by PHPCompatibilityWP; CI matrix on 8.1/8.3/8.4; tests env pinned to the floor (ADR-004/005) | Fatal error report from a tester |
 | R-18 | **Groq legal pages 404**, so the no-training claim for the fallback provider is unverified | M | L | Treat Groq as "very likely no training" and keep it as fallback, not primary; re-check the Services Agreement before phase 2 | Legal page reappears with a different clause |
 | R-19 | **Scope creep from the owner's own expertise** (wanting to add every optimisation nuance before shipping) | H | M | `PRD.md` §4.2 is the contract; `CONTRIBUTING.md` rule 6 blocks phase-2 features; KB grows by rules from real feedback, not by exhaustiveness | A week spent on KB rules for a stack no tester has |
 
 ## Residual risk statement (for honest conversations with agencies)
 
-Even with everything above: the Stackbeam API receives the site URL and an
+Even with everything above: the Perfloom API receives the site URL and an
 exact list of installed theme/plugins with versions. That list is
 operationally sensitive (it reveals attack surface). We hash nothing about
 it; we store it to produce audit history. The LLM provider receives the

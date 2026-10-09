@@ -5,7 +5,7 @@ const ConfigSchema = z.object({
   HOST: z.string().default('0.0.0.0'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3100),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
-  DATABASE_PATH: z.string().min(1).default('./data/stackbeam.db'),
+  DATABASE_PATH: z.string().min(1).default('./data/perfloom.db'),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

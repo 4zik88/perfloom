@@ -2,10 +2,10 @@
 /**
  * A theme as read from WordPress.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
-namespace Stackbeam\Detector;
+namespace Perfloom\Detector;
 
 defined( 'ABSPATH' ) || exit;
 

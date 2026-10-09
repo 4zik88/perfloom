@@ -1,13 +1,13 @@
 <?php
 /**
- * Tests for the Tools → Stackbeam admin page.
+ * Tests for the Tools → Perfloom admin page.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
-namespace Stackbeam\Tests;
+namespace Perfloom\Tests;
 
-use Stackbeam\Admin\Page;
+use Perfloom\Admin\Page;
 use WP_UnitTestCase;
 
 /**
@@ -40,7 +40,7 @@ final class AdminPageTest extends WP_UnitTestCase {
 		( new Page() )->render();
 		$html = (string) ob_get_clean();
 
-		$this->assertStringContainsString( 'Stackbeam ' . \Stackbeam\VERSION, $html );
+		$this->assertStringContainsString( 'Perfloom ' . \Perfloom\VERSION, $html );
 	}
 
 	/**

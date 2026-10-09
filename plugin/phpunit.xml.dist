@@ -6,7 +6,7 @@
 	beStrictAboutTestsThatDoNotTestAnything="true"
 	>
 	<testsuites>
-		<testsuite name="stackbeam">
+		<testsuite name="perfloom">
 			<directory suffix="Test.php">./tests/</directory>
 		</testsuite>
 	</testsuites>

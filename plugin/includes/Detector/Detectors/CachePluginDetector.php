@@ -2,16 +2,16 @@
 /**
  * Detects cache and front-end optimisation plugins.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
-namespace Stackbeam\Detector\Detectors;
+namespace Perfloom\Detector\Detectors;
 
-use Stackbeam\Detector\Component;
-use Stackbeam\Detector\DetectorInterface;
-use Stackbeam\Detector\Family;
-use Stackbeam\Detector\PluginMatcher;
-use Stackbeam\Detector\SiteState;
+use Perfloom\Detector\Component;
+use Perfloom\Detector\DetectorInterface;
+use Perfloom\Detector\Family;
+use Perfloom\Detector\PluginMatcher;
+use Perfloom\Detector\SiteState;
 
 defined( 'ABSPATH' ) || exit;
 

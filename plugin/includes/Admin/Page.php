@@ -1,26 +1,26 @@
 <?php
 /**
- * Admin page under Tools → Stackbeam.
+ * Admin page under Tools → Perfloom.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
-namespace Stackbeam\Admin;
+namespace Perfloom\Admin;
 
-use Stackbeam\Detector\Family;
-use Stackbeam\Detector\Snapshot;
-use Stackbeam\Detector\StackDetector;
+use Perfloom\Detector\Family;
+use Perfloom\Detector\Snapshot;
+use Perfloom\Detector\StackDetector;
 
-use const Stackbeam\VERSION;
+use const Perfloom\VERSION;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Registers and renders the Stackbeam admin page.
+ * Registers and renders the Perfloom admin page.
  */
 final class Page {
 
-	public const SLUG       = 'stackbeam';
+	public const SLUG       = 'perfloom';
 	public const CAPABILITY = 'manage_options';
 
 	/**
@@ -35,8 +35,8 @@ final class Page {
 	 */
 	public function add_menu(): void {
 		add_management_page(
-			__( 'Stackbeam', 'stackbeam' ),
-			__( 'Stackbeam', 'stackbeam' ),
+			__( 'Perfloom', 'perfloom' ),
+			__( 'Perfloom', 'perfloom' ),
 			self::CAPABILITY,
 			self::SLUG,
 			array( $this, 'render' )
@@ -54,19 +54,19 @@ final class Page {
 		$snapshot = StackDetector::for_current_site()->snapshot();
 		?>
 		<div class="wrap">
-			<h1><?php esc_html_e( 'Stackbeam', 'stackbeam' ); ?></h1>
-			<p class="stackbeam-version">
+			<h1><?php esc_html_e( 'Perfloom', 'perfloom' ); ?></h1>
+			<p class="perfloom-version">
 				<?php
 				echo esc_html(
 					sprintf(
 						/* translators: %s: plugin version number. */
-						__( 'Stackbeam %s', 'stackbeam' ),
+						__( 'Perfloom %s', 'perfloom' ),
 						VERSION
 					)
 				);
 				?>
 			</p>
-			<p><?php esc_html_e( 'Audits arrive in the next releases. Below is what Stackbeam detects on this site today; nothing is sent anywhere.', 'stackbeam' ); ?></p>
+			<p><?php esc_html_e( 'Audits arrive in the next releases. Below is what Perfloom detects on this site today; nothing is sent anywhere.', 'perfloom' ); ?></p>
 			<?php $this->render_snapshot( $snapshot ); ?>
 		</div>
 		<?php
@@ -80,19 +80,19 @@ final class Page {
 	private function render_snapshot( Snapshot $snapshot ): void {
 		$env = $snapshot->environment;
 		?>
-		<h2><?php esc_html_e( 'Detected stack', 'stackbeam' ); ?></h2>
-		<table class="widefat striped stackbeam-components">
+		<h2><?php esc_html_e( 'Detected stack', 'perfloom' ); ?></h2>
+		<table class="widefat striped perfloom-components">
 			<thead>
 				<tr>
-					<th scope="col"><?php esc_html_e( 'Family', 'stackbeam' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Name', 'stackbeam' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Version', 'stackbeam' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Details', 'stackbeam' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Family', 'perfloom' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Name', 'perfloom' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Version', 'perfloom' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Details', 'perfloom' ); ?></th>
 				</tr>
 			</thead>
 			<tbody>
 				<?php if ( array() === $snapshot->components ) : ?>
-					<tr><td colspan="4"><?php esc_html_e( 'Nothing detected.', 'stackbeam' ); ?></td></tr>
+					<tr><td colspan="4"><?php esc_html_e( 'Nothing detected.', 'perfloom' ); ?></td></tr>
 				<?php endif; ?>
 				<?php foreach ( $snapshot->components as $component ) : ?>
 					<tr data-slug="<?php echo esc_attr( $component->slug ); ?>">
@@ -105,15 +105,15 @@ final class Page {
 			</tbody>
 		</table>
 
-		<h2><?php esc_html_e( 'Environment', 'stackbeam' ); ?></h2>
-		<table class="widefat striped stackbeam-environment">
+		<h2><?php esc_html_e( 'Environment', 'perfloom' ); ?></h2>
+		<table class="widefat striped perfloom-environment">
 			<tbody>
-				<tr><th scope="row"><?php esc_html_e( 'PHP', 'stackbeam' ); ?></th><td><?php echo esc_html( $env->php_version ); ?></td></tr>
-				<tr><th scope="row"><?php esc_html_e( 'WordPress', 'stackbeam' ); ?></th><td><?php echo esc_html( $env->wp_version ); ?></td></tr>
-				<tr><th scope="row"><?php esc_html_e( 'Server', 'stackbeam' ); ?></th><td><?php echo esc_html( $env->server_software ); ?></td></tr>
-				<tr><th scope="row"><?php esc_html_e( 'Persistent object cache', 'stackbeam' ); ?></th><td><?php echo esc_html( $env->object_cache ? __( 'Yes', 'stackbeam' ) : __( 'No', 'stackbeam' ) ); ?></td></tr>
-				<tr><th scope="row"><?php esc_html_e( 'Multisite', 'stackbeam' ); ?></th><td><?php echo esc_html( $env->multisite ? __( 'Yes', 'stackbeam' ) : __( 'No', 'stackbeam' ) ); ?></td></tr>
-				<tr><th scope="row"><?php esc_html_e( 'Active plugins', 'stackbeam' ); ?></th><td><?php echo esc_html( (string) $env->active_plugin_count ); ?></td></tr>
+				<tr><th scope="row"><?php esc_html_e( 'PHP', 'perfloom' ); ?></th><td><?php echo esc_html( $env->php_version ); ?></td></tr>
+				<tr><th scope="row"><?php esc_html_e( 'WordPress', 'perfloom' ); ?></th><td><?php echo esc_html( $env->wp_version ); ?></td></tr>
+				<tr><th scope="row"><?php esc_html_e( 'Server', 'perfloom' ); ?></th><td><?php echo esc_html( $env->server_software ); ?></td></tr>
+				<tr><th scope="row"><?php esc_html_e( 'Persistent object cache', 'perfloom' ); ?></th><td><?php echo esc_html( $env->object_cache ? __( 'Yes', 'perfloom' ) : __( 'No', 'perfloom' ) ); ?></td></tr>
+				<tr><th scope="row"><?php esc_html_e( 'Multisite', 'perfloom' ); ?></th><td><?php echo esc_html( $env->multisite ? __( 'Yes', 'perfloom' ) : __( 'No', 'perfloom' ) ); ?></td></tr>
+				<tr><th scope="row"><?php esc_html_e( 'Active plugins', 'perfloom' ); ?></th><td><?php echo esc_html( (string) $env->active_plugin_count ); ?></td></tr>
 			</tbody>
 		</table>
 		<p class="description">
@@ -121,7 +121,7 @@ final class Page {
 			echo esc_html(
 				sprintf(
 					/* translators: %s: REST route path. */
-					__( 'The same data as JSON: %s', 'stackbeam' ),
+					__( 'The same data as JSON: %s', 'perfloom' ),
 					'/wp-json/' . RestController::NAMESPACE . '/stack'
 				)
 			);
@@ -137,10 +137,10 @@ final class Page {
 	 */
 	public static function label_for_family( Family $family ): string {
 		return match ( $family ) {
-			Family::Theme       => __( 'Theme', 'stackbeam' ),
-			Family::ParentTheme => __( 'Parent theme', 'stackbeam' ),
-			Family::PageBuilder => __( 'Page builder / editor', 'stackbeam' ),
-			Family::CachePlugin => __( 'Cache / optimisation', 'stackbeam' ),
+			Family::Theme       => __( 'Theme', 'perfloom' ),
+			Family::ParentTheme => __( 'Parent theme', 'perfloom' ),
+			Family::PageBuilder => __( 'Page builder / editor', 'perfloom' ),
+			Family::CachePlugin => __( 'Cache / optimisation', 'perfloom' ),
 		};
 	}
 

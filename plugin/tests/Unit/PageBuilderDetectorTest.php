@@ -2,15 +2,15 @@
 /**
  * Tests for PageBuilderDetector.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
-namespace Stackbeam\Tests\Unit;
+namespace Perfloom\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
-use Stackbeam\Detector\Component;
-use Stackbeam\Detector\Detectors\PageBuilderDetector;
-use Stackbeam\Tests\Support\FixtureSiteState;
+use Perfloom\Detector\Component;
+use Perfloom\Detector\Detectors\PageBuilderDetector;
+use Perfloom\Tests\Support\FixtureSiteState;
 
 /**
  * Page builder detection, including theme-based builders and the editor fallback.

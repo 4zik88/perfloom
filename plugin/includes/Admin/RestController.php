@@ -1,13 +1,13 @@
 <?php
 /**
- * REST routes under stackbeam/v1.
+ * REST routes under perfloom/v1.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
-namespace Stackbeam\Admin;
+namespace Perfloom\Admin;
 
-use Stackbeam\Detector\StackDetector;
+use Perfloom\Detector\StackDetector;
 use WP_REST_Response;
 use WP_REST_Server;
 
@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class RestController {
 
-	public const NAMESPACE = 'stackbeam/v1';
+	public const NAMESPACE = 'perfloom/v1';
 
 	/**
 	 * Hooks route registration.
@@ -50,7 +50,7 @@ final class RestController {
 	}
 
 	/**
-	 * GET /stackbeam/v1/stack: the current snapshot.
+	 * GET /perfloom/v1/stack: the current snapshot.
 	 */
 	public function get_stack(): WP_REST_Response {
 		$response = new WP_REST_Response( StackDetector::for_current_site()->snapshot()->to_array() );

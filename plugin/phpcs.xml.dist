@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<ruleset name="Stackbeam">
+<ruleset name="Perfloom">
 	<description>WordPress Coding Standards plus PHP 8.1+ compatibility.</description>
 
 	<file>.</file>
@@ -24,7 +24,7 @@
 	<rule ref="WordPress.WP.I18n">
 		<properties>
 			<property name="text_domain" type="array">
-				<element value="stackbeam"/>
+				<element value="perfloom"/>
 			</property>
 		</properties>
 	</rule>
@@ -32,8 +32,8 @@
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<properties>
 			<property name="prefixes" type="array">
-				<element value="stackbeam"/>
-				<element value="Stackbeam"/>
+				<element value="perfloom"/>
+				<element value="Perfloom"/>
 			</property>
 		</properties>
 	</rule>

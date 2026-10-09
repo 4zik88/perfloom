@@ -1,4 +1,4 @@
-# Stackbeam — Roadmap (MVP, weeks 1–12)
+# Perfloom — Roadmap (MVP, weeks 1–12)
 
 Status: draft for approval · Last updated: 2026-10-05
 
@@ -24,8 +24,8 @@ Build (~5 h):
 - [x] `git init`, GitHub repo (private), `.gitignore`, commit all `docs/`.
       Branch protection is not available for private repos on the free
       GitHub plan; rule instead: `main` changes only through green PRs.
-- [x] Repo layout from `docs/CONTRIBUTING.md`; `plugin/` with `stackbeam.php` header,
-      autoloader, empty *Tools → Stackbeam* page.
+- [x] Repo layout from `docs/CONTRIBUTING.md`; `plugin/` with `perfloom.php` header,
+      autoloader, empty *Tools → Perfloom* page.
 - [x] `plugin/.wp-env.json` (ports 8890/8891, dev PHP 8.3, tests PHP 8.1 +
       WP 6.6); `composer.json` dev tooling; `phpcs.xml.dist`,
       `phpstan.neon.dist`; `composer lint` and `composer analyze` pass on the
@@ -38,13 +38,13 @@ Build (~5 h):
 
 Accounts and checks (~2 h, start early, approvals take time):
 - [ ] Confirm the VPS runs Docker (or pick the fallback, ADR-003).
-- [ ] Confirm `stackbeam.dev` ownership or register / choose alternative.
+- [ ] Register `perfloom.com` and `perfloom.dev` (product renamed from Stackbeam, ADR-017).
 - [ ] Cloudflare account → Workers AI API token; Groq API key; Google Cloud
       project → PSI API key. Store in a password manager, never in the repo.
 - [ ] Enable 2FA on GitHub and wordpress.org accounts.
 
 **Done when:** `git push` triggers a green CI; `npx wp-env start` shows a
-WordPress site with *Tools → Stackbeam* rendering "Stackbeam 0.0.1"; `curl
+WordPress site with *Tools → Perfloom* rendering "Perfloom 0.0.1"; `curl
 localhost:3100/healthz` returns `{"ok":true}`; the four API keys exist.
 
 ---
@@ -56,7 +56,7 @@ localhost:3100/healthz` returns `{"ok":true}`; the four API keys exist.
 - [x] `Snapshot` value object + JSON serialisation; `DetectorInterface`.
 - [x] Detectors: `Theme` (+parent), `PageBuilder`, `CachePlugin`,
       `Environment` (PHP/WP/server, object cache, active plugin count).
-- [x] `GET /wp-json/stackbeam/v1/stack` (manage_options) returning the
+- [x] `GET /wp-json/perfloom/v1/stack` (manage_options) returning the
       snapshot; a debug table on the admin page.
 - [x] Fixture-based PHPUnit tests for each detector via wp-env tests env.
 
@@ -92,7 +92,7 @@ includes the three LiteSpeed settings booleans.
 
 ### Week 4 (Oct 27–Nov 2) · Sites, audits, jobs, PageSpeed Insights
 
-- [ ] `POST /v1/sites` with domain verification (`?stackbeam_verify=1`
+- [ ] `POST /v1/sites` with domain verification (`?perfloom_verify=1`
       responder in the plugin), key issuance (hashed), local mode.
 - [ ] `POST /v1/audits` → job; `GET /v1/audits/:id`; worker loop with
       backoff; per-site daily limit.
@@ -131,7 +131,7 @@ only KB entries; with `LLM_PROVIDER=none` the same request returns a
 
 - [ ] Opt-in screen with the exact data list (generated from the allow-list
       mapper's field list; test asserts equality).
-- [ ] `Stackbeam\Api\Client`; registration flow; error states (unverifiable
+- [ ] `Perfloom\Api\Client`; registration flow; error states (unverifiable
       site → local mode; API down → message + last result).
 - [ ] *Run audit* → REST proxy → poll every 3 s → render: CWV summary,
       recommendations with impact/effort/steps/caveats, degraded banner,
@@ -161,14 +161,14 @@ switching the API off produces a readable error, not a white screen.
 Validation: concierge reports #3–#5 delivered.
 
 **Done when:** a real site (one of the concierge targets, with permission)
-runs a production audit from its wp-admin against `api.stackbeam.dev`;
+runs a production audit from its wp-admin against `api.perfloom.dev`;
 backup file exists off-box; the golden-fixture comparison is recorded in
 `docs/validation/prompt-eval.md`.
 
 ### Week 8 (Nov 24–30) · Release 0.1.0 to testers
 
-- [ ] `readme.txt` with *External services* (Stackbeam API, PSI, LLM
-      provider) and privacy text; `uninstall.php`; `languages/stackbeam.pot`.
+- [ ] `readme.txt` with *External services* (Perfloom API, PSI, LLM
+      provider) and privacy text; `uninstall.php`; `languages/perfloom.pot`.
 - [ ] Plugin Check (repo + security) and WPCS clean; CI matrix 8.1/8.3/8.4.
 - [ ] `scripts/build-plugin-zip.sh`; tag `plugin-v0.1.0`, `api-v0.1.0`.
 - [ ] "Maintain client sites?" prompt after the 2nd audit → waitlist.
@@ -195,10 +195,10 @@ been triaged into KB issues.
 - [ ] Community post #3 (Elementor/LiteSpeed community).
 - [ ] Pricing emails to every qualifying signup; collect answers.
 - [ ] Fill in the `VALIDATION.md` §3 tables with real numbers.
-- [ ] Decision meeting with yourself, written as ADR-017: **go / pivot /
+- [ ] Decision meeting with yourself, written as the next ADR: **go / pivot /
       stop**, and if go, which phase-2 feature first.
 
-**Done when:** ADR-017 exists with the numbers and a decision.
+**Done when:** the validation-gate ADR exists with the numbers and a decision.
 
 ---
 
@@ -208,7 +208,7 @@ been triaged into KB issues.
 
 - [ ] WP.org submission (expect ~1 week to first review; respond within a
       day; 6-hour AI cooldown per release).
-- [ ] Phase-2 PRD addendum for the first paid feature chosen in ADR-017
+- [ ] Phase-2 PRD addendum for the first paid feature chosen in the validation-gate ADR
       (most likely white-label PDF, because it is a renderer over existing
       data, or multi-site monitoring via the CrUX API).
 - [ ] Accounts/billing design note (Auth choice, Paddle re-evaluation).

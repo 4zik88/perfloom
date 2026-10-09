@@ -10,7 +10,7 @@ deliberately identical to what the plugin will render (`PRD.md` §4.1), so that:
 How to fill it:
 
 1. Run the plugin on the site (or ask the owner for the JSON from
-   `/wp-json/stackbeam/v1/stack`), and paste the detected stack into §1.
+   `/wp-json/perfloom/v1/stack`), and paste the detected stack into §1.
 2. Run PageSpeed Insights for the home page, mobile and desktop, and copy the
    numbers into §2. Use field data (CrUX) when present, otherwise say "no field
    data".
@@ -25,9 +25,9 @@ How to fill it:
 
 ---
 
-# Stackbeam performance audit: <site name, or "Client site A">
+# Perfloom performance audit: <site name, or "Client site A">
 
-Date: <YYYY-MM-DD> · Page audited: home page · Prepared by: Stackbeam (concierge beta)
+Date: <YYYY-MM-DD> · Page audited: home page · Prepared by: Perfloom (concierge beta)
 
 ## 1. Detected stack
 

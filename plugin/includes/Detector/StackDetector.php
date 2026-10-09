@@ -2,14 +2,14 @@
 /**
  * Runs all detectors and builds the snapshot.
  *
- * @package Stackbeam
+ * @package Perfloom
  */
 
-namespace Stackbeam\Detector;
+namespace Perfloom\Detector;
 
-use Stackbeam\Detector\Detectors\CachePluginDetector;
-use Stackbeam\Detector\Detectors\PageBuilderDetector;
-use Stackbeam\Detector\Detectors\ThemeDetector;
+use Perfloom\Detector\Detectors\CachePluginDetector;
+use Perfloom\Detector\Detectors\PageBuilderDetector;
+use Perfloom\Detector\Detectors\ThemeDetector;
 
 defined( 'ABSPATH' ) || exit;
 
