@@ -1,0 +1,114 @@
+// Perfloom landing: stack tabs, the two signup forms, anonymous counters. No cookies, no storage.
+(() => {
+  'use strict';
+
+  const local = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+  const metaApi = document.querySelector('meta[name="perfloom-api"]');
+  const API = local ? 'http://localhost:3100' : (metaApi && metaApi.content) || 'https://api.perfloom.dev';
+
+  const post = (path, body, options = {}) =>
+    fetch(API + path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      ...options,
+    });
+
+  /** Adds one to today's anonymous counter. Failures are ignored on purpose. */
+  const count = (event) => {
+    post('/v1/landing/events', { event }, { keepalive: true }).catch(() => {});
+  };
+
+  count('view');
+
+  // Stack tabs (WAI-ARIA tabs pattern: arrow keys move between tabs).
+  const tabs = Array.from(document.querySelectorAll('.stack-picker [role="tab"]'));
+  const select = (tab) => {
+    for (const other of tabs) {
+      const selected = other === tab;
+      other.setAttribute('aria-selected', String(selected));
+      other.tabIndex = selected ? 0 : -1;
+      document.getElementById(other.getAttribute('aria-controls')).hidden = !selected;
+    }
+  };
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => select(tab));
+    tab.addEventListener('keydown', (event) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      const next = tabs[(index + step + tabs.length) % tabs.length];
+      select(next);
+      next.focus();
+    });
+  });
+
+  // Signup forms.
+  const MESSAGES = {
+    plugin: 'You are on the early-access list. We will email you when the beta opens.',
+    agency: 'You are on the agency waitlist. We will be in touch before anything goes on sale.',
+    email: 'Enter a valid email address.',
+    sites_bucket: 'Choose how many sites you maintain.',
+    rate_limited: 'Too many attempts from your network. Try again in a few minutes.',
+    network: 'The server could not be reached. Check your connection and try again, or email hello@perfloom.dev.',
+  };
+
+  for (const form of document.querySelectorAll('.signup-form')) {
+    const interest = form.dataset.interest;
+    const status = form.querySelector('.status');
+    const button = form.querySelector('button[type="submit"]');
+
+    const show = (state, message) => {
+      status.dataset.state = state;
+      status.textContent = message;
+    };
+
+    const markInvalid = (fields) => {
+      for (const control of form.querySelectorAll('input, select')) {
+        control.setAttribute('aria-invalid', String(fields.includes(control.name)));
+      }
+      const first = form.querySelector('[aria-invalid="true"]');
+      if (first) first.focus();
+    };
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      count(interest === 'agency' ? 'cta_agency' : 'cta_plugin');
+
+      const data = new FormData(form);
+      const body = { email: String(data.get('email') || '').trim(), interest, website: String(data.get('website') || '') };
+      if (interest === 'agency') body.sites_bucket = String(data.get('sites_bucket') || '');
+
+      const invalid = [];
+      if (interest === 'agency' && !body.sites_bucket) invalid.push('sites_bucket');
+      if (!form.querySelector('input[type="email"]').checkValidity() || body.email === '') invalid.push('email');
+      if (invalid.length) {
+        markInvalid(invalid);
+        show('error', MESSAGES[invalid[0]]);
+        return;
+      }
+      if (body.sites_bucket === '') delete body.sites_bucket;
+
+      button.disabled = true;
+      show('pending', 'Sending…');
+      try {
+        const response = await post('/v1/waitlist', body);
+        if (response.status === 202) {
+          markInvalid([]);
+          form.reset();
+          show('ok', MESSAGES[interest]);
+        } else if (response.status === 429) {
+          show('error', MESSAGES.rate_limited);
+        } else {
+          const fields = ((await response.json().catch(() => ({}))).fields || []).filter((f) => f in MESSAGES);
+          markInvalid(fields);
+          show('error', MESSAGES[fields[0]] || MESSAGES.network);
+        }
+      } catch {
+        show('error', MESSAGES.network);
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+})();

@@ -1,0 +1,457 @@
+/* Perfloom landing. System fonts only: the page promises privacy, so it loads nothing from third parties. */
+
+:root {
+  --paper: #f7f8fa;
+  --surface: #ffffff;
+  --ink: #1b2330;
+  --ink-soft: #4a5566;
+  --rule: #d5d9e0;
+  --action: #1e5bb8;
+  --action-ink: #ffffff;
+  --good: #0a7d45;
+  --poor: #c2362b;
+  --code-bg: #eef1f5;
+
+  --sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  --measure: 40rem;
+  --wide: 60rem;
+  --gutter: clamp(1rem, 4vw, 2rem);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #12161d;
+    --surface: #1a2029;
+    --ink: #e8ebf0;
+    --ink-soft: #a7b0bd;
+    --rule: #323b48;
+    --action: #6ea0f0;
+    --action-ink: #0e1218;
+    --good: #45c486;
+    --poor: #f0776d;
+    --code-bg: #232b36;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.0625rem/1.6 var(--sans);
+}
+
+a {
+  color: var(--action);
+  text-underline-offset: 0.15em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--action);
+  outline-offset: 2px;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.875em;
+}
+
+/* Header and footer */
+
+.site-header,
+.site-footer {
+  max-width: var(--wide);
+  margin: 0 auto;
+  padding: 1.25rem var(--gutter);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.wordmark {
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.header-link {
+  font-weight: 600;
+}
+
+/* The rule spans the content width only, not the gutters. */
+.site-footer {
+  width: min(calc(100% - 2 * var(--gutter)), calc(var(--wide) - 2 * var(--gutter)));
+  padding-left: 0;
+  padding-right: 0;
+  border-top: 1px solid var(--rule);
+  margin-top: 4rem;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+.footer-links {
+  display: flex;
+  gap: 1.25rem;
+}
+
+/* Sections share one column; the demo and the forms run wider. */
+
+/* Every section shares the header's left edge; only running text is held to the reading measure. */
+main > section {
+  max-width: var(--wide);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.lede,
+.points dl,
+.points h2 {
+  max-width: var(--measure);
+}
+
+/* Hero */
+
+main > .hero {
+  padding-top: clamp(2rem, 8vw, 5rem);
+}
+
+h1 {
+  font-size: clamp(2rem, 5.2vw, 3.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+  margin: 0 0 1.25rem;
+  max-width: 18ch;
+}
+
+.lede {
+  font-size: 1.1875rem;
+  color: var(--ink-soft);
+  margin: 0 0 3rem;
+}
+
+h2 {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  margin: 0 0 1rem;
+}
+
+/* Demo: the one bold element on the page. */
+
+main > .demo {
+  margin-bottom: 4.5rem;
+}
+
+.demo-warning,
+.stack-picker,
+.fix,
+.demo-note {
+  max-width: none;
+}
+
+.demo-caption {
+  margin: 0 0 0.5rem;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.warning {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  font-weight: 700;
+  font-size: 1.125rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.warning-detail {
+  font-weight: 400;
+  color: var(--poor);
+  font-size: 0.9375rem;
+}
+
+/* PageSpeed's own vocabulary: a red triangle for poor. */
+.metric-poor {
+  width: 0;
+  height: 0;
+  border-left: 0.5rem solid transparent;
+  border-right: 0.5rem solid transparent;
+  border-bottom: 0.875rem solid var(--poor);
+}
+
+.stack-picker {
+  display: flex;
+  flex-wrap: wrap;
+  background: var(--ink);
+  border-radius: 0;
+}
+
+.stack-picker button {
+  flex: 1 1 12rem;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  padding: 0.875rem 1rem;
+  border: 0;
+  border-right: 1px solid rgb(255 255 255 / 0.12);
+  background: transparent;
+  color: rgb(255 255 255 / 0.72);
+  cursor: pointer;
+  text-align: left;
+}
+
+.stack-picker button:last-child {
+  border-right: 0;
+}
+
+@media (max-width: 40rem) {
+  .stack-picker button {
+    flex-basis: 100%;
+    border-right: 0;
+    border-bottom: 1px solid rgb(255 255 255 / 0.12);
+  }
+}
+
+.stack-picker button[aria-selected='true'] {
+  background: var(--action);
+  color: #fff;
+}
+
+@media (prefers-color-scheme: dark) {
+  .stack-picker {
+    background: #0b0e13;
+  }
+  .stack-picker button[aria-selected='true'] {
+    color: #0b0e13;
+  }
+}
+
+.fix {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
+  padding: 1.5rem 1.25rem 1.25rem;
+}
+
+.fix-summary {
+  margin: 0 0 1rem;
+  font-weight: 600;
+}
+
+.steps {
+  margin: 0 0 1rem;
+  padding-left: 1.5rem;
+}
+
+.steps li {
+  margin-bottom: 0.625rem;
+  padding-left: 0.25rem;
+}
+
+.steps code {
+  background: var(--code-bg);
+  padding: 0.125rem 0.375rem;
+  border-radius: 4px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.caveat {
+  margin: 0;
+  padding-left: 0.875rem;
+  border-left: 3px solid var(--rule);
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.demo-note {
+  margin: 0.75rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+/* Value points: a plain definition list, not cards. */
+
+main > .points {
+  margin-bottom: 4.5rem;
+}
+
+.points dl {
+  margin: 0;
+}
+
+.points dl > div {
+  padding: 1rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.points dt {
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.points dd {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+/* Signup forms */
+
+.signup {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.signup-form {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  padding: 1.5rem;
+}
+
+.signup-form.agency {
+  border-color: var(--ink);
+  border-width: 2px;
+}
+
+.signup-form p {
+  margin: 0 0 1rem;
+  color: var(--ink-soft);
+}
+
+.signup-form .price {
+  color: var(--ink);
+}
+
+.price strong {
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+}
+
+.signup-form label {
+  display: block;
+  font-weight: 600;
+  margin: 0 0 0.375rem;
+  font-size: 0.9375rem;
+}
+
+.signup-form input,
+.signup-form select {
+  display: block;
+  width: 100%;
+  font: inherit;
+  padding: 0.625rem 0.75rem;
+  margin: 0 0 1rem;
+  border: 1px solid var(--ink-soft);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.signup-form input[aria-invalid='true'],
+.signup-form select[aria-invalid='true'] {
+  border-color: var(--poor);
+  border-width: 2px;
+}
+
+.signup-form button {
+  font: inherit;
+  font-weight: 700;
+  padding: 0.75rem 1.25rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--action);
+  color: var(--action-ink);
+  cursor: pointer;
+}
+
+.signup-form button[disabled] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.signup-form .status {
+  margin: 1rem 0 0;
+  min-height: 1.6em;
+  font-weight: 600;
+}
+
+.signup-form .status[data-state='ok'] {
+  color: var(--good);
+}
+
+.signup-form .status[data-state='error'] {
+  color: var(--poor);
+}
+
+/* Honeypot: off-screen for people, still in the DOM for bots. */
+.trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.noscript {
+  grid-column: 1 / -1;
+}
+
+/* Privacy page */
+
+.prose {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 2rem var(--gutter) 0;
+}
+
+.prose h1 {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  max-width: none;
+}
+
+.prose h2 {
+  font-size: 1.25rem;
+  margin-top: 2rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fix:not([hidden]) {
+    animation: reveal 160ms ease-out;
+  }
+
+  @keyframes reveal {
+    from {
+      opacity: 0;
+    }
+  }
+}
