@@ -34,8 +34,9 @@ final class HomePageParserTest extends TestCase {
 
 		$this->assertTrue( $page->fetched );
 		$this->assertSame( 200, $page->status );
-		$this->assertSame( 3, $page->scripts, 'jquery, module, elementor frontend' );
-		$this->assertSame( 1, $page->inline_scripts, 'dataLayer only; ld+json and text/template are not JavaScript' );
+		$this->assertSame( 5, $page->scripts, 'jquery, module, elementor frontend, plus two delayed by LiteSpeed / WP Rocket' );
+		$this->assertSame( 2, $page->delayed_scripts, 'data-src and data-rocket-src' );
+		$this->assertSame( 2, $page->inline_scripts, 'dataLayer and a delayed inline block; ld+json and text/template are not JavaScript' );
 		$this->assertSame( 3, $page->styles, 'two stylesheets plus "preload stylesheet"' );
 		$this->assertSame( 2, $page->inline_styles );
 		$this->assertGreaterThan( 20, $page->dom_nodes );
@@ -50,7 +51,7 @@ final class HomePageParserTest extends TestCase {
 		$data = $page->to_array();
 
 		$this->assertSame(
-			array( 'fetched', 'status', 'html_kb', 'dom_nodes', 'scripts', 'inline_scripts', 'styles', 'inline_styles' ),
+			array( 'fetched', 'status', 'html_kb', 'dom_nodes', 'scripts', 'delayed_scripts', 'inline_scripts', 'styles', 'inline_styles' ),
 			array_keys( $data )
 		);
 		$json = (string) wp_json_encode( $data );
@@ -141,6 +142,27 @@ final class HomePageParserTest extends TestCase {
 		$this->assertEquals( $page, HomePage::from_cache( $page->to_cache() ) );
 		$this->assertEquals( HomePage::failed( 'timeout' ), HomePage::from_cache( HomePage::failed( 'timeout' )->to_cache() ) );
 		$this->assertNull( HomePage::from_cache( array( 'fetched' => 'yes' ) ) );
+
+		$tampered                          = $page->to_cache();
+		$tampered['headers']['set-cookie'] = 'session=secret';
+		$this->assertSame( array( 'cf-ray' => 'abc' ), HomePage::from_cache( $tampered )?->headers, 'non-whitelisted headers are dropped on read' );
 		$this->assertNull( HomePage::from_cache( 'garbage' ) );
+	}
+
+	/**
+	 * A body at the size limit was cut off by the HTTP layer, so its counts would be wrong.
+	 */
+	public function test_too_large(): void {
+		$body = '<html><body>' . str_repeat( 'a', HomePageParser::MAX_BYTES ) . '</body></html>';
+		$page = HomePageParser::parse( 200, 'text/html', array( 'cf-ray' => 'abc' ), substr( $body, 0, HomePageParser::MAX_BYTES ) );
+
+		$this->assertSame(
+			array(
+				'fetched' => false,
+				'error'   => 'too_large',
+			),
+			$page->to_array()
+		);
+		$this->assertSame( array( 'cf-ray' => 'abc' ), $page->headers, 'CDN headers still count' );
 	}
 }

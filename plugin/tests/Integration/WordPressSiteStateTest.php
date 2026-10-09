@@ -7,6 +7,7 @@
 
 namespace Perfloom\Tests\Integration;
 
+use Perfloom\Detector\HomePageParser;
 use Perfloom\Detector\PluginInfo;
 use Perfloom\Detector\WordPressSiteState;
 use WP_UnitTestCase;
@@ -15,6 +16,22 @@ use WP_UnitTestCase;
  * Reads plugins, theme and environment from the test install.
  */
 final class WordPressSiteStateTest extends WP_UnitTestCase {
+
+	/**
+	 * Requests seen by the fake HTTP layer.
+	 *
+	 * @var list<array{string, array<string, mixed>}>
+	 */
+	private array $requests = array();
+
+	/**
+	 * Starts every home-page test without a cached result.
+	 */
+	public function set_up(): void {
+		parent::set_up();
+		delete_transient( WordPressSiteState::HOME_PAGE_TRANSIENT );
+		$this->requests = array();
+	}
 
 	/**
 	 * Active plugins are read from the active_plugins option with header data.
@@ -92,22 +109,6 @@ final class WordPressSiteStateTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Requests seen by the fake HTTP layer.
-	 *
-	 * @var list<array{string, array<string, mixed>}>
-	 */
-	private array $requests = array();
-
-	/**
-	 * Starts every home-page test without a cached result.
-	 */
-	public function set_up(): void {
-		parent::set_up();
-		delete_transient( WordPressSiteState::HOME_PAGE_TRANSIENT );
-		$this->requests = array();
-	}
-
-	/**
 	 * Answers every HTTP request with the given response instead of the network.
 	 *
 	 * @param array<string, mixed>|\WP_Error $response Fake response.
@@ -170,6 +171,12 @@ final class WordPressSiteStateTest extends WP_UnitTestCase {
 		$this->assertSame( 10, $args['timeout'] );
 		$this->assertSame( 'no-cache', $args['headers']['Cache-Control'] ?? null );
 		$this->assertStringStartsWith( 'Perfloom/', $args['user-agent'] );
+		$this->assertSame( HomePageParser::MAX_BYTES, $args['limit_response_size'] );
+		$this->assertFalse( $args['sslverify'], 'loopback like core: self-signed certificates on local/staging sites' );
+
+		$stored = get_transient( WordPressSiteState::HOME_PAGE_TRANSIENT );
+		$this->assertSame( array_keys( $page->to_cache() ), array_keys( $stored ), 'only counts and CDN headers are cached' );
+		$this->assertSame( array( 'cf-ray' => 'abc-AMS' ), $stored['headers'] );
 	}
 
 	/**
@@ -217,7 +224,42 @@ final class WordPressSiteStateTest extends WP_UnitTestCase {
 		( new WordPressSiteState() )->home_page();
 		$success_ttl = (int) get_option( '_transient_timeout_' . WordPressSiteState::HOME_PAGE_TRANSIENT ) - time();
 
+		$this->assertGreaterThan( 0, $failure_ttl, 'failures expire' );
 		$this->assertLessThanOrEqual( 5 * MINUTE_IN_SECONDS, $failure_ttl );
 		$this->assertGreaterThan( 50 * MINUTE_IN_SECONDS, $success_ttl );
+	}
+
+	/**
+	 * A redirect to another host is not this site's home page.
+	 */
+	public function test_redirect_off_site_is_rejected(): void {
+		$final              = new \WpOrg\Requests\Response();
+		$final->url         = 'https://parked-domains.example/';
+		$final->status_code = 200;
+		$final->headers     = new \WpOrg\Requests\Response\Headers( array( 'content-type' => array( 'text/html' ) ) );
+		$final->body        = '<html><body><p>x</p></body></html>';
+
+		$response                  = self::response( 200 );
+		$response['http_response'] = new \WP_HTTP_Requests_Response( $final );
+		$this->fake_http( $response );
+
+		$this->assertSame( 'redirected_off_site', ( new WordPressSiteState() )->home_page()->error );
+	}
+
+	/**
+	 * Redirects within the site (www, https) are fine.
+	 */
+	public function test_redirect_within_site_is_accepted(): void {
+		$host               = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+		$final              = new \WpOrg\Requests\Response();
+		$final->url         = 'https://www.' . $host . '/';
+		$final->status_code = 200;
+		$final->headers     = new \WpOrg\Requests\Response\Headers( array( 'content-type' => array( 'text/html' ) ) );
+
+		$response                  = self::response( 200 );
+		$response['http_response'] = new \WP_HTTP_Requests_Response( $final );
+		$this->fake_http( $response );
+
+		$this->assertTrue( ( new WordPressSiteState() )->home_page()->fetched );
 	}
 }

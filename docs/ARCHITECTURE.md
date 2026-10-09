@@ -193,15 +193,20 @@ dev-only dependency manager for PHPCS/PHPStan (see `CONTRIBUTING.md`).
   the full list of what can leave the site, and it is part of the opt-in text.
 - Front-end metrics (external and inline script/style counts, element count,
   HTML size) come from a single server-side fetch of the home page via
-  `wp_remote_get` (10 s timeout, `Cache-Control: no-cache`), parsed with
-  `DOMDocument`. The fetch lives in `WordPressSiteState`, not in a detector,
+  `wp_remote_get` (10 s timeout, `Cache-Control: no-cache`, body capped at
+  3 MB, redirects only within the site, certificate check as for core's
+  loopback requests), parsed with `DOMDocument`. Scripts that cache plugins
+  delay (`data-src`, `data-rocket-src`) count as external scripts and also
+  as `delayed_scripts`. The fetch lives in `WordPressSiteState`, not in a detector,
   and its result (counts plus the few CDN-relevant response headers, never
   the HTML) is cached in a transient for 1 hour, 5 minutes after a failure.
   No asset is downloaded, so there are no byte totals; PSI is the real lab
   source.
 - Deterministic: same site, same config → identical `Snapshot`, so the
-  fingerprint cache (§6) works. The one exception is `home_page`, whose
-  counts come from a live fetch and are left out of the fingerprint.
+  fingerprint cache (§6) works. The exceptions come from the live home-page
+  fetch: the `home_page` counts, and `cdn` components found only through
+  response headers (they vanish while a fetch fails) together with their
+  `meta.via_headers`. Both are left out of the fingerprint.
 
 ### 3.2 Snapshot schema v3
 
@@ -228,7 +233,8 @@ Served by `GET /wp-json/perfloom/v1/stack` and, from week 6, sent to the API.
     "object_cache": false, "multisite": false, "active_plugin_count": 4
   },
   "home_page": { "fetched": true, "status": 200, "html_kb": 142, "dom_nodes": 1834,
-                 "scripts": 23, "inline_scripts": 11, "styles": 9, "inline_styles": 6 }
+                 "scripts": 23, "delayed_scripts": 4, "inline_scripts": 11,
+                 "styles": 9, "inline_styles": 6 }
 }
 ```
 
@@ -252,13 +258,15 @@ Served by `GET /wp-json/perfloom/v1/stack` and, from week 6, sent to the API.
   knowledge layer reads it together with `environment.server_software`.
 - `home_page` holds counts only. When the fetch fails it is
   `{ "fetched": false, "error": "<code>" }` with codes `timeout`,
-  `http_error`, `http_<status>`, `not_html`, `empty_body`,
-  `no_dom_extension`; CDN detection then relies on plugins and settings
+  `http_error`, `http_<status>`, `not_html`, `empty_body`, `too_large`,
+  `parse_error`, `redirected_off_site`, `no_dom_extension`; CDN detection then relies on plugins and settings
   (headers of a non-2xx response still count). Raw headers, HTML, URLs and
   asset hostnames never appear in the snapshot.
-- `home_page` numbers drift slightly between fetches, so the API's
-  fingerprint (§6) uses components, versions, settings and metric buckets,
-  never `home_page`.
+- `home_page` numbers drift slightly between fetches, and header-only `cdn`
+  components depend on the fetch succeeding, so the API's fingerprint (§6)
+  uses non-`cdn` components, versions, settings and metric buckets, plus
+  `cdn` slugs found through a plugin or setting; never `home_page` or
+  `meta.via_headers`.
 - v1 → v2 (2026-10-09): added `settings` and the two new families.
 - v2 → v3 (2026-10-09): added the `cdn` family and `home_page`.
 - `meta` is always a JSON object (`{}` when empty) with scalar values only.

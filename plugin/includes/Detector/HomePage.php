@@ -28,7 +28,8 @@ final class HomePage {
 	 * @param int                   $status         HTTP status (0 when no response).
 	 * @param int                   $html_kb        HTML size in KB, rounded up.
 	 * @param int                   $dom_nodes      Number of elements.
-	 * @param int                   $scripts        External scripts (<script src>).
+	 * @param int                   $scripts        External scripts, including delayed ones.
+	 * @param int                   $delayed_scripts External scripts delayed until interaction (LiteSpeed / WP Rocket data-src).
 	 * @param int                   $inline_scripts Inline JavaScript blocks.
 	 * @param int                   $styles         External stylesheets.
 	 * @param int                   $inline_styles  Inline <style> blocks.
@@ -41,6 +42,7 @@ final class HomePage {
 		public readonly int $html_kb = 0,
 		public readonly int $dom_nodes = 0,
 		public readonly int $scripts = 0,
+		public readonly int $delayed_scripts = 0,
 		public readonly int $inline_scripts = 0,
 		public readonly int $styles = 0,
 		public readonly int $inline_styles = 0,
@@ -55,7 +57,7 @@ final class HomePage {
 	 * @param array<string, string> $headers CDN-relevant response headers, if any.
 	 */
 	public static function failed( string $error, int $status = 0, array $headers = array() ): self {
-		return new self( false, $error, $status, 0, 0, 0, 0, 0, 0, $headers );
+		return new self( false, $error, $status, 0, 0, 0, 0, 0, 0, 0, $headers );
 	}
 
 	/**
@@ -71,14 +73,15 @@ final class HomePage {
 			);
 		}
 		return array(
-			'fetched'        => true,
-			'status'         => $this->status,
-			'html_kb'        => $this->html_kb,
-			'dom_nodes'      => $this->dom_nodes,
-			'scripts'        => $this->scripts,
-			'inline_scripts' => $this->inline_scripts,
-			'styles'         => $this->styles,
-			'inline_styles'  => $this->inline_styles,
+			'fetched'         => true,
+			'status'          => $this->status,
+			'html_kb'         => $this->html_kb,
+			'dom_nodes'       => $this->dom_nodes,
+			'scripts'         => $this->scripts,
+			'delayed_scripts' => $this->delayed_scripts,
+			'inline_scripts'  => $this->inline_scripts,
+			'styles'          => $this->styles,
+			'inline_styles'   => $this->inline_styles,
 		);
 	}
 
@@ -89,16 +92,17 @@ final class HomePage {
 	 */
 	public function to_cache(): array {
 		return array(
-			'fetched'        => $this->fetched,
-			'error'          => $this->error,
-			'status'         => $this->status,
-			'html_kb'        => $this->html_kb,
-			'dom_nodes'      => $this->dom_nodes,
-			'scripts'        => $this->scripts,
-			'inline_scripts' => $this->inline_scripts,
-			'styles'         => $this->styles,
-			'inline_styles'  => $this->inline_styles,
-			'headers'        => $this->headers,
+			'fetched'         => $this->fetched,
+			'error'           => $this->error,
+			'status'          => $this->status,
+			'html_kb'         => $this->html_kb,
+			'dom_nodes'       => $this->dom_nodes,
+			'scripts'         => $this->scripts,
+			'delayed_scripts' => $this->delayed_scripts,
+			'inline_scripts'  => $this->inline_scripts,
+			'styles'          => $this->styles,
+			'inline_styles'   => $this->inline_styles,
+			'headers'         => $this->headers,
 		);
 	}
 
@@ -112,7 +116,7 @@ final class HomePage {
 			return null;
 		}
 		$ints = array();
-		foreach ( array( 'status', 'html_kb', 'dom_nodes', 'scripts', 'inline_scripts', 'styles', 'inline_styles' ) as $key ) {
+		foreach ( array( 'status', 'html_kb', 'dom_nodes', 'scripts', 'delayed_scripts', 'inline_scripts', 'styles', 'inline_styles' ) as $key ) {
 			if ( ! is_int( $data[ $key ] ?? null ) ) {
 				return null;
 			}
@@ -133,6 +137,7 @@ final class HomePage {
 			$ints['html_kb'],
 			$ints['dom_nodes'],
 			$ints['scripts'],
+			$ints['delayed_scripts'],
 			$ints['inline_scripts'],
 			$ints['styles'],
 			$ints['inline_styles'],

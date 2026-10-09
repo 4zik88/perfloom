@@ -39,7 +39,7 @@ final class CdnDetectorTest extends TestCase {
 	 * @param array<string, string> $headers Lower-case CDN headers.
 	 */
 	private static function page( array $headers ): HomePage {
-		return new HomePage( true, null, 200, 10, 100, 1, 1, 1, 1, $headers );
+		return new HomePage( true, null, 200, 10, 100, 1, 0, 1, 1, 1, $headers );
 	}
 
 	/**

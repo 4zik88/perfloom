@@ -176,10 +176,13 @@ final class WordPressSiteState implements SiteState {
 		$response = wp_remote_get(
 			home_url( '/' ),
 			array(
-				'timeout'     => 10,
-				'redirection' => 3,
-				'headers'     => array( 'Cache-Control' => 'no-cache' ),
-				'user-agent'  => 'Perfloom/' . \Perfloom\VERSION . ' (+https://perfloom.dev)',
+				'timeout'             => 10,
+				'redirection'         => 3,
+				'headers'             => array( 'Cache-Control' => 'no-cache' ),
+				'user-agent'          => 'Perfloom/' . \Perfloom\VERSION . ' (+https://perfloom.dev)',
+				'limit_response_size' => HomePageParser::MAX_BYTES,
+				// Same as core's loopback requests: local and staging sites often use self-signed certificates.
+				'sslverify'           => (bool) apply_filters( 'https_local_ssl_verify', false ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core filter, not ours.
 			)
 		);
 
@@ -200,6 +203,10 @@ final class WordPressSiteState implements SiteState {
 			return HomePage::failed( false !== stripos( $response->get_error_message(), 'timed out' ) ? 'timeout' : 'http_error' );
 		}
 
+		if ( self::redirected_off_site( $response ) ) {
+			return HomePage::failed( 'redirected_off_site', (int) wp_remote_retrieve_response_code( $response ) );
+		}
+
 		$raw = wp_remote_retrieve_headers( $response );
 		if ( $raw instanceof \WpOrg\Requests\Utility\CaseInsensitiveDictionary ) {
 			$raw = $raw->getAll();
@@ -216,6 +223,26 @@ final class WordPressSiteState implements SiteState {
 			$headers,
 			(string) wp_remote_retrieve_body( $response )
 		);
+	}
+
+	/**
+	 * Whether redirects ended on another host than the site's own (www. ignored),
+	 * in which case the counts and headers belong to some other site.
+	 *
+	 * @param array<string, mixed> $response HTTP API result.
+	 */
+	private static function redirected_off_site( array $response ): bool {
+		$http = $response['http_response'] ?? null;
+		if ( ! $http instanceof \WP_HTTP_Requests_Response ) {
+			return false;
+		}
+		$final = wp_parse_url( (string) $http->get_response_object()->url, PHP_URL_HOST );
+		$home  = wp_parse_url( home_url(), PHP_URL_HOST );
+		if ( ! is_string( $final ) || ! is_string( $home ) ) {
+			return false;
+		}
+		$strip = static fn( string $host ): string => (string) preg_replace( '/^www\./', '', strtolower( $host ) );
+		return $strip( $final ) !== $strip( $home );
 	}
 
 	/**
