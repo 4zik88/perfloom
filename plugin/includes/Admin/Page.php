@@ -148,7 +148,7 @@ final class Page {
 				echo esc_html(
 					sprintf(
 						/* translators: %s: short error code such as "timeout" or "http_403". */
-						__( 'The home page could not be fetched from the server (%s). Asset counts and CDN headers are unavailable; Perfloom retries in a few minutes.', 'perfloom' ),
+						__( 'The home page could not be fetched from the server (%s), so asset counts are unavailable. Perfloom retries in a few minutes.', 'perfloom' ),
 						(string) $page->error
 					)
 				);
