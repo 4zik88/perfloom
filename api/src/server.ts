@@ -1,10 +1,14 @@
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
 import { openDb } from './db/client.js';
+import { createMailer } from './notify/create-mailer.js';
+import { scheduleDailyDigest } from './notify/digest.js';
 
 const config = loadConfig();
 const db = openDb(config.DATABASE_PATH);
-const app = buildApp({ config, db });
+const mailer = createMailer(config);
+const app = buildApp({ config, db, mailer });
+scheduleDailyDigest(app, db, mailer);
 
 if (config.NODE_ENV === 'production' && config.TRUST_PROXY_HOPS === 0) {
   app.log.warn('TRUST_PROXY_HOPS is 0: behind a proxy every visitor shares one rate limit');

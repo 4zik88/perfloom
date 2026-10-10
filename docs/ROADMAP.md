@@ -39,8 +39,8 @@ Build (~5 h):
 Accounts and checks (~2 h, start early, approvals take time):
 - [x] ~~Confirm the VPS runs Docker~~: no longer needed, the API goes to
       Railway Hobby (ADR-018).
-- [ ] Register `perfloom.com` at Cloudflare Registrar, with `hello@perfloom.com` forwarding
-      (one domain only, ADR-020).
+- [x] Register `perfloom.com` at Cloudflare Registrar, with `hello@perfloom.com` forwarding
+      (one domain only, ADR-020). Done 2026-10-10.
 - [ ] Cloudflare account → Workers AI API token; Groq API key; Google Cloud
       project → PSI API key. Store in a password manager, never in the repo.
 - [ ] Enable 2FA on GitHub and wordpress.org accounts.
@@ -85,6 +85,11 @@ tests pass on PHP 8.1 and 8.3 in CI.
       custom domain `api.perfloom.com`) and the landing page to Cloudflare
       Pages (`perfloom.com`); CORS on `POST /v1/waitlist` for the landing
       origin (ADR-018). Manual deploy this week; deploy on push in week 7.
+      Railway variables: `TRUST_PROXY_HOPS=1`, `LANDING_ORIGINS`,
+      `RESEND_API_KEY`, `ADMIN_PASSWORD`; `api.perfloom.com` DNS-only.
+- [ ] Owner notifications: one email per signup, daily digest with the list
+      as CSV (also the off-site backup until week 7), password-protected CSV
+      export.
 
 Validation: deliver concierge report #1 and #2; log notes.
 

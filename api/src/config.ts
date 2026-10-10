@@ -22,6 +22,21 @@ const ConfigSchema = z.object({
    * everything", so a client cannot spoof its address for rate limits.
    */
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+  /** Resend API key for owner notifications; unset or empty disables email. */
+  RESEND_API_KEY: z
+    .string()
+    .optional()
+    .transform((value) => (value ? value : undefined)),
+  /** Sender of owner notifications; the domain must be verified in Resend. */
+  NOTIFY_FROM: z.string().min(3).default('Perfloom <notify@perfloom.com>'),
+  /** Where signup notifications and the daily digest go. */
+  NOTIFY_TO: z.email().default('hello@perfloom.com'),
+  /** Password for GET /v1/admin/waitlist.csv; unset or empty disables the route. */
+  ADMIN_PASSWORD: z
+    .string()
+    .optional()
+    .transform((value) => (value ? value : undefined))
+    .pipe(z.string().min(16, 'ADMIN_PASSWORD must be at least 16 characters').optional()),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;
