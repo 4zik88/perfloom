@@ -92,7 +92,52 @@ describe('signup notifications and export', () => {
     expect(output).not.toContain('secret-person');
   });
 
+  it('caps signup emails at 20 an hour so a flood cannot use up the mail quota', async () => {
+    const { mailer, sent } = fakeMailer();
+    setup(mailer);
+    for (let i = 0; i < 21; i++) {
+      // Different addresses per request get past the per-IP limit only in this test.
+      await app.inject({
+        method: 'POST',
+        url: '/v1/waitlist',
+        headers: { origin: ORIGIN },
+        remoteAddress: `198.51.100.${i}`,
+        payload: { email: `p${i}@example.com`, interest: 'plugin' },
+      });
+    }
+    await settle();
+
+    expect(sent).toHaveLength(20);
+    expect(db.$client.prepare('select count(*) as n from waitlist').get()).toEqual({ n: 21 });
+    expect(logs.join('\n')).toContain('signup notification suppressed');
+  });
+
+  it('answers the signup without waiting for a slow mail service', async () => {
+    const hanging: Mailer = { enabled: true, send: () => new Promise(() => {}) };
+    setup(hanging);
+
+    const response = await signup({ email: 'ann@example.com', interest: 'plugin' });
+
+    expect(response.statusCode).toBe(202);
+  });
+
   describe('GET /v1/admin/waitlist.csv', () => {
+    it('rejects malformed credentials and accepts the scheme in any case', async () => {
+      setup(fakeMailer().mailer);
+      const get = (authorization: string) =>
+        app.inject({ method: 'GET', url: '/v1/admin/waitlist.csv', headers: { authorization } });
+
+      expect(
+        (await get(`Basic ${Buffer.from('no-colon-here').toString('base64')}`)).statusCode,
+      ).toBe(401);
+      expect((await get(`Bearer ${PASSWORD}`)).statusCode).toBe(401);
+      expect((await get('Basic %%%not-base64%%%')).statusCode).toBe(401);
+      expect(
+        (await get(`basic ${Buffer.from(`x:${PASSWORD}`).toString('base64')}`)).statusCode,
+      ).toBe(200);
+      expect(logs.join('\n')).toContain('waitlist exported');
+    });
+
     it('asks for a password, rejects a wrong one and returns the CSV for the right one', async () => {
       setup(fakeMailer().mailer);
       await signup({ email: 'ann@example.com', interest: 'plugin' });

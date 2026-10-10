@@ -9,8 +9,8 @@ const digest = (value: string): Buffer => createHash('sha256').update(value).dig
 
 /** The password from a Basic authorization header; the user name is ignored. */
 const basicPassword = (header: string | undefined): string | null => {
-  if (!header?.startsWith('Basic ')) return null;
-  const decoded = Buffer.from(header.slice('Basic '.length), 'base64').toString('utf8');
+  if (!header || !/^basic /i.test(header)) return null;
+  const decoded = Buffer.from(header.slice('basic '.length), 'base64').toString('utf8');
   const colon = decoded.indexOf(':');
   return colon === -1 ? null : decoded.slice(colon + 1);
 };
@@ -44,6 +44,7 @@ export function adminRoutes(
         .send({ ok: false, error: 'unauthorized' });
     }
 
+    request.log.info('waitlist exported');
     const day = new Date().toISOString().slice(0, 10);
     return reply
       .header('content-type', 'text/csv; charset=utf-8')

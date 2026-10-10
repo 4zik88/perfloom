@@ -92,6 +92,11 @@ export function landingRoutes(
     eventsLimiter = createRateLimiter({ limit: 120, windowMs: 10 * 60_000 }),
   }: LandingRouteOptions,
 ): void {
+  // Global caps on signup emails, so a flood of fake signups cannot use up the mail
+  // quota the daily digest (the list's off-site copy) depends on. The digest still lists everyone.
+  const notifyHourly = createRateLimiter({ limit: 20, windowMs: 60 * 60_000 });
+  const notifyDaily = createRateLimiter({ limit: 50, windowMs: 24 * 60 * 60_000 });
+
   const cors = landingCors(config.LANDING_ORIGINS);
   cors.preflight(app, '/v1/waitlist');
   cors.preflight(app, '/v1/landing/events');
@@ -133,7 +138,14 @@ export function landingRoutes(
     request.log.info({ interest: body.interest }, 'waitlist signup');
 
     // Only for a new row; the signup never waits for, or fails because of, the email.
+    // An email still in flight at shutdown is dropped; the row is saved and the digest covers it.
     if (inserted.changes === 1 && mailer.enabled) {
+      if (notifyHourly.blocked('all') || notifyDaily.blocked('all')) {
+        request.log.warn('signup notification suppressed: hourly or daily cap reached');
+        return reply.code(202).send({ ok: true });
+      }
+      notifyHourly.hit('all');
+      notifyDaily.hit('all');
       mailer
         .send(signupMail(body.email, body.interest, body.sites_bucket))
         .catch((error: unknown) => {
