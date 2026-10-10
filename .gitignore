@@ -25,3 +25,6 @@ api/data/
 
 # Build output
 /dist/
+
+# Local Cloudflare (wrangler) state
+.wrangler/
