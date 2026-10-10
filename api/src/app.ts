@@ -1,6 +1,9 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { Config } from './config.js';
 import type { Db } from './db/client.js';
+import { createMailer } from './notify/create-mailer.js';
+import type { Mailer } from './notify/mailer.js';
+import { adminRoutes } from './routes/admin.js';
 import { healthRoutes } from './routes/health.js';
 import { landingRoutes } from './routes/landing.js';
 
@@ -9,10 +12,17 @@ export interface AppDeps {
   db: Db;
   /** Log destination override, for tests that inspect log lines. */
   logStream?: { write(line: string): void };
+  /** Mail transport override, for tests; defaults to Resend when configured. */
+  mailer?: Mailer;
 }
 
 /** Builds the Fastify app without listening, so tests can use app.inject(). */
-export function buildApp({ config, db, logStream }: AppDeps): FastifyInstance {
+export function buildApp({
+  config,
+  db,
+  logStream,
+  mailer = createMailer(config),
+}: AppDeps): FastifyInstance {
   const app = Fastify({
     // Behind Railway or Caddy the client IP is the entry the proxy appended to X-Forwarded-For.
     // Trust only that many hops, so entries a client wrote itself are never used.
@@ -33,7 +43,8 @@ export function buildApp({ config, db, logStream }: AppDeps): FastifyInstance {
   });
 
   healthRoutes(app, db);
-  landingRoutes(app, { config, db });
+  landingRoutes(app, { config, db, mailer });
+  adminRoutes(app, { config, db });
 
   return app;
 }

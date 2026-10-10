@@ -4,6 +4,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Config } from '../config.js';
 import type { Db } from '../db/client.js';
+import type { Mail, Mailer } from '../notify/mailer.js';
 import { landingEvents, waitlist } from '../db/schema.js';
 import { landingCors } from '../http/cors.js';
 import { createRateLimiter, rateLimitKey, type RateLimiter } from '../http/rate-limit.js';
@@ -43,6 +44,26 @@ const fieldsOf = (error: z.ZodError): string[] => [
   ),
 ];
 
+/** The owner's notification for one new signup; replies go to the person who signed up. */
+const signupMail = (
+  email: string,
+  interest: 'plugin' | 'agency',
+  bucket: string | undefined,
+): Mail => ({
+  subject:
+    interest === 'agency'
+      ? `New agency signup (${bucket ?? '?'} sites)`
+      : 'New early-access signup',
+  text: [
+    `Email: ${email}`,
+    `List: ${interest === 'agency' ? 'agency waitlist' : 'early access'}`,
+    ...(interest === 'agency' ? [`Sites maintained: ${bucket ?? '?'}`] : []),
+    '',
+    'Reply to this email to write to them directly.',
+  ].join('\n'),
+  replyTo: email,
+});
+
 const tooMany = (reply: FastifyReply, retryAfterSeconds: number) =>
   reply
     .code(429)
@@ -52,6 +73,7 @@ const tooMany = (reply: FastifyReply, retryAfterSeconds: number) =>
 export interface LandingRouteOptions {
   config: Config;
   db: Db;
+  mailer: Mailer;
   waitlistLimiter?: RateLimiter;
   eventsLimiter?: RateLimiter;
 }
@@ -65,6 +87,7 @@ export function landingRoutes(
   {
     config,
     db,
+    mailer,
     waitlistLimiter = createRateLimiter({ limit: 5, windowMs: 10 * 60_000 }),
     eventsLimiter = createRateLimiter({ limit: 120, windowMs: 10 * 60_000 }),
   }: LandingRouteOptions,
@@ -96,7 +119,8 @@ export function landingRoutes(
     }
 
     // A repeat signup gets the same answer as a new one, so the form never reveals who is on the list.
-    db.insert(waitlist)
+    const inserted = db
+      .insert(waitlist)
       .values({
         id: randomUUID(),
         email: body.email,
@@ -107,6 +131,18 @@ export function landingRoutes(
       .onConflictDoNothing()
       .run();
     request.log.info({ interest: body.interest }, 'waitlist signup');
+
+    // Only for a new row; the signup never waits for, or fails because of, the email.
+    if (inserted.changes === 1 && mailer.enabled) {
+      mailer
+        .send(signupMail(body.email, body.interest, body.sites_bucket))
+        .catch((error: unknown) => {
+          request.log.error(
+            { err: { message: error instanceof Error ? error.message : String(error) } },
+            'signup notification failed',
+          );
+        });
+    }
     return reply.code(202).send({ ok: true });
   });
 

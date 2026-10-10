@@ -108,6 +108,7 @@ calls the plugin's own REST namespace (`perfloom/v1/...`, nonce-protected,
 | `POST` | `/v1/audits/:id/feedback` | thumbs up/down per recommendation |
 | `POST` | `/v1/waitlist` | landing page forms (no auth; honeypot, 5 per IP per 10 min; repeat signups get the same 202) |
 | `POST` | `/v1/landing/events` | anonymous daily counters for page views and the two buttons (no IP, no cookie) |
+| `GET` | `/v1/admin/waitlist.csv` | owner-only CSV of the waitlist (HTTP Basic, `ADMIN_PASSWORD`; 10 failed attempts per IP per 10 min) |
 | `GET` | `/healthz` | uptime check |
 
 All request/response schemas are defined once in TypeScript (zod) and

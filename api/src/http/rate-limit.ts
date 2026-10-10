@@ -8,6 +8,8 @@ export interface RateLimitResult {
 
 export interface RateLimiter {
   hit(key: string): RateLimitResult;
+  /** Whether `key` is over the limit right now, without counting a hit. */
+  blocked(key: string): boolean;
   /** Number of keys currently tracked. */
   size(): number;
 }
@@ -66,6 +68,10 @@ export function createRateLimiter({
         hits.delete(stale);
       }
       return { allowed: true, retryAfterSeconds: 0 };
+    },
+    blocked(key) {
+      const time = now();
+      return (hits.get(key) ?? []).filter((t) => t > time - windowMs).length >= limit;
     },
     size: () => hits.size,
   };
