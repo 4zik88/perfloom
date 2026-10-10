@@ -6,11 +6,71 @@
     <title>Perfloom: speed advice for the WordPress stack you already run</title>
     <meta
       name="description"
-      content="A free WordPress plugin that reads your theme, page builder, cache plugin and its settings, then turns PageSpeed findings into steps for the exact plugins you run."
+      content="Free WordPress plugin that reads your theme, page builder and cache plugin settings, then turns PageSpeed findings into exact steps for the plugins you run."
     />
+    <link rel="canonical" href="https://perfloom.com/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1319" media="(prefers-color-scheme: dark)" />
+
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Perfloom" />
+    <meta property="og:url" content="https://perfloom.com/" />
+    <meta property="og:title" content="Perfloom: speed advice for the WordPress stack you already run" />
+    <meta
+      property="og:description"
+      content="PageSpeed tells you what is slow. Perfloom tells you which setting to change in the plugins and theme you already have."
+    />
+    <meta property="og:image" content="https://perfloom.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Perfloom turns the PageSpeed warning 'Reduce unused CSS' into the LiteSpeed Cache setting Generate UCSS: On."
+    />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+
     <meta name="perfloom-api" content="https://api.perfloom.com" />
     <link rel="stylesheet" href="styles.css?v=5" />
     <script src="app.js?v=4" defer></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://perfloom.com/#organization",
+            "name": "Perfloom",
+            "url": "https://perfloom.com/",
+            "logo": "https://perfloom.com/icon-512.png",
+            "email": "hello@perfloom.com"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://perfloom.com/#website",
+            "name": "Perfloom",
+            "url": "https://perfloom.com/",
+            "publisher": { "@id": "https://perfloom.com/#organization" }
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "Perfloom",
+            "description": "WordPress plugin that reads the installed theme, page builder and cache plugin settings and turns PageSpeed findings into steps for those plugins.",
+            "applicationCategory": "DeveloperApplication",
+            "operatingSystem": "WordPress",
+            "url": "https://perfloom.com/",
+            "publisher": { "@id": "https://perfloom.com/#organization" },
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <header class="site-header">
