@@ -1,6 +1,6 @@
 # Perfloom — Roadmap (MVP, weeks 1–12)
 
-Status: draft for approval · Last updated: 2026-10-09
+Status: draft for approval · Last updated: 2026-10-10
 
 Budget: 6–8 h/week, call it 7. Of those, ~5 h build and ~2 h validation
 from week 2 on. Total through week 10 ≈ 70 h. Weeks are calendar weeks
@@ -81,15 +81,20 @@ tests pass on PHP 8.1 and 8.3 in CI.
 - [x] Home-page asset counts via one server-side fetch (non-fatal on failure).
 - [x] Landing page (`landing/`): plain HTML, two CTAs, qualifying waitlist
       question; `POST /v1/waitlist` on the API with honeypot + IP limit.
-- [ ] Deploy the API to Railway (`railway up`, volume at `/app/data`,
+- [x] Deploy the API to Railway (`railway up`, volume at `/app/data`,
       custom domain `api.perfloom.com`) and the landing page to Cloudflare
       Pages (`perfloom.com`); CORS on `POST /v1/waitlist` for the landing
       origin (ADR-018). Manual deploy this week; deploy on push in week 7.
       Railway variables: `TRUST_PROXY_HOPS=1`, `LANDING_ORIGINS`,
-      `RESEND_API_KEY`, `ADMIN_PASSWORD`; `api.perfloom.com` DNS-only.
-- [ ] Owner notifications: one email per signup, daily digest with the list
+      `RESEND_API_KEY`, `ADMIN_PASSWORD`, and `RAILWAY_RUN_UID=0` so the
+      process can write to the root-owned volume; `api.perfloom.com`
+      DNS-only. The Pages project is a classic Pages project (created with
+      `wrangler pages project create --force`, which skips the move to
+      Workers). Done 2026-10-10.
+- [x] Owner notifications: one email per signup, daily digest with the list
       as CSV (also the off-site backup until week 7), password-protected CSV
-      export.
+      export. Resend domain verified (DKIM, `send.` subdomain, DMARC
+      `p=none`). Done 2026-10-10.
 
 Validation: deliver concierge report #1 and #2; log notes.
 
