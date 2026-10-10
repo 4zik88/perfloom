@@ -84,6 +84,13 @@ cd landing && python3 -m http.server 8080 --bind 127.0.0.1   # http://localhost:
 
 When `landing/styles.css` or `landing/app.js` changes, bump the `?v=N` on their
 links in every HTML page, or returning visitors keep the cached old file.
+`landing/_headers` caches them for a year on that basis (Cloudflare Pages);
+`npx wrangler pages dev landing` serves the folder with those headers.
+
+The link-preview image `landing/og-image.png` is rendered from
+`scripts/og-image.html` with `scripts/render-og-image.sh` (Chrome and
+ImageMagick); re-render it when the headline changes. Icons come from
+`landing/favicon.svg`. Add new public pages to `landing/sitemap.xml`.
 
 Inside wp-env the plugin reaches the host API at
 `http://host.docker.internal:3100` via the `PERFLOOM_API_URL` constant set in
