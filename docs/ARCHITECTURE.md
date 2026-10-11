@@ -150,9 +150,21 @@ Built in week 4 (`api/src/routes/audits.ts`, `api/src/jobs/`):
   starts while the old one still runs (zero-downtime deploy) leaves the old
   one's jobs alone, because their leases stay fresh.
 - The processor that turns an audit into a result is pluggable and gets an
-  abort signal for its outbound requests: PageSpeed is wired in next, the
-  advice layers in week 5. Until then a finished audit has `result: {
-  metrics: null, recommendations: [] }`.
+  abort signal for its outbound requests. Week 4 wires in PageSpeed
+  (`api/src/psi/`): mobile, then desktop, one at a time, each from the 24 h
+  cache when possible. A finished audit's `result` is `{ metrics: { mobile,
+  desktop }, attribution: "Data from Google PageSpeed Insights",
+  recommendations: [] }`; each strategy holds `field` (Chrome UX Report,
+  `scope: page | origin`, or null for sites with little traffic), `lab`
+  (Lighthouse score and metrics), `lab_error`, `opportunities` (failing
+  audit ids with estimated savings, which the knowledge layer will match
+  on), `cached` and `fetched_at`, or `{ strategy, error }` when Google could
+  not load the page. Every metric carries a `rating`: good,
+  needs_improvement or poor. Nothing measurable at all makes the audit
+  `degraded`. Local-mode sites skip PageSpeed (`psi_skipped: "local_mode"`),
+  and without `PSI_API_KEY` audits finish `degraded` with
+  `psi_skipped: "not_configured"`. The advice layers fill
+  `recommendations` in week 5.
 - The snapshot schema is a contract with the plugin: the plugin writes its
   fixtures' snapshots to `plugin/tests/fixtures/snapshots/*.json` and fails
   if its output changes; the API validates the same files against its
@@ -375,7 +387,9 @@ Rules enforced in code, not just policy:
   mapper; adding a field to the prompt requires editing that mapper and the
   opt-in text together (one test asserts they match).
 - The API stores the domain only in `sites` and never in `llm_cache` rows.
-- Raw PSI JSON is kept 24 h for caching, then only the extracted metrics.
+- The raw PageSpeed response is never stored: it lists asset URLs from the
+  client's site. Only the extracted metrics and audit ids are kept (24 h
+  cache, then in the audit's result).
 - No third-party analytics on the API; logs do not contain request bodies.
 
 Why this matters: agency customers will ask. A provider that trains on free
@@ -395,7 +409,7 @@ audits           id, site_id, status(queued|running|done|failed|degraded),
                  source(llm|cache|rules), provider, model, tokens_in, tokens_out
 llm_cache        fingerprint (pk), result_json, provider, model,
                  prompt_version, kb_version, created_at, hits
-psi_cache        url_hash + strategy (pk), metrics_json, raw_json?, fetched_at
+psi_cache        url_hash (sha256 of the address) + strategy (pk), metrics_json, fetched_at
 feedback         id, audit_id, recommendation_id, vote, created_at
 provider_usage   provider, day, minute_bucket, requests, tokens_in, tokens_out
 waitlist         id, email, interest (plugin|agency), sites_bucket, source, created_at; unique (email, interest)
@@ -499,12 +513,18 @@ not given.
   opens) and `limit`, and the plugin shows a plain message. Planned with the
   caches: audits served from cache count as 1/3.
 - PSI: one call per URL per strategy per 24 h (cache), `category=performance`
-  only, worker concurrency ≤ 2 (undocumented throttling appears around 4–5
-  concurrent requests). PSI quota is tracked in `provider_usage` too
-  (`provider = 'psi'`). Timeout 60 s, one retry on 429/500; a
-  `lighthouseResult.runtimeError` counts as "no lab data" and the audit
-  continues with field data only, prompt adapted. Google APIs ToS: we store
-  derived metrics, keep raw JSON ≤ 24 h, and show "Data from Google
+  only, one strategy at a time per audit and 2 audits at once, so never more
+  than 2 concurrent requests (undocumented throttling appears around 4–5).
+  Every request, retries included, is counted in `provider_usage`
+  (`provider = 'psi'`). Timeout 60 s, one retry on 429, 5xx, network errors
+  and timeouts. When Lighthouse cannot load the page (a Lighthouse error code
+  such as `FAILED_DOCUMENT_REQUEST` in a 400 or 500 answer) that strategy
+  records the code and the audit continues; when PageSpeed itself is
+  unavailable (quota, outage, a rejected key, which Google answers with 400
+  "API key not valid") the job is retried later, and strategies already
+  measured come from the cache. A `lighthouseResult.runtimeError` counts as
+  "no lab data" and the field data is kept. Google APIs ToS: we store derived
+  metrics only, never the raw response, and show "Data from Google
   PageSpeed Insights" in the UI.
 
 ### 6.4 Observability for a solo operator

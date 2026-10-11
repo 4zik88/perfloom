@@ -29,6 +29,13 @@
       "when": 1791719415198,
       "tag": "0003_audits",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1791749145227,
+      "tag": "0004_psi_cache_usage",
+      "breakpoints": true
     }
   ]
 }

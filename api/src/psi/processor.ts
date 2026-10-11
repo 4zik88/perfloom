@@ -1,0 +1,115 @@
+import { createHash } from 'node:crypto';
+import { and, eq, gt } from 'drizzle-orm';
+import type { AuditProcessor } from '../audits/process.js';
+import type { Db } from '../db/client.js';
+import { psiCache } from '../db/schema.js';
+import { RetryableJobError } from '../jobs/worker.js';
+import type { PsiFetcher } from './client.js';
+import { extractMetrics, type Strategy, type StrategyMetrics } from './extract.js';
+
+export const PSI_ATTRIBUTION = 'Data from Google PageSpeed Insights';
+const CACHE_MS = 24 * 60 * 60_000;
+const STRATEGIES: Strategy[] = ['mobile', 'desktop'];
+
+/** One strategy as stored in an audit result. */
+export type StrategyResult =
+  | (StrategyMetrics & { cached: boolean; fetched_at: string })
+  | { strategy: Strategy; error: string };
+
+export interface PsiProcessorOptions {
+  db: Db;
+  fetchPsi: PsiFetcher;
+  now?: () => Date;
+}
+
+const urlHash = (url: string): string => createHash('sha256').update(url).digest('hex');
+
+/**
+ * The audit processor with PageSpeed: mobile, then desktop (one at a time, so
+ * two concurrent audits never exceed two PageSpeed requests), each served from
+ * a 24-hour cache when possible. Local-mode sites skip PageSpeed. Until the
+ * advice layers arrive in week 5, `recommendations` stays empty.
+ */
+export function createPsiProcessor({
+  db,
+  fetchPsi,
+  now = () => new Date(),
+}: PsiProcessorOptions): AuditProcessor {
+  const cached = (hash: string, strategy: Strategy, time: Date) =>
+    db
+      .select()
+      .from(psiCache)
+      .where(
+        and(
+          eq(psiCache.urlHash, hash),
+          eq(psiCache.strategy, strategy),
+          gt(psiCache.fetchedAt, new Date(time.getTime() - CACHE_MS).toISOString()),
+        ),
+      )
+      .get();
+
+  return async ({ siteUrl, localMode, signal }) => {
+    if (localMode) {
+      return {
+        status: 'done',
+        psiSummary: null,
+        result: { metrics: null, psi_skipped: 'local_mode', recommendations: [] },
+      };
+    }
+
+    const hash = urlHash(siteUrl);
+    const results: StrategyResult[] = [];
+    for (const strategy of STRATEGIES) {
+      const time = now();
+      const hit = cached(hash, strategy, time);
+      if (hit) {
+        results.push({
+          ...(JSON.parse(hit.metricsJson) as StrategyMetrics),
+          cached: true,
+          fetched_at: hit.fetchedAt,
+        });
+        continue;
+      }
+
+      const response = await fetchPsi(siteUrl, strategy, signal);
+      if (!response.ok) {
+        // An outage or quota problem: retry the whole audit later; strategies done so far are cached.
+        if (response.kind === 'unavailable') throw new RetryableJobError(response.code);
+        results.push({ strategy, error: response.code });
+        continue;
+      }
+      const metrics = extractMetrics(response.body, strategy);
+      const fetchedAt = now().toISOString();
+      db.insert(psiCache)
+        .values({ urlHash: hash, strategy, metricsJson: JSON.stringify(metrics), fetchedAt })
+        .onConflictDoUpdate({
+          target: [psiCache.urlHash, psiCache.strategy],
+          set: { metricsJson: JSON.stringify(metrics), fetchedAt },
+        })
+        .run();
+      results.push({ ...metrics, cached: false, fetched_at: fetchedAt });
+    }
+
+    const usable = results.some(
+      (entry) => !('error' in entry) && (entry.lab !== null || entry.field !== null),
+    );
+    const metrics = { mobile: results[0], desktop: results[1] };
+    return {
+      // Nothing measured at all: the audit finishes, but marked degraded so the plugin explains why.
+      status: usable ? 'done' : 'degraded',
+      psiSummary: metrics,
+      result: { metrics, attribution: PSI_ATTRIBUTION, recommendations: [] },
+    };
+  };
+}
+
+/** For installs without a PageSpeed key: audits finish without metrics and say why. */
+export const noPsiProcessor: AuditProcessor = async ({ localMode }) => ({
+  status: localMode ? 'done' : 'degraded',
+  psiSummary: null,
+  result: {
+    metrics: null,
+    psi_skipped: localMode ? 'local_mode' : 'not_configured',
+    recommendations: [],
+  },
+});

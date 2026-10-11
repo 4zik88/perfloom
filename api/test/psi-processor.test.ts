@@ -1,0 +1,158 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import type { AuditInput } from '../src/audits/process.js';
+import type { Snapshot } from '../src/audits/snapshot.js';
+import { openDb, type Db } from '../src/db/client.js';
+import { RetryableJobError } from '../src/jobs/worker.js';
+import type { PsiFetcher, PsiResponse } from '../src/psi/client.js';
+import type { Strategy } from '../src/psi/extract.js';
+import { createPsiProcessor, noPsiProcessor, PSI_ATTRIBUTION } from '../src/psi/processor.js';
+
+const SITE = 'https://private-client.example';
+const T0 = new Date('2026-10-27T10:00:00.000Z');
+const HOUR = 60 * 60_000;
+
+/** The smallest PageSpeed body extractMetrics reads: a lab LCP and a performance score. */
+const body = (lcp: number) => ({
+  lighthouseResult: {
+    lighthouseVersion: '12.8.0',
+    categories: { performance: { score: 0.5, auditRefs: [] } },
+    audits: { 'largest-contentful-paint': { numericValue: lcp } },
+  },
+});
+
+const input = (overrides: Partial<AuditInput> = {}): AuditInput => ({
+  auditId: 'a1',
+  siteUrl: SITE,
+  localMode: false,
+  snapshot: {} as Snapshot,
+  signal: new AbortController().signal,
+  ...overrides,
+});
+
+describe('PageSpeed audit processor', () => {
+  let db: Db;
+  let clock: Date;
+  let calls: string[];
+  afterEach(() => db.$client.close());
+
+  const setup = (answer: (strategy: Strategy) => PsiResponse) => {
+    db = openDb(':memory:');
+    clock = T0;
+    calls = [];
+    const fetchPsi: PsiFetcher = async (url, strategy) => {
+      calls.push(`${strategy} ${url}`);
+      return answer(strategy);
+    };
+    return createPsiProcessor({ db, fetchPsi, now: () => clock });
+  };
+
+  it('measures mobile, then desktop, and attributes the data to Google', async () => {
+    const process = setup((strategy) => ({
+      ok: true,
+      body: body(strategy === 'mobile' ? 4200 : 1900),
+    }));
+    const outcome = await process(input());
+
+    expect(calls).toEqual([`mobile ${SITE}`, `desktop ${SITE}`]);
+    expect(outcome.status).toBe('done');
+    expect(outcome.result).toMatchObject({
+      attribution: PSI_ATTRIBUTION,
+      recommendations: [],
+      metrics: {
+        mobile: {
+          strategy: 'mobile',
+          cached: false,
+          lab: { score: 50, lcp_ms: { value: 4200, rating: 'poor' } },
+        },
+        desktop: { strategy: 'desktop', lab: { lcp_ms: { value: 1900, rating: 'good' } } },
+      },
+    });
+    expect(outcome.psiSummary).toEqual((outcome.result as { metrics: unknown }).metrics);
+  });
+
+  it('serves a second audit within 24 hours from the cache', async () => {
+    const process = setup(() => ({ ok: true, body: body(3000) }));
+    await process(input());
+    clock = new Date(T0.getTime() + 23 * HOUR);
+    const again = await process(input());
+
+    expect(calls).toHaveLength(2);
+    expect(again.result).toMatchObject({
+      metrics: {
+        mobile: { cached: true, fetched_at: T0.toISOString() },
+        desktop: { cached: true },
+      },
+    });
+
+    clock = new Date(T0.getTime() + 24 * HOUR);
+    await process(input());
+    expect(calls).toHaveLength(4);
+  });
+
+  it('keeps the cache per address and stores no address in it', async () => {
+    const process = setup(() => ({ ok: true, body: body(3000) }));
+    await process(input());
+    await process(input({ siteUrl: 'https://other.example' }));
+    expect(calls).toHaveLength(4);
+    const rows = JSON.stringify(db.$client.prepare('select * from psi_cache').all());
+    expect(rows).not.toContain('private-client');
+    expect(rows).not.toContain('other.example');
+  });
+
+  it('records a page Google could not load and carries on with the other strategy', async () => {
+    const process = setup((strategy) =>
+      strategy === 'mobile'
+        ? { ok: false, kind: 'page_failed', code: 'FAILED_DOCUMENT_REQUEST' }
+        : { ok: true, body: body(2000) },
+    );
+    const outcome = await process(input());
+
+    expect(outcome.status).toBe('done');
+    expect(outcome.result).toMatchObject({
+      metrics: {
+        mobile: { strategy: 'mobile', error: 'FAILED_DOCUMENT_REQUEST' },
+        desktop: { lab: { lcp_ms: { value: 2000 } } },
+      },
+    });
+  });
+
+  it('marks the audit degraded when nothing could be measured', async () => {
+    const process = setup(() => ({ ok: false, kind: 'page_failed', code: 'NO_FCP' }));
+    expect((await process(input())).status).toBe('degraded');
+  });
+
+  it('asks for a retry when PageSpeed is unavailable, keeping what it already measured', async () => {
+    const process = setup((strategy) =>
+      strategy === 'mobile'
+        ? { ok: true, body: body(3000) }
+        : { ok: false, kind: 'unavailable', code: 'psi_quota' },
+    );
+    await expect(process(input())).rejects.toEqual(new RetryableJobError('psi_quota'));
+
+    // The retry finds mobile in the cache and only asks for desktop.
+    calls = [];
+    await expect(process(input())).rejects.toBeInstanceOf(RetryableJobError);
+    expect(calls).toEqual([`desktop ${SITE}`]);
+  });
+
+  it('skips PageSpeed for a local-mode site', async () => {
+    const process = setup(() => ({ ok: true, body: body(1) }));
+    const outcome = await process(input({ localMode: true }));
+    expect(calls).toEqual([]);
+    expect(outcome).toEqual({
+      status: 'done',
+      psiSummary: null,
+      result: { metrics: null, psi_skipped: 'local_mode', recommendations: [] },
+    });
+  });
+
+  it('without a key, finishes degraded and says why', async () => {
+    db = openDb(':memory:');
+    expect(await noPsiProcessor(input())).toEqual({
+      status: 'degraded',
+      psiSummary: null,
+      result: { metrics: null, psi_skipped: 'not_configured', recommendations: [] },
+    });
+    expect((await noPsiProcessor(input({ localMode: true }))).status).toBe('done');
+  });
+});

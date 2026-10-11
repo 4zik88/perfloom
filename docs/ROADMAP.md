@@ -114,11 +114,11 @@ includes the three LiteSpeed settings booleans.
 - [x] `POST /v1/audits` → job; `GET /v1/audits/:id`; worker loop with
       backoff; per-site daily limit. Snapshot schema shared with the plugin
       as a contract test.
-- [ ] PSI client: mobile + desktop, `category=performance`, timeout, retry,
+- [x] PSI client: mobile + desktop, `category=performance`, timeout, retry,
       `runtimeError` handling, 24 h cache, metrics extraction + CWV buckets,
       usage tracking in `provider_usage`.
-- [ ] vitest coverage for the job state machine and PSI parsing (recorded
-      fixtures).
+- [x] vitest coverage for the job state machine and PSI parsing (recorded
+      fixtures, `api/scripts/record-psi-fixture.ts`).
 
 Validation: post the first concierge finding as content (LinkedIn/X);
 identify 3 public targets (Reddit/FB threads) for free audits.
