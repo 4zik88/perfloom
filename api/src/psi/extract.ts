@@ -33,7 +33,8 @@ export interface LabMetrics {
   /**
    * How long the server took to answer the main document in the lab run
    * (Lighthouse `server-response-time`). Not TTFB: no network time, so it is
-   * far smaller than the field TTFB and is rated against Lighthouse's own 600 ms.
+   * far smaller than the field TTFB. Lighthouse passes it under 600 ms; the
+   * 1800 ms limit for "poor" is ours, Lighthouse has no middle rating here.
    */
   server_ms?: Metric;
 }

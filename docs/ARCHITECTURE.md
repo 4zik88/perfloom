@@ -526,7 +526,9 @@ not given.
   are per minute and per day, so the job's own backoff waits instead. A 400
   without a Lighthouse code is recorded as `psi_bad_request`, apart from
   page failures. Only usable lab runs are cached: a failed one (often a
-  one-off `NO_FCP` or `PROTOCOL_TIMEOUT`) is measured again next time. When Lighthouse cannot load the page (a Lighthouse error code
+  one-off `NO_FCP` or `PROTOCOL_TIMEOUT`) is measured again next time. A
+  site whose lab run always fails therefore costs PageSpeed calls on every
+  audit; `provider_usage` shows it. When Lighthouse cannot load the page (a Lighthouse error code
   such as `FAILED_DOCUMENT_REQUEST` in a 400 or 500 answer) that strategy
   records the code and the audit continues; when PageSpeed itself is
   unavailable (quota, outage, a rejected key, which Google answers with 400
