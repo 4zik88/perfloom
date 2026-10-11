@@ -422,6 +422,129 @@ main > .points {
   color: var(--ink-soft);
 }
 
+/* Roadmap: a vertical timeline. The status is written out in text, the dot only repeats it. */
+
+main > .roadmap {
+  margin-bottom: 5rem;
+}
+
+.roadmap-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  max-width: var(--measure);
+  margin-bottom: 1.25rem;
+}
+
+.roadmap-head h2 {
+  margin: 0;
+}
+
+.roadmap-updated {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+.milestones {
+  --node: 0.875rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: var(--measure);
+}
+
+.milestones li {
+  position: relative;
+  padding: 0 0 1.5rem 2rem;
+}
+
+/* The connecting line, drawn from each dot down to the next one. */
+.milestones li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--node) / 2 - 1px);
+  top: 1.25rem;
+  bottom: -0.125rem;
+  width: 2px;
+  background: var(--rule-strong);
+}
+
+.milestones li[data-status='done']:not(:last-child)::before {
+  background: var(--good);
+}
+
+.milestones li::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.3rem;
+  width: var(--node);
+  height: var(--node);
+  border-radius: 50%;
+  border: 2px solid var(--rule-strong);
+  background: var(--paper);
+}
+
+.milestones li[data-status='done']::after {
+  border-color: var(--good);
+  background: var(--good);
+}
+
+.milestones li[data-status='active']::after {
+  border-color: var(--action);
+  background: var(--action);
+  box-shadow: 0 0 0 4px var(--ring);
+}
+
+.milestones li[data-status='goal']::after {
+  border-color: var(--action);
+}
+
+.milestone-status {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.milestones li[data-status='done'] .milestone-status {
+  color: var(--good);
+}
+
+.milestones li[data-status='active'] .milestone-status,
+.milestones li[data-status='goal'] .milestone-status {
+  color: var(--action);
+}
+
+.milestones h3 {
+  margin: 0.125rem 0 0.125rem;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.milestones p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .milestones li[data-status='active']::after {
+    animation: milestone-pulse 2.4s ease-in-out infinite;
+  }
+
+  /* Opacity only, so the pulse stays on the compositor. */
+  @keyframes milestone-pulse {
+    50% {
+      opacity: 0.45;
+    }
+  }
+}
+
 /* Signup forms */
 
 .signup {

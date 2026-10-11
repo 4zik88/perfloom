@@ -92,6 +92,12 @@ The link-preview image `landing/og-image.png` is rendered from
 ImageMagick); re-render it when the headline changes. Icons come from
 `landing/favicon.svg`. Add new public pages to `landing/sitemap.xml`.
 
+The home page carries a public roadmap (`section.roadmap` in
+`landing/index.html`). It lists user-facing milestones, not the weekly plan
+in `docs/ROADMAP.md`, and only the private beta has a date. When a milestone
+changes status, update its `data-status` and label, the "Updated" date and
+the home page's `<lastmod>` in `landing/sitemap.xml` in the same PR.
+
 Inside wp-env the plugin reaches the host API at
 `http://host.docker.internal:3100` via the `PERFLOOM_API_URL` constant set in
 `.wp-env.json`. Never hard-code `localhost` in PHP.
