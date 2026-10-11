@@ -7,7 +7,7 @@ export type Site = typeof sites.$inferSelect;
 
 /**
  * The site a `Bearer pfk_...` header belongs to, or null. Updates
- * `last_seen_at` on success. Keys are 256-bit random, so the lookup by hash
+ * `last_seen_at` on success, at most once a minute. Keys are 256-bit random, so the lookup by hash
  * needs no constant-time comparison or attempt limit.
  */
 export function authenticateSite(
@@ -24,6 +24,9 @@ export function authenticateSite(
     .where(eq(sites.keyHash, hashSiteKey(key)))
     .get();
   if (!site) return null;
-  db.update(sites).set({ lastSeenAt: now.toISOString() }).where(eq(sites.id, site.id)).run();
+  // At most one write a minute: the plugin polls every few seconds during an audit.
+  if (site.lastSeenAt === null || now.getTime() - Date.parse(site.lastSeenAt) >= 60_000) {
+    db.update(sites).set({ lastSeenAt: now.toISOString() }).where(eq(sites.id, site.id)).run();
+  }
   return site;
 }

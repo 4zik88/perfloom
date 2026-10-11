@@ -11,7 +11,12 @@ import {
 } from '../src/audits/process.js';
 import { loadConfig } from '../src/config.js';
 import { openDb, type Db } from '../src/db/client.js';
-import { createWorker, RetryableJobError, type Worker } from '../src/jobs/worker.js';
+import {
+  createWorker,
+  PermanentJobError as PermanentJobErrorForTest,
+  RetryableJobError,
+  type Worker,
+} from '../src/jobs/worker.js';
 import { registerSite } from '../src/sites/register.js';
 
 const SNAPSHOT = JSON.parse(
@@ -130,6 +135,7 @@ describe('audits', () => {
         siteUrl: 'http://localhost:8890',
         localMode: true,
         snapshot: SNAPSHOT,
+        signal: expect.any(AbortSignal),
       },
     ]);
   });
@@ -153,7 +159,76 @@ describe('audits', () => {
     });
   });
 
+  it('shows the audit as queued while it waits for a retry', async () => {
+    let calls = 0;
+    setup(async (input) => {
+      calls += 1;
+      if (calls === 1) throw new RetryableJobError('psi_unavailable');
+      return placeholderProcessor(input);
+    });
+    const key = site();
+    const id = (await submit(key)).json().audit_id;
+
+    await worker.tick();
+    expect((await poll(key, id)).json().status).toBe('queued');
+    clock = new Date(T0.getTime() + 30_000);
+    await worker.tick();
+    expect((await poll(key, id)).json().status).toBe('done');
+  });
+
   describe('daily limit', () => {
+    it('frees a slot exactly 24 hours after the oldest counted audit', async () => {
+      setup();
+      const key = site();
+      for (let i = 0; i < 3; i += 1) await submit(key);
+      clock = new Date(T0.getTime() + 24 * HOUR - 1);
+      expect((await submit(key)).statusCode).toBe(429);
+      clock = new Date(T0.getTime() + 24 * HOUR);
+      expect((await submit(key)).statusCode).toBe(202);
+    });
+
+    it('caps failed audits at three times the limit', async () => {
+      setup(async () => {
+        throw new PermanentJobErrorForTest('site_blocks_psi');
+      });
+      const key = site();
+      for (let i = 0; i < 9; i += 1) {
+        clock = new Date(T0.getTime() + i * 60_000);
+        expect((await submit(key)).statusCode).toBe(202);
+        await worker.tick();
+      }
+      const refused = await submit(key);
+      expect(refused.statusCode).toBe(429);
+      expect(refused.json().retry_after).toBe(24 * 3600 - 8 * 60);
+    });
+
+    it('waits for the right audit when more count than the current limit', async () => {
+      setup(placeholderProcessor, { AUDITS_PER_SITE_PER_DAY: '5' });
+      const key = site();
+      for (const hour of [0, 1, 2, 3, 4]) {
+        clock = new Date(T0.getTime() + hour * HOUR);
+        await submit(key);
+      }
+      await app.close();
+      db.$client.close();
+      // Same audits, limit lowered to 3: the slot opens when the third newest turns 24 hours old.
+      const rows = [0, 1, 2, 3, 4].map((hour) =>
+        new Date(T0.getTime() + hour * HOUR).toISOString(),
+      );
+      setup(placeholderProcessor, { AUDITS_PER_SITE_PER_DAY: '3' });
+      const lowered = site();
+      const siteId = db.$client.prepare('select id from sites').get() as { id: string };
+      for (const created of rows) {
+        db.$client
+          .prepare(
+            "insert into audits (id, site_id, status, snapshot_json, created_at) values (?, ?, 'done', '{}', ?)",
+          )
+          .run(created, siteId.id, created);
+      }
+      clock = new Date(T0.getTime() + 5 * HOUR);
+      expect((await submit(lowered)).json().retry_after).toBe(21 * 3600);
+    });
+
     it('allows 3 audits in 24 hours and says when the next one is possible', async () => {
       setup();
       const key = site();
@@ -272,10 +347,54 @@ describe('audits', () => {
       expect(db.$client.prepare('select count(*) as n from audits').get()).toEqual({ n: 0 });
     });
 
-    it('never logs the snapshot', async () => {
+    it.each([
+      [
+        'an unknown meta key',
+        withChange((s) =>
+          Object.assign((s.components as { meta: object }[])[0]?.meta ?? {}, {
+            license_email: 'owner@client.example',
+          }),
+        ),
+      ],
+      [
+        'a version with free text',
+        withChange((s) =>
+          Object.assign((s.components as object[])[0] ?? {}, { version: '7.9 (licensed to Acme)' }),
+        ),
+      ],
+      [
+        'a server string with an OS',
+        withChange((s) =>
+          Object.assign(s.environment as object, { server_software: 'Apache/2.4.62 (Ubuntu)' }),
+        ),
+      ],
+    ])('rejects %s', async (_label, body) => {
       setup();
-      await submit(site());
-      expect(logs.join('\n')).not.toContain('litespeed');
+      expect((await submit(site(), body)).statusCode).toBe(400);
+    });
+
+    it('never logs the snapshot, address or key on any path', async () => {
+      setup(placeholderProcessor, { AUDITS_PER_SITE_PER_DAY: '1' });
+      const key = site('https://private-client.example');
+      await submit(key);
+      await submit(key);
+      await submit(key, { snapshot: { ...SNAPSHOT, extra: 'https://private-client.example' } });
+      const text = logs.join('\n');
+      expect(text).toContain('audit refused: daily limit');
+      expect(text).toContain('audit rejected: invalid snapshot');
+      for (const secret of ['litespeed', 'private-client', key]) expect(text).not.toContain(secret);
+    });
+
+    it('marks every answer as not cacheable, errors included', async () => {
+      setup();
+      const key = site();
+      const responses = [
+        await submit('pfk_wrong'),
+        await poll(key, '00000000-0000-4000-8000-000000000000'),
+        await submit(key, {}),
+        await submit(key),
+      ];
+      for (const response of responses) expect(response.headers['cache-control']).toBe('no-store');
     });
   });
 });

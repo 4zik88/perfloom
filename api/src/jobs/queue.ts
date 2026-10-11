@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, asc, eq, lt, lte } from 'drizzle-orm';
+import { and, asc, eq, inArray, lt, lte } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { jobs } from '../db/schema.js';
 
@@ -7,7 +7,7 @@ export type JobType = 'audit';
 
 export interface Job {
   id: string;
-  type: JobType;
+  type: string;
   payload: unknown;
   /** 1 on the first run. */
   attempts: number;
@@ -44,12 +44,13 @@ export function claimNext(db: Db, now = new Date()): Job | null {
       .set({ status: 'running', attempts, lockedAt: now.toISOString() })
       .where(eq(jobs.id, next.id))
       .run();
-    return {
-      id: next.id,
-      type: next.type as JobType,
-      payload: JSON.parse(next.payloadJson) as unknown,
-      attempts,
-    };
+    let payload: unknown = null;
+    try {
+      payload = JSON.parse(next.payloadJson);
+    } catch {
+      // Left null: the handler fails it as a bad payload.
+    }
+    return { id: next.id, type: next.type, payload, attempts };
   });
 }
 
@@ -87,16 +88,38 @@ export function failJob(
   return retry;
 }
 
+/** Renews the lease on jobs this process is still running, so they are not taken for abandoned. */
+export function heartbeat(db: Db, ids: string[], now = new Date()): void {
+  if (ids.length === 0) return;
+  db.update(jobs)
+    .set({ lockedAt: now.toISOString() })
+    .where(and(eq(jobs.status, 'running'), inArray(jobs.id, ids)))
+    .run();
+}
+
 /**
- * Puts jobs that have been running longer than `staleMs` back in the queue:
- * the process that held them was stopped (a deploy restarts the container).
- * Returns how many were released.
+ * Jobs whose lease ran out: the process running them stopped without
+ * finishing (a crash, or a deploy that outlived its grace period). A running
+ * job renews its lease every few seconds, so `staleMs` only has to cover a
+ * few missed heartbeats. Each one counts as a failed attempt.
  */
-export function releaseStale(db: Db, staleMs = 5 * 60_000, now = new Date()): number {
+export function findStale(db: Db, staleMs: number, now = new Date()): Job[] {
   const cutoff = new Date(now.getTime() - staleMs).toISOString();
   return db
-    .update(jobs)
-    .set({ status: 'queued', lockedAt: null, runAfter: now.toISOString() })
+    .select()
+    .from(jobs)
     .where(and(eq(jobs.status, 'running'), lt(jobs.lockedAt, cutoff)))
-    .run().changes;
+    .all()
+    .map((row) => ({ id: row.id, type: row.type, payload: null, attempts: row.attempts }));
+}
+
+/** The payload of a job, for handlers that need it after a stale release. */
+export function payloadOf(db: Db, id: string): unknown {
+  const row = db.select({ payloadJson: jobs.payloadJson }).from(jobs).where(eq(jobs.id, id)).get();
+  if (!row) return null;
+  try {
+    return JSON.parse(row.payloadJson) as unknown;
+  } catch {
+    return null;
+  }
 }

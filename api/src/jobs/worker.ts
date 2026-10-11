@@ -1,6 +1,16 @@
 import type { FastifyBaseLogger } from 'fastify';
 import type { Db } from '../db/client.js';
-import { claimNext, completeJob, failJob, releaseStale, type Job, type JobType } from './queue.js';
+import { stackFrames } from '../http/stack-frames.js';
+import {
+  claimNext,
+  completeJob,
+  failJob,
+  findStale,
+  heartbeat,
+  payloadOf,
+  type Job,
+  type JobType,
+} from './queue.js';
 
 /**
  * Thrown by a handler for a failure that will not go away on retry (bad input,
@@ -20,8 +30,11 @@ export class RetryableJobError extends Error {
 }
 
 export interface JobHandler {
-  run(job: Job): Promise<void>;
-  /** Called once when the job will not be retried, so the handler can mark its own records. */
+  /** Does the work. `signal` aborts when the job runs out of time or the worker stops. */
+  run(job: Job, signal: AbortSignal): Promise<void>;
+  /** The job failed and goes back to the queue for another attempt. */
+  retrying?(job: Job, code: string): void;
+  /** The job failed for good, so the handler can mark its own records. */
   giveUp(job: Job, code: string): void;
 }
 
@@ -33,17 +46,29 @@ export interface WorkerOptions {
   concurrency?: number;
   pollMs?: number;
   maxAttempts?: number;
+  /** Longest a single run may take before it is aborted and counted as a failed attempt. */
+  jobTimeoutMs?: number;
+  /** How often running jobs renew their lease. */
+  heartbeatMs?: number;
+  /** A lease older than this means the process holding the job is gone. */
+  staleMs?: number;
+  /** How often to look for abandoned jobs, besides once at start. */
+  maintenanceMs?: number;
+  /** How long stop() waits for running jobs before leaving them to the lease. */
+  stopTimeoutMs?: number;
   now?: () => Date;
 }
 
 export interface Worker {
   start(): void;
-  /** Stops polling and waits for running jobs to finish. */
+  /** Stops taking jobs and waits (up to stopTimeoutMs) for running ones to finish. */
   stop(): Promise<void>;
   /** Claims and runs due jobs up to the free slots; resolves when they finish. For tests. */
   tick(): Promise<void>;
   /** Asks for a tick soon, e.g. right after a job is queued. */
   poke(): void;
+  /** Fails or requeues jobs whose lease ran out. Runs on start and every maintenanceMs. */
+  recoverAbandoned(): number;
 }
 
 /** One in-process worker on the jobs table (ADR-003: no Redis). */
@@ -54,29 +79,24 @@ export function createWorker({
   concurrency = 2,
   pollMs = 1000,
   maxAttempts = 3,
+  jobTimeoutMs = 3 * 60_000,
+  heartbeatMs = 15_000,
+  staleMs = 60_000,
+  maintenanceMs = 60_000,
+  stopTimeoutMs = 20_000,
   now = () => new Date(),
 }: WorkerOptions): Worker {
-  const running = new Set<Promise<void>>();
-  let timer: NodeJS.Timeout | undefined;
+  const running = new Map<string, { task: Promise<void>; controller: AbortController }>();
+  const handlerFor = (type: string): JobHandler | undefined =>
+    (handlers as Record<string, JobHandler | undefined>)[type];
+  let pollTimer: NodeJS.Timeout | undefined;
+  let heartbeatTimer: NodeJS.Timeout | undefined;
+  let lastMaintenance = 0;
   let stopped = true;
 
-  const runOne = async (job: Job): Promise<void> => {
-    const handler = handlers[job.type];
+  /** Records the outcome of a failed attempt and tells the handler. Never throws. */
+  const settleFailure = (job: Job, code: string, permanent: boolean): void => {
     try {
-      await handler.run(job);
-      completeJob(db, job.id);
-    } catch (error) {
-      const permanent = error instanceof PermanentJobError;
-      const code =
-        error instanceof PermanentJobError || error instanceof RetryableJobError
-          ? error.code
-          : 'internal_error';
-      if (code === 'internal_error') {
-        // Frames only: the first stack line is the message, which may quote input.
-        const frames =
-          error instanceof Error ? error.stack?.split('\n').slice(1).join('\n') : undefined;
-        log.error({ jobId: job.id, type: job.type, frames }, 'job crashed');
-      }
       const retry = failJob(db, job, code, {
         maxAttempts: permanent ? job.attempts : maxAttempts,
         now: now(),
@@ -85,8 +105,59 @@ export function createWorker({
         { jobId: job.id, type: job.type, attempts: job.attempts, code, retry },
         'job failed',
       );
-      if (!retry) handler.giveUp(job, code);
+      const handler = handlerFor(job.type);
+      if (retry) handler?.retrying?.(job, code);
+      else handler?.giveUp(job, code);
+    } catch (error) {
+      log.error({ jobId: job.id, frames: stackFrames(error) }, 'could not record a job failure');
     }
+  };
+
+  /** Runs one job to an outcome. Never rejects: a rejection here would crash the process. */
+  const runOne = async (job: Job, controller: AbortController): Promise<void> => {
+    const handler = handlerFor(job.type);
+    if (!handler) {
+      settleFailure(job, 'unknown_type', true);
+      return;
+    }
+    let timeout: NodeJS.Timeout | undefined;
+    try {
+      await Promise.race([
+        handler.run(job, controller.signal),
+        new Promise<never>((_resolve, reject) => {
+          timeout = setTimeout(() => {
+            // Reject first: a handler that resolves as soon as it is aborted must not win the race.
+            reject(new RetryableJobError('job_timeout'));
+            controller.abort();
+          }, jobTimeoutMs);
+        }),
+      ]);
+      completeJob(db, job.id);
+    } catch (error) {
+      const known = error instanceof PermanentJobError || error instanceof RetryableJobError;
+      const code = known ? error.code : 'internal_error';
+      if (!known) {
+        log.error({ jobId: job.id, type: job.type, frames: stackFrames(error) }, 'job crashed');
+      }
+      settleFailure(job, code, error instanceof PermanentJobError);
+    } finally {
+      clearTimeout(timeout);
+    }
+  };
+
+  const recoverAbandoned = (): number => {
+    let count = 0;
+    try {
+      for (const stale of findStale(db, staleMs, now())) {
+        if (running.has(stale.id)) continue;
+        count += 1;
+        settleFailure({ ...stale, payload: payloadOf(db, stale.id) }, 'abandoned', false);
+      }
+    } catch (error) {
+      log.error({ frames: stackFrames(error) }, 'could not recover abandoned jobs');
+    }
+    if (count > 0) log.warn({ count }, 'recovered jobs abandoned by a stopped process');
+    return count;
   };
 
   /** Starts due jobs up to the free slots without waiting for them, so a long job never blocks a free slot. */
@@ -95,29 +166,30 @@ export function createWorker({
     while (running.size < concurrency) {
       const job = claimNext(db, now());
       if (!job) break;
-      const task: Promise<void> = runOne(job).finally(() => {
-        running.delete(task);
+      const controller = new AbortController();
+      const task = runOne(job, controller).finally(() => {
+        running.delete(job.id);
         // A slot just freed up: look for the next job straight away.
         if (!stopped) schedule(0);
       });
-      running.add(task);
+      running.set(job.id, { task, controller });
       started.push(task);
     }
     return started;
   };
 
-  const tick = async (): Promise<void> => {
-    await Promise.all(fill());
-  };
-
   const schedule = (delay: number): void => {
     if (stopped) return;
-    clearTimeout(timer);
-    timer = setTimeout(() => {
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(() => {
       try {
+        if (now().getTime() - lastMaintenance >= maintenanceMs) {
+          lastMaintenance = now().getTime();
+          recoverAbandoned();
+        }
         fill();
       } catch (error) {
-        log.error({ code: (error as { code?: string }).code }, 'job queue poll failed');
+        log.error({ frames: stackFrames(error) }, 'job queue poll failed');
       }
       schedule(pollMs);
     }, delay);
@@ -126,18 +198,42 @@ export function createWorker({
   return {
     start() {
       stopped = false;
-      const released = releaseStale(db, undefined, now());
-      if (released > 0) log.warn({ released }, 'released jobs left running by a previous process');
+      lastMaintenance = now().getTime();
+      recoverAbandoned();
+      heartbeatTimer = setInterval(() => {
+        try {
+          heartbeat(db, [...running.keys()], now());
+        } catch (error) {
+          log.error({ frames: stackFrames(error) }, 'job heartbeat failed');
+        }
+      }, heartbeatMs);
       schedule(0);
     },
     async stop() {
       stopped = true;
+      clearTimeout(pollTimer);
+      clearInterval(heartbeatTimer);
+      const tasks = [...running.values()];
+      let timer: NodeJS.Timeout | undefined;
+      const outcome = await Promise.race([
+        Promise.allSettled(tasks.map((entry) => entry.task)).then(() => 'drained' as const),
+        new Promise<'timeout'>((done) => {
+          timer = setTimeout(() => done('timeout'), stopTimeoutMs);
+        }),
+      ]);
       clearTimeout(timer);
-      await Promise.all(running);
+      if (outcome === 'timeout') {
+        // Their lease runs out and the next process retries them.
+        for (const entry of tasks) entry.controller.abort();
+        log.warn({ running: running.size }, 'stopped with jobs still running');
+      }
     },
-    tick,
+    async tick() {
+      await Promise.allSettled(fill());
+    },
     poke() {
       if (!stopped && running.size < concurrency) schedule(0);
     },
+    recoverAbandoned,
   };
 }

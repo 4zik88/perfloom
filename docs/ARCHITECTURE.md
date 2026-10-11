@@ -123,29 +123,43 @@ Plugin                                      API
 Built in week 4 (`api/src/routes/audits.ts`, `api/src/jobs/`):
 
 - `POST /v1/audits` takes `{ snapshot }` with `Authorization: Bearer
-  <site_key>`. The snapshot is checked against schema v3 (§3.2) strictly: an
-  unknown key anywhere is a `400 invalid_snapshot`, because whatever is stored
-  may later reach the LLM. The audit row and its job are written in one
+  <site_key>`. The snapshot is checked against schema v3 (§3.2) strictly:
+  an unknown key anywhere, `meta` included (a closed list of the keys the
+  detectors emit), is a `400 invalid_snapshot`, and versions and
+  `server_software` must look like versions, because whatever is stored may
+  later reach the LLM. The audit row and its job are written in one
   transaction; the answer is `202 { audit_id, status: "queued", eta_seconds }`
   (45 s, or 5 s in local mode). `served_from_cache` arrives with the caches.
 - `GET /v1/audits/:id` answers `{ audit_id, status, created_at, finished_at,
   result, error }` for the site's own audits; another site's audit is a 404,
   the same as a missing one. Polling is limited to 120 requests a minute per
-  site.
+  site. Every answer of both routes is `no-store`.
 - The worker runs inside the API process: 2 jobs at a time, polling the
-  `jobs` table every second and woken at once when a job is queued. A failed
-  run is retried after 30 s, then 60 s (3 attempts); a permanent error
-  (missing audit, bad payload) fails at once. After the last attempt the
-  audit becomes `failed` with a short code in `error`, never a message.
-  Jobs left `running` for 5 minutes by a stopped process (a deploy) are put
-  back in the queue on start.
-- The processor that turns an audit into a result is pluggable: PageSpeed
-  is wired in next, the advice layers in week 5. Until then a finished audit
-  has `result: { metrics: null, recommendations: [] }`.
+  `jobs` table every second and woken at once when a job is queued. Each run
+  has 3 minutes; a failed or timed-out run is retried after 30 s, then 60 s
+  (3 attempts). A permanent error (missing audit, bad payload, unknown job
+  type) fails at once. While retrying, the audit shows `queued`; after the
+  last attempt it is `failed` with a short code in `error`, never a message.
+- Recovery: a running job renews its lease (`locked_at`) every 15 s. A job
+  whose lease is more than a minute old belongs to a process that stopped
+  without finishing it (a crash, or a deploy that ran past its grace period:
+  on SIGTERM the worker waits up to 20 s for running jobs). Such jobs are
+  found on start and every minute, and count as a failed attempt
+  (`abandoned`), so a job that brings the process down every time fails
+  after 3 tries instead of looping across restarts. A new container that
+  starts while the old one still runs (zero-downtime deploy) leaves the old
+  one's jobs alone, because their leases stay fresh.
+- The processor that turns an audit into a result is pluggable and gets an
+  abort signal for its outbound requests: PageSpeed is wired in next, the
+  advice layers in week 5. Until then a finished audit has `result: {
+  metrics: null, recommendations: [] }`.
 - The snapshot schema is a contract with the plugin: the plugin writes its
   fixtures' snapshots to `plugin/tests/fixtures/snapshots/*.json` and fails
   if its output changes; the API validates the same files against its
   schema. A change on one side alone fails CI.
+- Logs: error messages can quote input and span lines, so the API logs only
+  the `at ...` lines of a stack (`api/src/http/stack-frames.ts`), never the
+  message.
 
 The browser never talks to `api.perfloom.com` directly. The admin page JS
 calls the plugin's own REST namespace (`perfloom/v1/...`, nonce-protected,
@@ -372,8 +386,9 @@ which is not identifying. See `RISKS.md` for the residual risk statement.
 
 ```
 sites            id, site_url, key_hash (unique), verification(plugin|owner|none),
-                 verified_at, local_mode, created_at, last_seen_at,
-                 audits_today, audits_today_date; site_url unique where local_mode = 0
+                 verified_at, local_mode, created_at, last_seen_at (at most
+                 one write a minute); site_url unique where local_mode = 0.
+                 The daily limit is a rolling query on audits, not a counter.
 audits           id, site_id, status(queued|running|done|failed|degraded),
                  snapshot_json, psi_summary_json, result_json, error,
                  created_at, finished_at; week 5 adds fingerprint,
@@ -476,10 +491,13 @@ not given.
   so we never *hit* a 429 in normal operation; the 429 handler is a backstop.
 - One worker process, concurrency 2, jobs taken from the `jobs` table with
   `run_after` for backoff. No Redis.
-- Per-site limit: 3 audits per rolling day (`AUDITS_PER_SITE_PER_DAY`);
-  failed audits do not count. Exceeding returns `429 daily_limit` with
-  `retry_after` (seconds) and `limit`, and the plugin shows a plain message.
-  Planned with the caches: audits served from cache count as 1/3.
+- Per-site limit: 3 audits per rolling day (`AUDITS_PER_SITE_PER_DAY`).
+  Failed audits do not count, but at most three times the limit may be
+  submitted a day in total, so a site whose audits always fail (it blocks
+  PageSpeed) cannot cost a job and a PageSpeed call per request. Exceeding
+  returns `429 daily_limit` with `retry_after` (seconds until the slot
+  opens) and `limit`, and the plugin shows a plain message. Planned with the
+  caches: audits served from cache count as 1/3.
 - PSI: one call per URL per strategy per 24 h (cache), `category=performance`
   only, worker concurrency ≤ 2 (undocumented throttling appears around 4–5
   concurrent requests). PSI quota is tracked in `provider_usage` too

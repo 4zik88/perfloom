@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, asc, eq, gt, ne } from 'drizzle-orm';
+import { and, asc, eq, gt } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { Snapshot } from '../audits/snapshot.js';
@@ -44,7 +44,13 @@ export function auditRoutes(
     now = () => new Date(),
   }: AuditRouteOptions,
 ): void {
-  app.post('/v1/audits', { bodyLimit: 256 * 1024 }, async (request, reply) => {
+  // Audit answers are per site and change while polling: never cache any of them.
+  const noStore = {
+    onSend: async (_request: unknown, reply: FastifyReply) =>
+      void reply.header('cache-control', 'no-store'),
+  };
+
+  app.post('/v1/audits', { bodyLimit: 256 * 1024, ...noStore }, async (request, reply) => {
     const site = authenticateSite(db, request.headers.authorization, now());
     if (!site) return unauthorised(reply);
 
@@ -58,18 +64,23 @@ export function auditRoutes(
     const since = new Date(time.getTime() - DAY_MS).toISOString();
     const auditId = randomUUID();
     const admitted = db.transaction((tx) => {
-      // Failed audits are our fault, so they do not use up the site's allowance.
+      // Failed audits do not use up the site's allowance (usually our fault).
       const recent = tx
-        .select({ createdAt: audits.createdAt })
+        .select({ createdAt: audits.createdAt, status: audits.status })
         .from(audits)
-        .where(
-          and(eq(audits.siteId, site.id), gt(audits.createdAt, since), ne(audits.status, 'failed')),
-        )
+        .where(and(eq(audits.siteId, site.id), gt(audits.createdAt, since)))
         .orderBy(asc(audits.createdAt))
         .all();
-      if (recent.length >= config.AUDITS_PER_SITE_PER_DAY) {
-        const oldest = recent[0]?.createdAt ?? time.toISOString();
-        return Math.max(1, Math.ceil((Date.parse(oldest) + DAY_MS - time.getTime()) / 1000));
+      const limit = config.AUDITS_PER_SITE_PER_DAY;
+      const counted = recent.filter((audit) => audit.status !== 'failed');
+      // Failed audits are free, but not unlimited: a site whose audits always fail
+      // (it blocks PageSpeed, say) must not get a job and a PageSpeed call per request.
+      const capped = counted.length >= limit ? counted : recent.length >= limit * 3 ? recent : null;
+      if (capped) {
+        const cap = capped === counted ? limit : limit * 3;
+        // The next slot opens when the audit that keeps the count at the cap turns 24 hours old.
+        const freeing = capped[capped.length - cap]?.createdAt ?? time.toISOString();
+        return Math.max(1, Math.ceil((Date.parse(freeing) + DAY_MS - time.getTime()) / 1000));
       }
       tx.insert(audits)
         .values({
@@ -100,7 +111,7 @@ export function auditRoutes(
       .send({ ok: true, audit_id: auditId, status: 'queued', eta_seconds: etaSeconds(site) });
   });
 
-  app.get('/v1/audits/:id', async (request, reply) => {
+  app.get('/v1/audits/:id', noStore, async (request, reply) => {
     const site = authenticateSite(db, request.headers.authorization, now());
     if (!site) return unauthorised(reply);
 
@@ -123,7 +134,7 @@ export function auditRoutes(
       : undefined;
     if (!audit) return reply.code(404).send({ ok: false, error: 'not_found' });
 
-    return reply.header('cache-control', 'no-store').send({
+    return reply.send({
       ok: true,
       audit_id: audit.id,
       status: audit.status,

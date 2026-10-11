@@ -10,6 +10,8 @@ export interface AuditInput {
   siteUrl: string;
   localMode: boolean;
   snapshot: Snapshot;
+  /** Aborts when the job runs out of time or the worker stops; pass it to outbound requests. */
+  signal: AbortSignal;
 }
 
 export interface AuditOutcome {
@@ -38,7 +40,7 @@ const payloadAuditId = (job: Job): string => {
 /** The `audit` job: loads the audit and its site, runs the processor, stores the outcome. */
 export function createAuditJobHandler(db: Db, process: AuditProcessor): JobHandler {
   return {
-    async run(job) {
+    async run(job, signal) {
       const auditId = payloadAuditId(job);
       const row = db
         .select({
@@ -58,6 +60,7 @@ export function createAuditJobHandler(db: Db, process: AuditProcessor): JobHandl
         siteUrl: row.siteUrl,
         localMode: row.localMode,
         snapshot: JSON.parse(row.snapshotJson) as Snapshot,
+        signal,
       });
       db.update(audits)
         .set({
@@ -69,6 +72,12 @@ export function createAuditJobHandler(db: Db, process: AuditProcessor): JobHandl
         })
         .where(eq(audits.id, auditId))
         .run();
+    },
+    retrying(job) {
+      const id = (job.payload as { auditId?: unknown } | null)?.auditId;
+      if (typeof id !== 'string') return;
+      // Back in the queue until the next attempt, so the plugin does not show a stalled run.
+      db.update(audits).set({ status: 'queued' }).where(eq(audits.id, id)).run();
     },
     giveUp(job, code) {
       const id = (job.payload as { auditId?: unknown } | null)?.auditId;

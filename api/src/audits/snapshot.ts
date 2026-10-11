@@ -31,16 +31,33 @@ const slug = z
   .string()
   .max(100)
   .regex(/^[a-z0-9][a-z0-9._-]*$/);
-const version = z.string().max(40).nullable();
+/** A version string as plugin and theme headers write it: no spaces, no free text. */
+const versionText = z.string().regex(/^[0-9A-Za-z.+_-]{1,40}$/);
+const version = versionText.nullable();
 const count = z.number().int().min(0).max(10_000_000);
+
+/**
+ * Every `meta` key a detector emits, with its type. A closed list, like the
+ * rest of the snapshot: a key outside it is rejected, so a detector that
+ * starts reporting something new must be added here on purpose.
+ */
+const Meta = z.strictObject({
+  via_headers: z.boolean().optional(),
+  via_plugin: z.boolean().optional(),
+  via_theme: z.boolean().optional(),
+  pro: z.boolean().optional(),
+  pro_version: z.union([versionText, z.literal('')]).optional(),
+  fallback: z.boolean().optional(),
+  block_theme: z.boolean().optional(),
+  child_theme: z.boolean().optional(),
+  webp: z.boolean().optional(),
+});
 
 const Component = z.strictObject({
   family: z.enum(FAMILIES),
   slug: slug.nullable(),
   version,
-  meta: z
-    .record(z.string().max(40), z.union([z.string().max(100), z.number(), z.boolean(), z.null()]))
-    .refine((meta) => Object.keys(meta).length <= 20, 'too many meta keys'),
+  meta: Meta,
   settings: z.partialRecord(z.enum(SETTINGS_KEYS), z.boolean()).nullable(),
   custom: z.boolean().optional(),
 });
@@ -76,9 +93,10 @@ export const Snapshot = z.strictObject({
   components: z.array(Component).max(50),
   plugins: z.array(Plugin).max(300),
   environment: z.strictObject({
-    php_version: z.string().max(20),
-    wp_version: z.string().max(20),
-    server_software: z.string().max(40),
+    php_version: versionText,
+    wp_version: versionText,
+    /** Product and major.minor only (`Apache/2.4`), or `unknown` (ADR-011). */
+    server_software: z.string().regex(/^[A-Za-z][A-Za-z0-9._-]{0,60}(\/[0-9]+(\.[0-9]+)?)?$/),
     object_cache: z.boolean(),
     multisite: z.boolean(),
     active_plugin_count: count,

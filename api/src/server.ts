@@ -22,7 +22,9 @@ if (config.NODE_ENV === 'production' && config.TRUST_PROXY_HOPS === 0) {
   app.log.warn('TRUST_PROXY_HOPS is 0: behind a proxy every visitor shares one rate limit');
 }
 
+let shuttingDown = false;
 const shutdown = async (signal: string): Promise<void> => {
+  shuttingDown = true;
   app.log.info({ signal }, 'shutting down');
   let exitCode = 0;
   try {
@@ -41,7 +43,8 @@ process.once('SIGTERM', () => void shutdown('SIGTERM'));
 
 try {
   await app.listen({ host: config.HOST, port: config.PORT });
-  worker.start();
+  // A signal during start-up must not start the worker after shutdown began.
+  if (!shuttingDown) worker.start();
 } catch (error) {
   app.log.fatal({ err: error }, 'failed to start');
   process.exit(1);

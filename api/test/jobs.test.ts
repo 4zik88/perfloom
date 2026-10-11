@@ -6,7 +6,8 @@ import {
   claimNext,
   enqueue,
   failJob,
-  releaseStale,
+  findStale,
+  heartbeat,
   type Job,
 } from '../src/jobs/queue.js';
 import {
@@ -14,10 +15,20 @@ import {
   PermanentJobError,
   RetryableJobError,
   type JobHandler,
+  type WorkerOptions,
 } from '../src/jobs/worker.js';
 
 const T0 = new Date('2026-10-27T10:00:00.000Z');
 const at = (ms: number) => new Date(T0.getTime() + ms);
+
+/** Resolves once `check` passes, polling every few milliseconds; fails after `ms`. */
+const eventually = async (check: () => boolean, ms = 2000): Promise<void> => {
+  const deadline = Date.now() + ms;
+  while (!check()) {
+    if (Date.now() > deadline) throw new Error('condition not reached in time');
+    await new Promise((done) => setTimeout(done, 5));
+  }
+};
 
 describe('job queue', () => {
   let db: Db;
@@ -72,44 +83,59 @@ describe('job queue', () => {
     expect(row(id)).toMatchObject({ status: 'failed', attempts: 3 });
   });
 
-  it('releases jobs a stopped process left running', () => {
+  it('treats a job as abandoned only when its lease is not renewed', () => {
     db = openDb(':memory:');
-    const stale = enqueue(db, 'audit', {}, T0);
+    const kept = enqueue(db, 'audit', {}, T0);
+    const lost = enqueue(db, 'audit', {}, T0);
     claimNext(db, T0);
-    const fresh = enqueue(db, 'audit', {}, at(4 * 60_000));
-    claimNext(db, at(4 * 60_000));
+    claimNext(db, T0);
+    heartbeat(db, [kept], at(50_000));
 
-    expect(releaseStale(db, 5 * 60_000, at(6 * 60_000))).toBe(1);
-    expect(row(stale).status).toBe('queued');
-    expect(row(fresh).status).toBe('running');
+    expect(findStale(db, 60_000, at(61_000)).map((job) => job.id)).toEqual([lost]);
+  });
+
+  it('gives a job with an unreadable payload a null payload instead of throwing', () => {
+    db = openDb(':memory:');
+    db.$client
+      .prepare(
+        "insert into jobs (id, type, payload_json, run_after) values ('j', 'audit', '{oops', ?)",
+      )
+      .run(T0.toISOString());
+    expect(claimNext(db, T0)).toMatchObject({ id: 'j', payload: null });
   });
 });
 
 describe('worker', () => {
   let db: Db;
-  // Fastify's no-op logger: these tests check behaviour, not log lines.
-  const log = Fastify({ logger: false }).log;
+  let lines: string[];
+  const logger = () => {
+    lines = [];
+    return Fastify({
+      logger: { level: 'info', stream: { write: (line: string) => void lines.push(line) } },
+    }).log;
+  };
   afterEach(() => db.$client.close());
 
   const status = (id: string) =>
     (db.$client.prepare('select status from jobs where id = ?').get(id) as { status: string })
       .status;
 
-  const handler = (run: JobHandler['run'], gaveUp: string[] = []): JobHandler => ({
+  const handler = (run: JobHandler['run'], events: string[] = []): JobHandler => ({
     run,
-    giveUp: (job, code) => void gaveUp.push(`${job.id}:${code}`),
+    retrying: (job, code) => void events.push(`retrying ${job.id}:${code}`),
+    giveUp: (job, code) => void events.push(`gave up ${job.id}:${code}`),
   });
+
+  const worker = (options: Partial<WorkerOptions> & Pick<WorkerOptions, 'handlers'>) =>
+    createWorker({ db, log: logger(), now: () => T0, ...options });
 
   it('runs at most `concurrency` jobs at once and completes them', async () => {
     db = openDb(':memory:');
     const ids = [1, 2, 3].map((n) => enqueue(db, 'audit', { n }, T0));
     let active = 0;
     let peak = 0;
-    const worker = createWorker({
-      db,
-      log,
+    const w = worker({
       concurrency: 2,
-      now: () => T0,
       handlers: {
         audit: handler(async () => {
           active += 1;
@@ -120,90 +146,219 @@ describe('worker', () => {
       },
     });
 
-    await worker.tick();
+    await w.tick();
     expect(peak).toBe(2);
     expect(ids.map(status)).toEqual(['done', 'done', 'queued']);
-    await worker.tick();
+    await w.tick();
     expect(status(ids[2] ?? '')).toBe('done');
   });
 
-  it('retries a retryable failure and gives up after the last attempt', async () => {
+  it('tells the handler about each retry, then gives up after the last attempt', async () => {
     db = openDb(':memory:');
     const id = enqueue(db, 'audit', {}, T0);
-    const gaveUp: string[] = [];
+    const events: string[] = [];
     let clock = T0;
-    const worker = createWorker({
-      db,
-      log,
+    const w = worker({
       now: () => clock,
       handlers: {
         audit: handler(async () => {
           throw new RetryableJobError('psi_unavailable');
-        }, gaveUp),
+        }, events),
       },
     });
 
-    await worker.tick();
-    expect(status(id)).toBe('queued');
-    clock = at(30_000);
-    await worker.tick();
-    clock = at(90_000);
-    await worker.tick();
+    for (const offset of [0, 30_000, 90_000]) {
+      clock = at(offset);
+      await w.tick();
+    }
     expect(status(id)).toBe('failed');
-    expect(gaveUp).toEqual([`${id}:psi_unavailable`]);
+    expect(events).toEqual([
+      `retrying ${id}:psi_unavailable`,
+      `retrying ${id}:psi_unavailable`,
+      `gave up ${id}:psi_unavailable`,
+    ]);
   });
 
   it('fails a permanent error at once', async () => {
     db = openDb(':memory:');
     const id = enqueue(db, 'audit', {}, T0);
-    const gaveUp: string[] = [];
-    const worker = createWorker({
-      db,
-      log,
-      now: () => T0,
+    const events: string[] = [];
+    await worker({
       handlers: {
         audit: handler(async () => {
           throw new PermanentJobError('audit_missing');
-        }, gaveUp),
+        }, events),
       },
-    });
-
-    await worker.tick();
+    }).tick();
     expect(status(id)).toBe('failed');
-    expect(gaveUp).toEqual([`${id}:audit_missing`]);
+    expect(events).toEqual([`gave up ${id}:audit_missing`]);
   });
 
-  it('stores a crash as internal_error, never its message', async () => {
+  it('fails a job of an unknown type without crashing', async () => {
+    db = openDb(':memory:');
+    db.$client
+      .prepare(
+        "insert into jobs (id, type, payload_json, run_after) values ('j', 'mystery', '{}', ?)",
+      )
+      .run(T0.toISOString());
+    await worker({ handlers: { audit: handler(async () => undefined) } }).tick();
+    expect(db.$client.prepare("select status, last_error from jobs where id = 'j'").get()).toEqual({
+      status: 'failed',
+      last_error: 'unknown_type',
+    });
+  });
+
+  it('survives a handler whose giveUp throws', async () => {
     db = openDb(':memory:');
     const id = enqueue(db, 'audit', {}, T0);
-    const worker = createWorker({
-      db,
-      log,
-      now: () => T0,
+    const w = worker({
       handlers: {
-        audit: handler(async () => {
-          throw new Error('cannot parse https://private-client.example');
-        }),
+        audit: {
+          run: async () => {
+            throw new PermanentJobError('audit_missing');
+          },
+          giveUp: () => {
+            throw new Error('database is locked');
+          },
+        },
       },
     });
-
-    await worker.tick();
-    const stored = db.$client.prepare('select last_error from jobs where id = ?').get(id);
-    expect(stored).toEqual({ last_error: 'internal_error' });
+    await expect(w.tick()).resolves.toBeUndefined();
+    expect(status(id)).toBe('failed');
+    expect(lines.join('\n')).toContain('could not record a job failure');
   });
 
-  it('picks up a queued job soon after start without a tick', async () => {
+  it('logs where a crash happened but none of its message, even across lines', async () => {
     db = openDb(':memory:');
-    const id = enqueue(db, 'audit', {}, new Date());
-    const worker = createWorker({
+    const id = enqueue(db, 'audit', {}, T0);
+    await worker({
+      handlers: {
+        audit: handler(async () => {
+          throw new SyntaxError(
+            'Unexpected token \'<\', "<!DOCTYPE html>\n<title>private-client.example</title>" is not valid JSON',
+          );
+        }),
+      },
+    }).tick();
+
+    const text = lines.join('\n');
+    expect(text).toContain('job crashed');
+    expect(text).toContain('jobs.test.ts');
+    expect(text).not.toContain('private-client');
+    expect(text).not.toContain('DOCTYPE');
+    expect(db.$client.prepare('select last_error from jobs where id = ?').get(id)).toEqual({
+      last_error: 'internal_error',
+    });
+  });
+
+  it('aborts a run that takes too long and retries it', async () => {
+    db = openDb(':memory:');
+    const id = enqueue(db, 'audit', {}, T0);
+    let aborted = false;
+    await worker({
+      jobTimeoutMs: 20,
+      handlers: {
+        audit: handler(
+          (_job, signal) =>
+            new Promise<void>((done) => {
+              signal.addEventListener('abort', () => {
+                aborted = true;
+                done();
+              });
+            }),
+        ),
+      },
+    }).tick();
+    expect(aborted).toBe(true);
+    expect(db.$client.prepare('select status, last_error from jobs where id = ?').get(id)).toEqual({
+      status: 'queued',
+      last_error: 'job_timeout',
+    });
+  });
+
+  it('recovers a job abandoned by a stopped process, counting it as an attempt', async () => {
+    db = openDb(':memory:');
+    const id = enqueue(db, 'audit', {}, T0);
+    claimNext(db, T0);
+    const events: string[] = [];
+    const w = worker({
+      now: () => at(2 * 60_000),
+      handlers: { audit: handler(async () => undefined, events) },
+    });
+
+    expect(w.recoverAbandoned()).toBe(1);
+    expect(status(id)).toBe('queued');
+    expect(events).toEqual([`retrying ${id}:abandoned`]);
+  });
+
+  it('fails a job that keeps being abandoned instead of looping across restarts', async () => {
+    db = openDb(':memory:');
+    const id = enqueue(db, 'audit', {}, T0);
+    const events: string[] = [];
+    for (const minute of [0, 10, 20]) {
+      claimNext(db, at(minute * 60_000 + 60_000));
+      worker({
+        now: () => at(minute * 60_000 + 3 * 60_000),
+        handlers: { audit: handler(async () => undefined, events) },
+      }).recoverAbandoned();
+    }
+    expect(status(id)).toBe('failed');
+    expect(events.at(-1)).toBe(`gave up ${id}:abandoned`);
+  });
+
+  it('picks up a queued job after start, and again when poked', async () => {
+    db = openDb(':memory:');
+    const first = enqueue(db, 'audit', {}, new Date());
+    const w = createWorker({
       db,
-      log,
-      pollMs: 10,
+      log: logger(),
+      pollMs: 60_000,
       handlers: { audit: handler(async () => undefined) },
     });
-    worker.start();
-    await new Promise((done) => setTimeout(done, 50));
-    await worker.stop();
+    w.start();
+    await eventually(() => status(first) === 'done');
+
+    const second = enqueue(db, 'audit', {}, new Date());
+    w.poke();
+    await eventually(() => status(second) === 'done');
+    await w.stop();
+  });
+
+  it('waits for a running job on stop', async () => {
+    db = openDb(':memory:');
+    const id = enqueue(db, 'audit', {}, new Date());
+    let release: () => void = () => undefined;
+    const w = createWorker({
+      db,
+      log: logger(),
+      handlers: {
+        audit: handler(() => new Promise<void>((done) => (release = done))),
+      },
+    });
+    w.start();
+    await eventually(() => status(id) === 'running');
+
+    let stopped = false;
+    const stopping = w.stop().then(() => (stopped = true));
+    await new Promise((done) => setTimeout(done, 20));
+    expect(stopped).toBe(false);
+    release();
+    await stopping;
     expect(status(id)).toBe('done');
+  });
+
+  it('stops after the grace period even if a job never finishes', async () => {
+    db = openDb(':memory:');
+    const id = enqueue(db, 'audit', {}, new Date());
+    const w = createWorker({
+      db,
+      log: logger(),
+      stopTimeoutMs: 20,
+      handlers: { audit: handler(() => new Promise<void>(() => undefined)) },
+    });
+    w.start();
+    await eventually(() => status(id) === 'running');
+    await w.stop();
+    expect(lines.join('\n')).toContain('stopped with jobs still running');
   });
 });

@@ -2,6 +2,7 @@ import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
 import type { Config } from './config.js';
 import type { Db } from './db/client.js';
 import { safeGet, type SafeGetResult } from './http/safe-get.js';
+import { stackFrames } from './http/stack-frames.js';
 import { createMailer } from './notify/create-mailer.js';
 import type { Mailer } from './notify/mailer.js';
 import { adminRoutes } from './routes/admin.js';
@@ -64,13 +65,9 @@ export function buildApp({
         .code(status)
         .send({ ok: false, error: status === 413 ? 'too_large' : 'invalid_body' });
     }
-    // Stack frames help diagnose our own failures; the first stack line is the message, which can
-    // quote input (a JSON.parse error does), so only the frames are logged. Fastify's own errors
-    // (FST_ codes) log the code alone.
-    const frames =
-      !error.code?.startsWith('FST_') && typeof error.stack === 'string'
-        ? error.stack.split('\n').slice(1).join('\n')
-        : undefined;
+    // Stack frames help diagnose our own failures, but never the message, which can quote input.
+    // Fastify's own errors (FST_ codes) log the code alone.
+    const frames = error.code?.startsWith('FST_') ? undefined : stackFrames(error);
     request.log.error(
       { code: error.code, type: error.name, ...(frames ? { frames } : {}) },
       'request failed',
