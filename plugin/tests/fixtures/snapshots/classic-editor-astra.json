@@ -1,0 +1,73 @@
+{
+    "schema_version": 3,
+    "components": [
+        {
+            "family": "cache_plugin",
+            "slug": "w3-total-cache",
+            "version": "2.8.13",
+            "meta": {},
+            "settings": {
+                "css_minify": false,
+                "js_minify": false,
+                "lazy_load_images": false,
+                "page_cache": true
+            }
+        },
+        {
+            "family": "cache_plugin",
+            "slug": "wp-super-cache",
+            "version": "3.0.1",
+            "meta": {},
+            "settings": null
+        },
+        {
+            "family": "page_builder",
+            "slug": "classic-editor",
+            "version": "1.6.7",
+            "meta": {
+                "fallback": true
+            },
+            "settings": null
+        },
+        {
+            "family": "theme",
+            "slug": "astra",
+            "version": "4.11.10",
+            "meta": {
+                "block_theme": false,
+                "child_theme": false
+            },
+            "settings": null
+        }
+    ],
+    "plugins": [
+        {
+            "slug": "classic-editor",
+            "version": "1.6.7"
+        },
+        {
+            "slug": "hello",
+            "version": "1.7.2"
+        },
+        {
+            "slug": "w3-total-cache",
+            "version": "2.8.13"
+        },
+        {
+            "slug": "wp-super-cache",
+            "version": "3.0.1"
+        }
+    ],
+    "environment": {
+        "php_version": "8.3.0",
+        "wp_version": "7.1.0",
+        "server_software": "unknown",
+        "object_cache": false,
+        "multisite": false,
+        "active_plugin_count": 4
+    },
+    "home_page": {
+        "fetched": false,
+        "error": "http_error"
+    }
+}

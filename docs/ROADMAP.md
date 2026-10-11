@@ -111,8 +111,9 @@ includes the three LiteSpeed settings booleans.
 - [x] `POST /v1/sites` with domain verification (`?perfloom_verify`
       challenge responder in the plugin), key issuance (hashed), local mode,
       owner-only `POST /v1/admin/sites` for sites without the plugin.
-- [ ] `POST /v1/audits` → job; `GET /v1/audits/:id`; worker loop with
-      backoff; per-site daily limit.
+- [x] `POST /v1/audits` → job; `GET /v1/audits/:id`; worker loop with
+      backoff; per-site daily limit. Snapshot schema shared with the plugin
+      as a contract test.
 - [ ] PSI client: mobile + desktop, `category=performance`, timeout, retry,
       `runtimeError` handling, 24 h cache, metrics extraction + CWV buckets,
       usage tracking in `provider_usage`.

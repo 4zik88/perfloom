@@ -87,3 +87,29 @@ export const landingEvents = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.day, table.event] })],
 );
+
+/**
+ * One audit request from a site: the snapshot it sent and, once the worker is
+ * done, the result. Columns for the LLM layer (fingerprint, source, provider,
+ * tokens) arrive with it in week 5.
+ */
+export const audits = sqliteTable(
+  'audits',
+  {
+    id: text('id').primaryKey(),
+    siteId: text('site_id')
+      .notNull()
+      .references(() => sites.id, { onDelete: 'cascade' }),
+    status: text('status', { enum: ['queued', 'running', 'done', 'failed', 'degraded'] })
+      .notNull()
+      .default('queued'),
+    snapshotJson: text('snapshot_json').notNull(),
+    psiSummaryJson: text('psi_summary_json'),
+    resultJson: text('result_json'),
+    /** A short error code for failed audits, never a message that could quote input. */
+    error: text('error'),
+    createdAt: createdAt(),
+    finishedAt: text('finished_at'),
+  },
+  (table) => [index('audits_site_created_idx').on(table.siteId, table.createdAt)],
+);

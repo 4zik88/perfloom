@@ -31,7 +31,9 @@ const ConfigSchema = z.object({
   NOTIFY_FROM: z.string().min(3).default('Perfloom <notify@perfloom.com>'),
   /** Where signup notifications and the daily digest go. */
   NOTIFY_TO: z.email().default('hello@perfloom.com'),
-  /** Password for GET /v1/admin/waitlist.csv; unset or empty disables the route. */
+  /** Audits a site may start in a rolling 24 hours (ARCHITECTURE.md §6.3). */
+  AUDITS_PER_SITE_PER_DAY: z.coerce.number().int().min(1).max(1000).default(3),
+  /** Password for the owner-only routes (waitlist CSV, site registration); unset or empty disables them. */
   ADMIN_PASSWORD: z
     .string()
     .optional()

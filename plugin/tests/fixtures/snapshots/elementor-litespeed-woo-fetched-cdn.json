@@ -1,0 +1,107 @@
+{
+    "schema_version": 3,
+    "components": [
+        {
+            "family": "cache_plugin",
+            "slug": "litespeed-cache",
+            "version": "7.5.0.1",
+            "meta": {},
+            "settings": {
+                "css_combine": false,
+                "css_minify": true,
+                "js_combine": false,
+                "js_defer": false,
+                "js_delay": true,
+                "js_minify": false,
+                "lazy_load_images": true,
+                "page_cache": true,
+                "unused_css_removal": false
+            }
+        },
+        {
+            "family": "cdn",
+            "slug": "cloudflare",
+            "version": null,
+            "meta": {
+                "via_headers": true,
+                "via_plugin": false
+            },
+            "settings": null
+        },
+        {
+            "family": "key_plugin",
+            "slug": "woocommerce",
+            "version": "10.2.1",
+            "meta": {},
+            "settings": null
+        },
+        {
+            "family": "key_plugin",
+            "slug": "yoast-seo",
+            "version": "26.1",
+            "meta": {},
+            "settings": null
+        },
+        {
+            "family": "page_builder",
+            "slug": "elementor",
+            "version": "3.32.2",
+            "meta": {
+                "pro": true,
+                "pro_version": "3.32.1"
+            },
+            "settings": null
+        },
+        {
+            "family": "theme",
+            "slug": "hello-elementor",
+            "version": "3.4.4",
+            "meta": {
+                "block_theme": false,
+                "child_theme": false
+            },
+            "settings": null
+        }
+    ],
+    "plugins": [
+        {
+            "slug": "elementor",
+            "version": "3.32.2"
+        },
+        {
+            "slug": "elementor-pro",
+            "version": "3.32.1"
+        },
+        {
+            "slug": "litespeed-cache",
+            "version": "7.5.0.1"
+        },
+        {
+            "slug": "woocommerce",
+            "version": "10.2.1"
+        },
+        {
+            "slug": "wordpress-seo",
+            "version": "26.1"
+        }
+    ],
+    "environment": {
+        "php_version": "8.2.29",
+        "wp_version": "6.8.3",
+        "server_software": "LiteSpeed",
+        "object_cache": true,
+        "multisite": false,
+        "active_plugin_count": 5
+    },
+    "home_page": {
+        "fetched": true,
+        "status": 200,
+        "html_kb": 142,
+        "dom_nodes": 1834,
+        "scripts": 23,
+        "delayed_scripts": 4,
+        "inline_scripts": 11,
+        "styles": 9,
+        "inline_styles": 6
+    }
+}

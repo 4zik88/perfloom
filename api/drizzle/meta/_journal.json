@@ -22,6 +22,13 @@
       "when": 1791716833510,
       "tag": "0002_sites_verification",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1791719415198,
+      "tag": "0003_audits",
+      "breakpoints": true
     }
   ]
 }

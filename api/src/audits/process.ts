@@ -1,0 +1,82 @@
+import { eq } from 'drizzle-orm';
+import type { Db } from '../db/client.js';
+import { audits, sites } from '../db/schema.js';
+import type { Job } from '../jobs/queue.js';
+import { PermanentJobError, type JobHandler } from '../jobs/worker.js';
+import type { Snapshot } from './snapshot.js';
+
+export interface AuditInput {
+  auditId: string;
+  siteUrl: string;
+  localMode: boolean;
+  snapshot: Snapshot;
+}
+
+export interface AuditOutcome {
+  status: 'done' | 'degraded';
+  /** Extracted PageSpeed metrics, stored for later audits and the fingerprint. */
+  psiSummary: unknown;
+  result: unknown;
+}
+
+/** Turns one audit's input into its outcome. PageSpeed (week 4) and the advice layers (week 5) plug in here. */
+export type AuditProcessor = (input: AuditInput) => Promise<AuditOutcome>;
+
+/** Until PageSpeed is wired in: a finished audit with no metrics and no advice yet. */
+export const placeholderProcessor: AuditProcessor = async () => ({
+  status: 'done',
+  psiSummary: null,
+  result: { metrics: null, recommendations: [] },
+});
+
+const payloadAuditId = (job: Job): string => {
+  const id = (job.payload as { auditId?: unknown } | null)?.auditId;
+  if (typeof id !== 'string') throw new PermanentJobError('bad_payload');
+  return id;
+};
+
+/** The `audit` job: loads the audit and its site, runs the processor, stores the outcome. */
+export function createAuditJobHandler(db: Db, process: AuditProcessor): JobHandler {
+  return {
+    async run(job) {
+      const auditId = payloadAuditId(job);
+      const row = db
+        .select({
+          snapshotJson: audits.snapshotJson,
+          siteUrl: sites.siteUrl,
+          localMode: sites.localMode,
+        })
+        .from(audits)
+        .innerJoin(sites, eq(audits.siteId, sites.id))
+        .where(eq(audits.id, auditId))
+        .get();
+      if (!row) throw new PermanentJobError('audit_missing');
+
+      db.update(audits).set({ status: 'running' }).where(eq(audits.id, auditId)).run();
+      const outcome = await process({
+        auditId,
+        siteUrl: row.siteUrl,
+        localMode: row.localMode,
+        snapshot: JSON.parse(row.snapshotJson) as Snapshot,
+      });
+      db.update(audits)
+        .set({
+          status: outcome.status,
+          psiSummaryJson: outcome.psiSummary === null ? null : JSON.stringify(outcome.psiSummary),
+          resultJson: JSON.stringify(outcome.result),
+          error: null,
+          finishedAt: new Date().toISOString(),
+        })
+        .where(eq(audits.id, auditId))
+        .run();
+    },
+    giveUp(job, code) {
+      const id = (job.payload as { auditId?: unknown } | null)?.auditId;
+      if (typeof id !== 'string') return;
+      db.update(audits)
+        .set({ status: 'failed', error: code, finishedAt: new Date().toISOString() })
+        .where(eq(audits.id, id))
+        .run();
+    },
+  };
+}

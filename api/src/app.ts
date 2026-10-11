@@ -5,6 +5,7 @@ import { safeGet, type SafeGetResult } from './http/safe-get.js';
 import { createMailer } from './notify/create-mailer.js';
 import type { Mailer } from './notify/mailer.js';
 import { adminRoutes } from './routes/admin.js';
+import { auditRoutes } from './routes/audits.js';
 import { healthRoutes } from './routes/health.js';
 import { landingRoutes } from './routes/landing.js';
 import { siteRoutes } from './routes/sites.js';
@@ -18,6 +19,10 @@ export interface AppDeps {
   mailer?: Mailer;
   /** Fetch used to verify sites; defaults to safeGet, which reaches public addresses only. */
   siteGet?: (url: string) => Promise<SafeGetResult>;
+  /** Called after an audit job is queued; the server wires it to the worker. */
+  onJobQueued?: () => void;
+  /** Clock for the audit routes, for tests. */
+  now?: () => Date;
 }
 
 /** Builds the Fastify app without listening, so tests can use app.inject(). */
@@ -27,6 +32,8 @@ export function buildApp({
   logStream,
   mailer = createMailer(config),
   siteGet = (url) => safeGet(url),
+  onJobQueued,
+  now,
 }: AppDeps): FastifyInstance {
   const app = Fastify({
     // Behind Railway or Caddy the client IP is the entry the proxy appended to X-Forwarded-For.
@@ -74,6 +81,12 @@ export function buildApp({
   healthRoutes(app, db);
   landingRoutes(app, { config, db, mailer });
   siteRoutes(app, { db, get: siteGet });
+  auditRoutes(app, {
+    config,
+    db,
+    ...(onJobQueued ? { onJobQueued } : {}),
+    ...(now ? { now } : {}),
+  });
   adminRoutes(app, { config, db });
 
   return app;

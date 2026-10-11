@@ -1,0 +1,71 @@
+{
+    "schema_version": 3,
+    "components": [
+        {
+            "family": "cache_plugin",
+            "slug": "flying-press",
+            "version": "5.1.2",
+            "meta": {},
+            "settings": null
+        },
+        {
+            "family": "cache_plugin",
+            "slug": "perfmatters",
+            "version": "2.4.9",
+            "meta": {},
+            "settings": null
+        },
+        {
+            "family": "image_optimizer",
+            "slug": "shortpixel",
+            "version": "6.3.4",
+            "meta": {},
+            "settings": null
+        },
+        {
+            "family": "page_builder",
+            "slug": "bricks",
+            "version": "2.0.2",
+            "meta": {
+                "via_theme": true
+            },
+            "settings": null
+        },
+        {
+            "family": "theme",
+            "slug": "bricks",
+            "version": "2.0.2",
+            "meta": {
+                "block_theme": false,
+                "child_theme": false
+            },
+            "settings": null
+        }
+    ],
+    "plugins": [
+        {
+            "slug": "flying-press",
+            "version": "5.1.2"
+        },
+        {
+            "slug": "perfmatters",
+            "version": "2.4.9"
+        },
+        {
+            "slug": "shortpixel-image-optimiser",
+            "version": "6.3.4"
+        }
+    ],
+    "environment": {
+        "php_version": "8.3.0",
+        "wp_version": "7.1.0",
+        "server_software": "Apache/2.4",
+        "object_cache": false,
+        "multisite": false,
+        "active_plugin_count": 3
+    },
+    "home_page": {
+        "fetched": false,
+        "error": "http_error"
+    }
+}
