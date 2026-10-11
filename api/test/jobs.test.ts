@@ -4,6 +4,7 @@ import { openDb, type Db } from '../src/db/client.js';
 import {
   backoffMs,
   claimNext,
+  completeJob,
   enqueue,
   failJob,
   findStale,
