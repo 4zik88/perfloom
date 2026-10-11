@@ -114,11 +114,11 @@ includes the three LiteSpeed settings booleans.
 - [x] `POST /v1/audits` → job; `GET /v1/audits/:id`; worker loop with
       backoff; per-site daily limit. Snapshot schema shared with the plugin
       as a contract test.
-- [ ] PSI client: mobile + desktop, `category=performance`, timeout, retry,
+- [x] PSI client: mobile + desktop, `category=performance`, timeout, retry,
       `runtimeError` handling, 24 h cache, metrics extraction + CWV buckets,
       usage tracking in `provider_usage`.
-- [ ] vitest coverage for the job state machine and PSI parsing (recorded
-      fixtures).
+- [x] vitest coverage for the job state machine and PSI parsing (recorded
+      fixtures, `api/scripts/record-psi-fixture.ts`).
 
 Validation: post the first concierge finding as content (LinkedIn/X);
 identify 3 public targets (Reddit/FB threads) for free audits.
@@ -157,6 +157,9 @@ only KB entries; with `LLM_PROVIDER=none` the same request returns a
 - [ ] `Perfloom\Api\Client`; registration flow (`Verification::issue_token()`
       before `POST /v1/sites`, `clear_token()` after it); error states (unverifiable
       site → local mode; API down → message + last result).
+- [ ] Decide how a re-audit after a fix gets fresh PageSpeed data: within 24 h
+      the API serves cached metrics (`cached: true`), which cannot show
+      whether the fix helped.
 - [ ] *Run audit* → REST proxy → poll every 3 s → render: CWV summary,
       recommendations with impact/effort/steps/caveats, degraded banner,
       cache notice, PSI attribution.

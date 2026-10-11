@@ -1,0 +1,933 @@
+{
+  "loadingExperience": {
+    "overall_category": "AVERAGE",
+    "metrics": {
+      "CUMULATIVE_LAYOUT_SHIFT_SCORE": {
+        "percentile": 1,
+        "distributions": [
+          {
+            "min": 0,
+            "max": 10,
+            "proportion": 0.9905
+          },
+          {
+            "min": 10,
+            "max": 25,
+            "proportion": 0.0016
+          },
+          {
+            "min": 25,
+            "proportion": 0.0079
+          }
+        ],
+        "category": "FAST"
+      },
+      "EXPERIMENTAL_TIME_TO_FIRST_BYTE": {
+        "percentile": 848,
+        "distributions": [
+          {
+            "min": 0,
+            "max": 800,
+            "proportion": 0.717
+          },
+          {
+            "min": 800,
+            "max": 1800,
+            "proportion": 0.2432
+          },
+          {
+            "min": 1800,
+            "proportion": 0.0398
+          }
+        ],
+        "category": "AVERAGE"
+      },
+      "FIRST_CONTENTFUL_PAINT_MS": {
+        "percentile": 2179,
+        "distributions": [
+          {
+            "min": 0,
+            "max": 1800,
+            "proportion": 0.6753
+          },
+          {
+            "min": 1800,
+            "max": 3000,
+            "proportion": 0.2214
+          },
+          {
+            "min": 3000,
+            "proportion": 0.1033
+          }
+        ],
+        "category": "AVERAGE"
+      },
+      "INTERACTION_TO_NEXT_PAINT": {
+        "percentile": 30,
+        "distributions": [
+          {
+            "min": 0,
+            "max": 200,
+            "proportion": 0.9893
+          },
+          {
+            "min": 200,
+            "max": 500,
+            "proportion": 0.0051
+          },
+          {
+            "min": 500,
+            "proportion": 0.0055
+          }
+        ],
+        "category": "FAST"
+      },
+      "LARGEST_CONTENTFUL_PAINT_MS": {
+        "percentile": 2565,
+        "distributions": [
+          {
+            "min": 0,
+            "max": 2500,
+            "proportion": 0.7386
+          },
+          {
+            "min": 2500,
+            "max": 4000,
+            "proportion": 0.1804
+          },
+          {
+            "min": 4000,
+            "proportion": 0.0811
+          }
+        ],
+        "category": "AVERAGE"
+      }
+    }
+  },
+  "originLoadingExperience": {
+    "overall_category": "AVERAGE",
+    "metrics": {
+      "CUMULATIVE_LAYOUT_SHIFT_SCORE": {
+        "percentile": 2,
+        "distributions": [
+          {
+            "min": 0,
+            "max": 10,
+            "proportion": 0.9699
+          },
+          {
+            "min": 10,
+            "max": 25,
+            "proportion": 0.0154
+          },
+          {
+            "min": 25,
+            "proportion": 0.0146
+          }
+        ],
+        "category": "FAST"
+      },
+      "EXPERIMENTAL_TIME_TO_FIRST_BYTE": {
+        "percentile": 901,
+        "distributions": [
+          {
+            "min": 0,
+            "max": 800,
+            "proportion": 0.6931
+          },
+          {
+            "min": 800,
+            "max": 1800,
+            "proportion": 0.2639
+          },
+          {
+            "min": 1800,
+            "proportion": 0.043
+          }
+        ],
+        "category": "AVERAGE"
+      },
+      "FIRST_CONTENTFUL_PAINT_MS": {
+        "percentile": 1848,
+        "distributions": [
+          {
+            "min": 0,
+            "max": 1800,
+            "proportion": 0.7397
+          },
+          {
+            "min": 1800,
+            "max": 3000,
+            "proportion": 0.1788
+          },
+          {
+            "min": 3000,
+            "proportion": 0.0815
+          }
+        ],
+        "category": "AVERAGE"
+      },
+      "INTERACTION_TO_NEXT_PAINT": {
+        "percentile": 40,
+        "distributions": [
+          {
+            "min": 0,
+            "max": 200,
+            "proportion": 0.9867
+          },
+          {
+            "min": 200,
+            "max": 500,
+            "proportion": 0.0084
+          },
+          {
+            "min": 500,
+            "proportion": 0.0049
+          }
+        ],
+        "category": "FAST"
+      },
+      "LARGEST_CONTENTFUL_PAINT_MS": {
+        "percentile": 1955,
+        "distributions": [
+          {
+            "min": 0,
+            "max": 2500,
+            "proportion": 0.8431
+          },
+          {
+            "min": 2500,
+            "max": 4000,
+            "proportion": 0.112
+          },
+          {
+            "min": 4000,
+            "proportion": 0.045
+          }
+        ],
+        "category": "FAST"
+      }
+    }
+  },
+  "lighthouseResult": {
+    "lighthouseVersion": "13.5.0",
+    "categories": {
+      "performance": {
+        "score": 0.96,
+        "auditRefs": [
+          {
+            "id": "first-contentful-paint",
+            "weight": 10,
+            "group": "metrics",
+            "acronym": "FCP"
+          },
+          {
+            "id": "largest-contentful-paint",
+            "weight": 25,
+            "group": "metrics",
+            "acronym": "LCP"
+          },
+          {
+            "id": "total-blocking-time",
+            "weight": 30,
+            "group": "metrics",
+            "acronym": "TBT"
+          },
+          {
+            "id": "cumulative-layout-shift",
+            "weight": 25,
+            "group": "metrics",
+            "acronym": "CLS"
+          },
+          {
+            "id": "speed-index",
+            "weight": 10,
+            "group": "metrics",
+            "acronym": "SI"
+          },
+          {
+            "id": "cache-insight",
+            "weight": 0,
+            "group": "insights"
+          },
+          {
+            "id": "cls-culprits-insight",
+            "weight": 0,
+            "group": "insights"
+          },
+          {
+            "id": "document-latency-insight",
+            "weight": 0,
+            "group": "insights"
+          },
+          {
+            "id": "dom-size-insight",
+            "weight": 0,
+            "group": "insights"
+          },
+          {
+            "id": "duplicated-javascript-insight",
+            "weight": 0,
+            "group": "insights"
+          },
+          {
+            "id": "font-display-insight",
+            "weight": 0,
+            "group": "insights"
+          },
+          {
+            "id": "forced-reflow-insight",
+            "weight": 0,
+            "group": "insights"
+          },
+          {
+            "id": "image-delivery-insight",
+            "weight": 0,
+            "group": "insights"
+          },
+          {
+            "id": "inp-breakdown-insight",
+            "weight": 0,
+            "group": "insights"
+          },
+          {
+            "id": "lcp-breakdown-insight",
+            "weight": 0,
+            "group": "insights"
+          },
+          {
+            "id": "lcp-discovery-insight",
+            "weight": 0,
+            "group": "insights"
+          },
+          {
+            "id": "legacy-javascript-insight",
+            "weight": 0,
+            "group": "insights"
+          },
+          {
+            "id": "network-dependency-tree-insight",
+            "weight": 0,
+            "group": "insights"
+          },
+          {
+            "id": "render-blocking-insight",
+            "weight": 0,
+            "group": "insights"
+          },
+          {
+            "id": "third-parties-insight",
+            "weight": 0,
+            "group": "insights"
+          },
+          {
+            "id": "viewport-insight",
+            "weight": 0,
+            "group": "insights"
+          },
+          {
+            "id": "interactive",
+            "weight": 0,
+            "group": "hidden",
+            "acronym": "TTI"
+          },
+          {
+            "id": "max-potential-fid",
+            "weight": 0,
+            "group": "hidden"
+          },
+          {
+            "id": "unminified-css",
+            "weight": 0,
+            "group": "diagnostics"
+          },
+          {
+            "id": "unminified-javascript",
+            "weight": 0,
+            "group": "diagnostics"
+          },
+          {
+            "id": "unused-css-rules",
+            "weight": 0,
+            "group": "diagnostics"
+          },
+          {
+            "id": "unused-javascript",
+            "weight": 0,
+            "group": "diagnostics"
+          },
+          {
+            "id": "total-byte-weight",
+            "weight": 0,
+            "group": "diagnostics"
+          },
+          {
+            "id": "user-timings",
+            "weight": 0,
+            "group": "diagnostics"
+          },
+          {
+            "id": "bootup-time",
+            "weight": 0,
+            "group": "diagnostics"
+          },
+          {
+            "id": "mainthread-work-breakdown",
+            "weight": 0,
+            "group": "diagnostics"
+          },
+          {
+            "id": "long-tasks",
+            "weight": 0,
+            "group": "diagnostics"
+          },
+          {
+            "id": "non-composited-animations",
+            "weight": 0,
+            "group": "diagnostics"
+          },
+          {
+            "id": "unsized-images",
+            "weight": 0,
+            "group": "diagnostics"
+          },
+          {
+            "id": "network-requests",
+            "weight": 0,
+            "group": "hidden"
+          },
+          {
+            "id": "network-rtt",
+            "weight": 0,
+            "group": "hidden"
+          },
+          {
+            "id": "network-server-latency",
+            "weight": 0,
+            "group": "hidden"
+          },
+          {
+            "id": "main-thread-tasks",
+            "weight": 0,
+            "group": "hidden"
+          },
+          {
+            "id": "diagnostics",
+            "weight": 0,
+            "group": "hidden"
+          },
+          {
+            "id": "metrics",
+            "weight": 0,
+            "group": "hidden"
+          },
+          {
+            "id": "screenshot-thumbnails",
+            "weight": 0,
+            "group": "hidden"
+          },
+          {
+            "id": "final-screenshot",
+            "weight": 0,
+            "group": "hidden"
+          },
+          {
+            "id": "script-treemap-data",
+            "weight": 0,
+            "group": "hidden"
+          },
+          {
+            "id": "resource-summary",
+            "weight": 0,
+            "group": "hidden"
+          },
+          {
+            "id": "redirects",
+            "weight": 0,
+            "group": "hidden"
+          },
+          {
+            "id": "server-response-time",
+            "weight": 0,
+            "group": "hidden"
+          },
+          {
+            "id": "layout-shifts",
+            "weight": 0,
+            "group": "hidden"
+          }
+        ]
+      }
+    },
+    "audits": {
+      "forced-reflow-insight": {
+        "id": "forced-reflow-insight",
+        "score": 0,
+        "scoreDisplayMode": "numeric",
+        "details": {
+          "type": "list"
+        }
+      },
+      "largest-contentful-paint": {
+        "id": "largest-contentful-paint",
+        "score": 0.88,
+        "scoreDisplayMode": "numeric",
+        "numericValue": 1261.0691765135061
+      },
+      "unused-javascript": {
+        "id": "unused-javascript",
+        "score": 0.5,
+        "scoreDisplayMode": "metricSavings",
+        "numericValue": 0,
+        "metricSavings": {
+          "LCP": 0,
+          "FCP": 0
+        },
+        "details": {
+          "type": "opportunity",
+          "overallSavingsMs": 0
+        }
+      },
+      "lcp-breakdown-insight": {
+        "id": "lcp-breakdown-insight",
+        "score": 1,
+        "scoreDisplayMode": "informative",
+        "metricSavings": {
+          "LCP": 0
+        },
+        "details": {
+          "type": "list"
+        }
+      },
+      "resource-summary": {
+        "id": "resource-summary",
+        "score": 1,
+        "scoreDisplayMode": "informative",
+        "details": {
+          "type": "table"
+        }
+      },
+      "layout-shifts": {
+        "id": "layout-shifts",
+        "score": 1,
+        "scoreDisplayMode": "informative",
+        "metricSavings": {
+          "CLS": 0
+        },
+        "details": {
+          "type": "table"
+        }
+      },
+      "unsized-images": {
+        "id": "unsized-images",
+        "score": 1,
+        "scoreDisplayMode": "metricSavings",
+        "metricSavings": {
+          "CLS": 0
+        },
+        "details": {
+          "type": "table"
+        }
+      },
+      "legacy-javascript-insight": {
+        "id": "legacy-javascript-insight",
+        "score": 1,
+        "scoreDisplayMode": "metricSavings",
+        "metricSavings": {
+          "LCP": 0,
+          "FCP": 0
+        },
+        "details": {
+          "type": "table"
+        }
+      },
+      "cumulative-layout-shift": {
+        "id": "cumulative-layout-shift",
+        "score": 1,
+        "scoreDisplayMode": "numeric",
+        "numericValue": 0.000004505484567909526,
+        "details": {
+          "type": "debugdata"
+        }
+      },
+      "max-potential-fid": {
+        "id": "max-potential-fid",
+        "score": 0.66,
+        "scoreDisplayMode": "numeric",
+        "numericValue": 201
+      },
+      "lcp-discovery-insight": {
+        "id": "lcp-discovery-insight",
+        "score": 0,
+        "scoreDisplayMode": "numeric",
+        "metricSavings": {
+          "LCP": 0
+        },
+        "details": {
+          "type": "list"
+        }
+      },
+      "network-requests": {
+        "id": "network-requests",
+        "score": 1,
+        "scoreDisplayMode": "informative",
+        "details": {
+          "type": "table"
+        }
+      },
+      "unminified-css": {
+        "id": "unminified-css",
+        "score": 1,
+        "scoreDisplayMode": "metricSavings",
+        "numericValue": 0,
+        "metricSavings": {
+          "LCP": 0,
+          "FCP": 0
+        },
+        "details": {
+          "type": "opportunity",
+          "overallSavingsMs": 0
+        }
+      },
+      "main-thread-tasks": {
+        "id": "main-thread-tasks",
+        "score": 1,
+        "scoreDisplayMode": "informative",
+        "details": {
+          "type": "table"
+        }
+      },
+      "user-timings": {
+        "id": "user-timings",
+        "score": null,
+        "scoreDisplayMode": "notApplicable",
+        "details": {
+          "type": "table"
+        }
+      },
+      "final-screenshot": {
+        "id": "final-screenshot",
+        "score": 1,
+        "scoreDisplayMode": "informative",
+        "details": {
+          "type": "screenshot"
+        }
+      },
+      "diagnostics": {
+        "id": "diagnostics",
+        "score": 1,
+        "scoreDisplayMode": "informative",
+        "details": {
+          "type": "debugdata"
+        }
+      },
+      "redirects": {
+        "id": "redirects",
+        "score": 1,
+        "scoreDisplayMode": "metricSavings",
+        "numericValue": 0,
+        "metricSavings": {
+          "LCP": 0,
+          "FCP": 0
+        },
+        "details": {
+          "type": "opportunity",
+          "overallSavingsMs": 0
+        }
+      },
+      "duplicated-javascript-insight": {
+        "id": "duplicated-javascript-insight",
+        "score": 1,
+        "scoreDisplayMode": "metricSavings",
+        "metricSavings": {
+          "LCP": 0,
+          "FCP": 0
+        },
+        "details": {
+          "type": "table"
+        }
+      },
+      "document-latency-insight": {
+        "id": "document-latency-insight",
+        "score": 1,
+        "scoreDisplayMode": "metricSavings",
+        "metricSavings": {
+          "LCP": 0,
+          "FCP": 0
+        },
+        "details": {
+          "type": "checklist"
+        }
+      },
+      "cache-insight": {
+        "id": "cache-insight",
+        "score": 1,
+        "scoreDisplayMode": "metricSavings",
+        "metricSavings": {
+          "LCP": 0,
+          "FCP": 0
+        },
+        "details": {
+          "type": "table"
+        }
+      },
+      "inp-breakdown-insight": {
+        "id": "inp-breakdown-insight",
+        "score": null,
+        "scoreDisplayMode": "notApplicable"
+      },
+      "network-rtt": {
+        "id": "network-rtt",
+        "score": 1,
+        "scoreDisplayMode": "informative",
+        "numericValue": 0.8999999999999999,
+        "details": {
+          "type": "table"
+        }
+      },
+      "mainthread-work-breakdown": {
+        "id": "mainthread-work-breakdown",
+        "score": 1,
+        "scoreDisplayMode": "metricSavings",
+        "numericValue": 647.6550000000007,
+        "metricSavings": {
+          "TBT": 100
+        },
+        "details": {
+          "type": "table"
+        }
+      },
+      "speed-index": {
+        "id": "speed-index",
+        "score": 1,
+        "scoreDisplayMode": "numeric",
+        "numericValue": 686.9406070151051
+      },
+      "metrics": {
+        "id": "metrics",
+        "score": 1,
+        "scoreDisplayMode": "informative",
+        "numericValue": 1487,
+        "details": {
+          "type": "debugdata"
+        }
+      },
+      "long-tasks": {
+        "id": "long-tasks",
+        "score": 1,
+        "scoreDisplayMode": "informative",
+        "metricSavings": {
+          "TBT": 100
+        },
+        "details": {
+          "type": "table"
+        }
+      },
+      "font-display-insight": {
+        "id": "font-display-insight",
+        "score": 1,
+        "scoreDisplayMode": "metricSavings",
+        "metricSavings": {
+          "INP": 0
+        },
+        "details": {
+          "type": "table"
+        }
+      },
+      "first-contentful-paint": {
+        "id": "first-contentful-paint",
+        "score": 1,
+        "scoreDisplayMode": "numeric",
+        "numericValue": 441.0211046990357
+      },
+      "bootup-time": {
+        "id": "bootup-time",
+        "score": 1,
+        "scoreDisplayMode": "metricSavings",
+        "numericValue": 363.31299999999965,
+        "metricSavings": {
+          "TBT": 200
+        },
+        "details": {
+          "type": "table"
+        }
+      },
+      "dom-size-insight": {
+        "id": "dom-size-insight",
+        "score": 1,
+        "scoreDisplayMode": "informative",
+        "numericValue": 438,
+        "metricSavings": {
+          "INP": 0
+        },
+        "details": {
+          "type": "table"
+        }
+      },
+      "cls-culprits-insight": {
+        "id": "cls-culprits-insight",
+        "score": 1,
+        "scoreDisplayMode": "informative",
+        "metricSavings": {
+          "CLS": 0
+        },
+        "details": {
+          "type": "list"
+        }
+      },
+      "total-blocking-time": {
+        "id": "total-blocking-time",
+        "score": 0.96,
+        "scoreDisplayMode": "numeric",
+        "numericValue": 109.5
+      },
+      "image-delivery-insight": {
+        "id": "image-delivery-insight",
+        "score": 0,
+        "scoreDisplayMode": "metricSavings",
+        "metricSavings": {
+          "LCP": 150,
+          "FCP": 0
+        },
+        "details": {
+          "type": "table"
+        }
+      },
+      "interactive": {
+        "id": "interactive",
+        "score": 0.99,
+        "scoreDisplayMode": "numeric",
+        "numericValue": 1486.816730436446
+      },
+      "network-server-latency": {
+        "id": "network-server-latency",
+        "score": 1,
+        "scoreDisplayMode": "informative",
+        "numericValue": 5,
+        "details": {
+          "type": "table"
+        }
+      },
+      "unminified-javascript": {
+        "id": "unminified-javascript",
+        "score": 1,
+        "scoreDisplayMode": "metricSavings",
+        "numericValue": 0,
+        "metricSavings": {
+          "LCP": 0,
+          "FCP": 0
+        },
+        "details": {
+          "type": "opportunity",
+          "overallSavingsMs": 0
+        }
+      },
+      "script-treemap-data": {
+        "id": "script-treemap-data",
+        "score": 1,
+        "scoreDisplayMode": "informative",
+        "details": {
+          "type": "treemap-data"
+        }
+      },
+      "render-blocking-insight": {
+        "id": "render-blocking-insight",
+        "score": 0,
+        "scoreDisplayMode": "metricSavings",
+        "metricSavings": {
+          "LCP": 0,
+          "FCP": 350
+        },
+        "details": {
+          "type": "table"
+        }
+      },
+      "screenshot-thumbnails": {
+        "id": "screenshot-thumbnails",
+        "score": 1,
+        "scoreDisplayMode": "informative",
+        "details": {
+          "type": "filmstrip"
+        }
+      },
+      "third-parties-insight": {
+        "id": "third-parties-insight",
+        "score": 1,
+        "scoreDisplayMode": "informative",
+        "details": {
+          "type": "table"
+        }
+      },
+      "viewport-insight": {
+        "id": "viewport-insight",
+        "score": 1,
+        "scoreDisplayMode": "numeric",
+        "metricSavings": {
+          "INP": 0
+        },
+        "details": {
+          "type": "table"
+        }
+      },
+      "total-byte-weight": {
+        "id": "total-byte-weight",
+        "score": 0.5,
+        "scoreDisplayMode": "metricSavings",
+        "numericValue": 2745163,
+        "details": {
+          "type": "table"
+        }
+      },
+      "non-composited-animations": {
+        "id": "non-composited-animations",
+        "score": null,
+        "scoreDisplayMode": "notApplicable",
+        "metricSavings": {
+          "CLS": 0
+        },
+        "details": {
+          "type": "table"
+        }
+      },
+      "network-dependency-tree-insight": {
+        "id": "network-dependency-tree-insight",
+        "score": 0,
+        "scoreDisplayMode": "numeric",
+        "metricSavings": {
+          "LCP": 0
+        },
+        "details": {
+          "type": "list"
+        }
+      },
+      "server-response-time": {
+        "id": "server-response-time",
+        "score": 1,
+        "scoreDisplayMode": "metricSavings",
+        "numericValue": 6,
+        "metricSavings": {
+          "LCP": 0,
+          "FCP": 0
+        },
+        "details": {
+          "type": "opportunity",
+          "overallSavingsMs": 0
+        }
+      },
+      "unused-css-rules": {
+        "id": "unused-css-rules",
+        "score": 0,
+        "scoreDisplayMode": "metricSavings",
+        "numericValue": 200,
+        "metricSavings": {
+          "LCP": 200,
+          "FCP": 150
+        },
+        "details": {
+          "type": "opportunity",
+          "overallSavingsMs": 200
+        }
+      }
+    }
+  }
+}

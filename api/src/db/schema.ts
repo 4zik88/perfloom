@@ -113,3 +113,35 @@ export const audits = sqliteTable(
   },
   (table) => [index('audits_site_created_idx').on(table.siteId, table.createdAt)],
 );
+
+/**
+ * Extracted PageSpeed metrics per site address and strategy, reused for 24
+ * hours (ARCHITECTURE.md §6.3). The raw PageSpeed response is never stored:
+ * it holds asset URLs from the client's site and the metrics are all we use.
+ */
+export const psiCache = sqliteTable(
+  'psi_cache',
+  {
+    /** sha256 of the site address, so the cache holds no addresses. */
+    urlHash: text('url_hash').notNull(),
+    strategy: text('strategy', { enum: ['mobile', 'desktop'] }).notNull(),
+    metricsJson: text('metrics_json').notNull(),
+    fetchedAt: text('fetched_at').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.urlHash, table.strategy] })],
+);
+
+/** Requests (and, for LLMs, tokens) per provider per minute, to stay inside published quotas. */
+export const providerUsage = sqliteTable(
+  'provider_usage',
+  {
+    provider: text('provider').notNull(),
+    day: text('day').notNull(),
+    /** `HH:MM` in UTC. */
+    minuteBucket: text('minute_bucket').notNull(),
+    requests: integer('requests').notNull().default(0),
+    tokensIn: integer('tokens_in').notNull().default(0),
+    tokensOut: integer('tokens_out').notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.provider, table.day, table.minuteBucket] })],
+);

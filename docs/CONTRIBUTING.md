@@ -110,6 +110,13 @@ cd plugin && npx wp-env run tests-cli --env-cwd=wp-content/plugins/perfloom \
   env PERFLOOM_UPDATE_SNAPSHOTS=1 vendor/bin/phpunit --filter SnapshotContract
 ```
 
+PageSpeed test fixtures in `api/test/fixtures/psi/` are real responses,
+trimmed to what the extractor reads (no URLs, screenshots or asset lists).
+To record one, put `PSI_API_KEY` in `api/.env` (git ignores it) and run
+`cd api && npx tsx --env-file=.env scripts/record-psi-fixture.ts <url>
+<mobile|desktop> <name>`; the script refuses to write a file that still
+contains a URL or the key.
+
 Inside wp-env the plugin reaches the host API at
 `http://host.docker.internal:3100` via the `PERFLOOM_API_URL` constant set in
 `.wp-env.json`. Never hard-code `localhost` in PHP.

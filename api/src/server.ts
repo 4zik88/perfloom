@@ -1,9 +1,11 @@
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
-import { createAuditJobHandler, placeholderProcessor } from './audits/process.js';
+import { createAuditJobHandler } from './audits/process.js';
 import { openDb } from './db/client.js';
 import { createWorker } from './jobs/worker.js';
 import { createMailer } from './notify/create-mailer.js';
+import { createPsiClient } from './psi/client.js';
+import { createPsiProcessor, noPsiProcessor } from './psi/processor.js';
 import { scheduleDailyDigest } from './notify/digest.js';
 
 const config = loadConfig();
@@ -14,10 +16,22 @@ const app = buildApp({ config, db, mailer, onJobQueued: () => worker.poke() });
 const worker = createWorker({
   db,
   log: app.log,
-  handlers: { audit: createAuditJobHandler(db, placeholderProcessor) },
+  handlers: {
+    audit: createAuditJobHandler(
+      db,
+      config.PSI_API_KEY === undefined
+        ? noPsiProcessor
+        : createPsiProcessor({ db, fetchPsi: createPsiClient({ key: config.PSI_API_KEY, db }) }),
+    ),
+  },
+  // Two strategies, each up to 60 s plus one retry: worst case about 4 minutes.
+  jobTimeoutMs: 5 * 60_000,
 });
 scheduleDailyDigest(app, db, mailer);
 
+if (config.PSI_API_KEY === undefined) {
+  app.log.warn('PSI_API_KEY is not set: audits finish without PageSpeed metrics');
+}
 if (config.NODE_ENV === 'production' && config.TRUST_PROXY_HOPS === 0) {
   app.log.warn('TRUST_PROXY_HOPS is 0: behind a proxy every visitor shares one rate limit');
 }
