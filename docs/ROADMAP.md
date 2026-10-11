@@ -149,6 +149,11 @@ only KB entries; with `LLM_PROVIDER=none` the same request returns a
 
 - [ ] Opt-in screen with the exact data list (generated from the allow-list
       mapper's field list; test asserts equality).
+- [ ] Make real-world snapshots pass the API's strict schema before the
+      plugin sends any: lower-case plugin and theme slugs, `null` for a
+      version header that is not a plain version (`1.0 beta`), product name
+      in `server_software` capped at 61 characters; a contract fixture with
+      such messy headers.
 - [ ] `Perfloom\Api\Client`; registration flow (`Verification::issue_token()`
       before `POST /v1/sites`, `clear_token()` after it); error states (unverifiable
       site → local mode; API down → message + last result).

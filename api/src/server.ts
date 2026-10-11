@@ -28,6 +28,9 @@ const shutdown = async (signal: string): Promise<void> => {
   app.log.info({ signal }, 'shutting down');
   let exitCode = 0;
   try {
+    // Jobs still running after the worker's grace period are aborted and their
+    // outcome is dropped when the database closes; their lease runs out and the
+    // next process retries them (ARCHITECTURE.md §2.2).
     await worker.stop();
     await app.close();
   } catch (error) {

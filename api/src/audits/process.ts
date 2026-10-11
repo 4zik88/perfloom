@@ -1,8 +1,8 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { audits, sites } from '../db/schema.js';
 import type { Job } from '../jobs/queue.js';
-import { PermanentJobError, type JobHandler } from '../jobs/worker.js';
+import { PermanentJobError, RetryableJobError, type JobHandler } from '../jobs/worker.js';
 import type { Snapshot } from './snapshot.js';
 
 export interface AuditInput {
@@ -62,6 +62,9 @@ export function createAuditJobHandler(db: Db, process: AuditProcessor): JobHandl
         snapshot: JSON.parse(row.snapshotJson) as Snapshot,
         signal,
       });
+      // Only while this run still owns the audit: after a time-out it may already be
+      // queued for a retry or failed, and a late result must not overwrite that.
+      if (signal.aborted) throw new RetryableJobError('job_timeout');
       db.update(audits)
         .set({
           status: outcome.status,
@@ -70,7 +73,7 @@ export function createAuditJobHandler(db: Db, process: AuditProcessor): JobHandl
           error: null,
           finishedAt: new Date().toISOString(),
         })
-        .where(eq(audits.id, auditId))
+        .where(and(eq(audits.id, auditId), eq(audits.status, 'running')))
         .run();
     },
     retrying(job) {

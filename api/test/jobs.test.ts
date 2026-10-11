@@ -94,6 +94,21 @@ describe('job queue', () => {
     expect(findStale(db, 60_000, at(61_000)).map((job) => job.id)).toEqual([lost]);
   });
 
+  it('drops the late outcome of a run whose attempt was taken over', () => {
+    db = openDb(':memory:');
+    const id = enqueue(db, 'audit', {}, T0);
+    const first = claimNext(db, T0) as Job;
+    // Recovered as abandoned and claimed again by another process.
+    expect(failJob(db, first, 'abandoned', { now: T0 })).toBe(true);
+    const second = claimNext(db, at(30_000)) as Job;
+
+    expect(completeJob(db, first)).toBe(false);
+    expect(failJob(db, first, 'job_timeout', { now: at(30_000) })).toBeNull();
+    expect(row(id)).toMatchObject({ status: 'running', attempts: 2 });
+    expect(completeJob(db, second)).toBe(true);
+    expect(row(id).status).toBe('done');
+  });
+
   it('gives a job with an unreadable payload a null payload instead of throwing', () => {
     db = openDb(':memory:');
     db.$client

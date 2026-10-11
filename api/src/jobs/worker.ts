@@ -101,6 +101,10 @@ export function createWorker({
         maxAttempts: permanent ? job.attempts : maxAttempts,
         now: now(),
       });
+      if (retry === null) {
+        log.info({ jobId: job.id, code }, 'late failure of a run that was taken over, dropped');
+        return;
+      }
       log.info(
         { jobId: job.id, type: job.type, attempts: job.attempts, code, retry },
         'job failed',
@@ -132,7 +136,9 @@ export function createWorker({
           }, jobTimeoutMs);
         }),
       ]);
-      completeJob(db, job.id);
+      if (!completeJob(db, job)) {
+        log.info({ jobId: job.id }, 'late completion of a run that was taken over, dropped');
+      }
     } catch (error) {
       const known = error instanceof PermanentJobError || error instanceof RetryableJobError;
       const code = known ? error.code : 'internal_error';

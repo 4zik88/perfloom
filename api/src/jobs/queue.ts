@@ -54,8 +54,20 @@ export function claimNext(db: Db, now = new Date()): Job | null {
   });
 }
 
-export function completeJob(db: Db, id: string): void {
-  db.update(jobs).set({ status: 'done', lockedAt: null }).where(eq(jobs.id, id)).run();
+/**
+ * Updates only the attempt that is still running: if this run's lease was
+ * taken over (recovered as abandoned and run again), its late outcome is
+ * dropped instead of overwriting the newer attempt.
+ */
+const thisAttempt = (job: Job) =>
+  and(eq(jobs.id, job.id), eq(jobs.status, 'running'), eq(jobs.attempts, job.attempts));
+
+/** Marks the attempt done. Returns false when the attempt was already taken over. */
+export function completeJob(db: Db, job: Job): boolean {
+  return (
+    db.update(jobs).set({ status: 'done', lockedAt: null }).where(thisAttempt(job)).run()
+      .changes === 1
+  );
 }
 
 /** Delay before retry `attempts + 1`: 30 s, 60 s, 120 s ... capped at 15 minutes. */
@@ -65,16 +77,18 @@ export const backoffMs = (attempts: number): number =>
 /**
  * Records a failed run. The job goes back to the queue after a backoff, or
  * fails for good after `maxAttempts`. `code` is a short code, never a message
- * that could quote input. Returns whether the job will be retried.
+ * that could quote input. Returns whether the job will be retried, or null
+ * when the attempt was already taken over and nothing was recorded.
  */
 export function failJob(
   db: Db,
   job: Job,
   code: string,
   { maxAttempts = 3, now = new Date() }: { maxAttempts?: number; now?: Date } = {},
-): boolean {
+): boolean | null {
   const retry = job.attempts < maxAttempts;
-  db.update(jobs)
+  const changed = db
+    .update(jobs)
     .set({
       status: retry ? 'queued' : 'failed',
       lockedAt: null,
@@ -83,9 +97,9 @@ export function failJob(
         ? { runAfter: new Date(now.getTime() + backoffMs(job.attempts)).toISOString() }
         : {}),
     })
-    .where(eq(jobs.id, job.id))
-    .run();
-  return retry;
+    .where(thisAttempt(job))
+    .run().changes;
+  return changed === 1 ? retry : null;
 }
 
 /** Renews the lease on jobs this process is still running, so they are not taken for abandoned. */

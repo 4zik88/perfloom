@@ -75,12 +75,15 @@ export function auditRoutes(
       const counted = recent.filter((audit) => audit.status !== 'failed');
       // Failed audits are free, but not unlimited: a site whose audits always fail
       // (it blocks PageSpeed, say) must not get a job and a PageSpeed call per request.
-      const capped = counted.length >= limit ? counted : recent.length >= limit * 3 ? recent : null;
-      if (capped) {
-        const cap = capped === counted ? limit : limit * 3;
-        // The next slot opens when the audit that keeps the count at the cap turns 24 hours old.
-        const freeing = capped[capped.length - cap]?.createdAt ?? time.toISOString();
-        return Math.max(1, Math.ceil((Date.parse(freeing) + DAY_MS - time.getTime()) / 1000));
+      // The next slot opens when the audit that keeps a count at its cap turns 24 hours old;
+      // when both caps are reached, the later of the two times applies.
+      const opensAt = (list: typeof recent, cap: number): number => {
+        const freeing = list.length >= cap ? list[list.length - cap]?.createdAt : undefined;
+        return freeing === undefined ? 0 : Date.parse(freeing) + DAY_MS;
+      };
+      const until = Math.max(opensAt(counted, limit), opensAt(recent, limit * 3));
+      if (until > 0) {
+        return Math.max(1, Math.ceil((until - time.getTime()) / 1000));
       }
       tx.insert(audits)
         .values({
