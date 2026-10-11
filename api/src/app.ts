@@ -1,11 +1,13 @@
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
 import type { Config } from './config.js';
 import type { Db } from './db/client.js';
+import { safeGet, type SafeGetResult } from './http/safe-get.js';
 import { createMailer } from './notify/create-mailer.js';
 import type { Mailer } from './notify/mailer.js';
 import { adminRoutes } from './routes/admin.js';
 import { healthRoutes } from './routes/health.js';
 import { landingRoutes } from './routes/landing.js';
+import { siteRoutes } from './routes/sites.js';
 
 export interface AppDeps {
   config: Config;
@@ -14,6 +16,8 @@ export interface AppDeps {
   logStream?: { write(line: string): void };
   /** Mail transport override, for tests; defaults to Resend when configured. */
   mailer?: Mailer;
+  /** Fetch used to verify sites; defaults to safeGet, which reaches public addresses only. */
+  siteGet?: (url: string) => Promise<SafeGetResult>;
 }
 
 /** Builds the Fastify app without listening, so tests can use app.inject(). */
@@ -22,6 +26,7 @@ export function buildApp({
   db,
   logStream,
   mailer = createMailer(config),
+  siteGet = (url) => safeGet(url),
 }: AppDeps): FastifyInstance {
   const app = Fastify({
     // Behind Railway or Caddy the client IP is the entry the proxy appended to X-Forwarded-For.
@@ -42,8 +47,33 @@ export function buildApp({
     },
   });
 
+  // Fastify's default handler logs the error message, and a JSON parse error quotes the start of
+  // the request body: an email or a site address would land in the logs. Log only the code.
+  app.setErrorHandler((error: FastifyError, request, reply) => {
+    const status = error.statusCode ?? 500;
+    if (status < 500) {
+      request.log.info({ code: error.code }, 'request rejected');
+      return reply
+        .code(status)
+        .send({ ok: false, error: status === 413 ? 'too_large' : 'invalid_body' });
+    }
+    // Stack frames help diagnose our own failures; the first stack line is the message, which can
+    // quote input (a JSON.parse error does), so only the frames are logged. Fastify's own errors
+    // (FST_ codes) log the code alone.
+    const frames =
+      !error.code?.startsWith('FST_') && typeof error.stack === 'string'
+        ? error.stack.split('\n').slice(1).join('\n')
+        : undefined;
+    request.log.error(
+      { code: error.code, type: error.name, ...(frames ? { frames } : {}) },
+      'request failed',
+    );
+    return reply.code(500).send({ ok: false, error: 'internal' });
+  });
+
   healthRoutes(app, db);
   landingRoutes(app, { config, db, mailer });
+  siteRoutes(app, { db, get: siteGet });
   adminRoutes(app, { config, db });
 
   return app;

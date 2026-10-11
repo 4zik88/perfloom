@@ -15,6 +15,13 @@
       "when": 1791570827862,
       "tag": "0001_landing_waitlist",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1791716833510,
+      "tag": "0002_sites_verification",
+      "breakpoints": true
     }
   ]
 }

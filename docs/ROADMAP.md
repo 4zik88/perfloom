@@ -108,8 +108,9 @@ includes the three LiteSpeed settings booleans.
 
 ### Week 4 (Oct 27–Nov 2) · Sites, audits, jobs, PageSpeed Insights
 
-- [ ] `POST /v1/sites` with domain verification (`?perfloom_verify=1`
-      responder in the plugin), key issuance (hashed), local mode.
+- [x] `POST /v1/sites` with domain verification (`?perfloom_verify`
+      challenge responder in the plugin), key issuance (hashed), local mode,
+      owner-only `POST /v1/admin/sites` for sites without the plugin.
 - [ ] `POST /v1/audits` → job; `GET /v1/audits/:id`; worker loop with
       backoff; per-site daily limit.
 - [ ] PSI client: mobile + desktop, `category=performance`, timeout, retry,
@@ -147,7 +148,8 @@ only KB entries; with `LLM_PROVIDER=none` the same request returns a
 
 - [ ] Opt-in screen with the exact data list (generated from the allow-list
       mapper's field list; test asserts equality).
-- [ ] `Perfloom\Api\Client`; registration flow; error states (unverifiable
+- [ ] `Perfloom\Api\Client`; registration flow (`Verification::issue_token()`
+      before `POST /v1/sites`, `clear_token()` after it); error states (unverifiable
       site → local mode; API down → message + last result).
 - [ ] *Run audit* → REST proxy → poll every 3 s → render: CWV summary,
       recommendations with impact/effort/steps/caveats, degraded banner,

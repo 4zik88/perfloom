@@ -262,6 +262,14 @@ arbitrary URLs); accounts + Clerk (ADR-002 says no users in MVP).
 **Consequences.** When accounts arrive, sites are *claimed* by an owner via
 a code shown in the plugin; the key model does not change.
 
+**Update 2026-10-11.** Built as a challenge instead of an echoed nonce: the
+API requests `?perfloom_verify=<random challenge>` and the plugin answers with
+an HMAC of the challenge keyed with its token, so the token is never served
+and a reader of the site cannot register it in the owner's place. Local mode
+is granted when the API cannot reach the site; a reachable site that answers
+wrongly or redirects is refused. The owner can register sites without the
+challenge for test runs and concierge audits. Details in ARCHITECTURE.md §2.1.
+
 ---
 
 ## ADR-010 · Admin UI is PHP-rendered with vanilla JS, no React build step
