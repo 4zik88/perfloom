@@ -148,7 +148,8 @@ only KB entries; with `LLM_PROVIDER=none` the same request returns a
 
 - [ ] Opt-in screen with the exact data list (generated from the allow-list
       mapper's field list; test asserts equality).
-- [ ] `Perfloom\Api\Client`; registration flow; error states (unverifiable
+- [ ] `Perfloom\Api\Client`; registration flow (`Verification::issue_token()`
+      before `POST /v1/sites`, `clear_token()` after it); error states (unverifiable
       site → local mode; API down → message + last result).
 - [ ] *Run audit* → REST proxy → poll every 3 s → render: CWV summary,
       recommendations with impact/effort/steps/caveats, degraded banner,

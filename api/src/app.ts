@@ -57,7 +57,13 @@ export function buildApp({
         .code(status)
         .send({ ok: false, error: status === 413 ? 'too_large' : 'invalid_body' });
     }
-    request.log.error({ code: error.code, type: error.name }, 'request failed');
+    // A stack from our own code names files and lines, not request data; Fastify's own errors
+    // (FST_ codes) are the ones that may quote the body, so they log the code only.
+    const ownCode = !error.code?.startsWith('FST_');
+    request.log.error(
+      { code: error.code, type: error.name, ...(ownCode ? { stack: error.stack } : {}) },
+      'request failed',
+    );
     return reply.code(500).send({ ok: false, error: 'internal' });
   });
 
