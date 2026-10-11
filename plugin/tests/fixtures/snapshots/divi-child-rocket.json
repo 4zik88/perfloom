@@ -1,0 +1,89 @@
+{
+    "schema_version": 3,
+    "components": [
+        {
+            "family": "cache_plugin",
+            "slug": "autoptimize",
+            "version": "3.1.13",
+            "meta": {},
+            "settings": null
+        },
+        {
+            "family": "cache_plugin",
+            "slug": "wp-rocket",
+            "version": "3.19.4",
+            "meta": {},
+            "settings": {
+                "css_minify": true,
+                "js_combine": false,
+                "js_defer": true,
+                "js_delay": true,
+                "js_minify": false,
+                "lazy_load_images": true,
+                "unused_css_removal": false
+            }
+        },
+        {
+            "family": "key_plugin",
+            "slug": "contact-form-7",
+            "version": "6.1.1",
+            "meta": {},
+            "settings": null
+        },
+        {
+            "family": "page_builder",
+            "slug": "divi",
+            "version": "4.27.4",
+            "meta": {
+                "via_theme": true
+            },
+            "settings": null
+        },
+        {
+            "family": "parent_theme",
+            "slug": "divi",
+            "version": "4.27.4",
+            "meta": {
+                "block_theme": false,
+                "child_theme": false
+            },
+            "settings": null
+        },
+        {
+            "family": "theme",
+            "slug": "divi-child",
+            "version": "1.0.0",
+            "meta": {
+                "block_theme": false,
+                "child_theme": true
+            },
+            "settings": null
+        }
+    ],
+    "plugins": [
+        {
+            "slug": "autoptimize",
+            "version": "3.1.13"
+        },
+        {
+            "slug": "contact-form-7",
+            "version": "6.1.1"
+        },
+        {
+            "slug": "wp-rocket",
+            "version": "3.19.4"
+        }
+    ],
+    "environment": {
+        "php_version": "8.1.33",
+        "wp_version": "6.7.2",
+        "server_software": "nginx/1.27",
+        "object_cache": false,
+        "multisite": false,
+        "active_plugin_count": 3
+    },
+    "home_page": {
+        "fetched": false,
+        "error": "http_error"
+    }
+}

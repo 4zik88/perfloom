@@ -111,8 +111,9 @@ includes the three LiteSpeed settings booleans.
 - [x] `POST /v1/sites` with domain verification (`?perfloom_verify`
       challenge responder in the plugin), key issuance (hashed), local mode,
       owner-only `POST /v1/admin/sites` for sites without the plugin.
-- [ ] `POST /v1/audits` → job; `GET /v1/audits/:id`; worker loop with
-      backoff; per-site daily limit.
+- [x] `POST /v1/audits` → job; `GET /v1/audits/:id`; worker loop with
+      backoff; per-site daily limit. Snapshot schema shared with the plugin
+      as a contract test.
 - [ ] PSI client: mobile + desktop, `category=performance`, timeout, retry,
       `runtimeError` handling, 24 h cache, metrics extraction + CWV buckets,
       usage tracking in `provider_usage`.
@@ -148,6 +149,11 @@ only KB entries; with `LLM_PROVIDER=none` the same request returns a
 
 - [ ] Opt-in screen with the exact data list (generated from the allow-list
       mapper's field list; test asserts equality).
+- [ ] Make real-world snapshots pass the API's strict schema before the
+      plugin sends any: lower-case plugin and theme slugs, `null` for a
+      version header that is not a plain version (`1.0 beta`), product name
+      in `server_software` capped at 61 characters; a contract fixture with
+      such messy headers.
 - [ ] `Perfloom\Api\Client`; registration flow (`Verification::issue_token()`
       before `POST /v1/sites`, `clear_token()` after it); error states (unverifiable
       site → local mode; API down → message + last result).

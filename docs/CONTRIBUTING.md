@@ -98,6 +98,18 @@ in `docs/ROADMAP.md`, and only the private beta has a date. When a milestone
 changes status, update its `data-status` and label, the "Updated" date and
 the home page's `<lastmod>` in `landing/sitemap.xml` in the same PR.
 
+The snapshot JSON is a contract between the plugin and the API.
+`plugin/tests/Unit/SnapshotContractTest.php` compares each fixture's snapshot
+with `plugin/tests/fixtures/snapshots/*.json`, and
+`api/test/snapshot-contract.test.ts` validates the same files against the
+API's schema. After an intended change to the snapshot, regenerate the files
+and update `api/src/audits/snapshot.ts` in the same PR:
+
+```bash
+cd plugin && npx wp-env run tests-cli --env-cwd=wp-content/plugins/perfloom \
+  env PERFLOOM_UPDATE_SNAPSHOTS=1 vendor/bin/phpunit --filter SnapshotContract
+```
+
 Inside wp-env the plugin reaches the host API at
 `http://host.docker.internal:3100` via the `PERFLOOM_API_URL` constant set in
 `.wp-env.json`. Never hard-code `localhost` in PHP.
