@@ -1,11 +1,13 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { Config } from './config.js';
 import type { Db } from './db/client.js';
+import { safeGet, type SafeGetResult } from './http/safe-get.js';
 import { createMailer } from './notify/create-mailer.js';
 import type { Mailer } from './notify/mailer.js';
 import { adminRoutes } from './routes/admin.js';
 import { healthRoutes } from './routes/health.js';
 import { landingRoutes } from './routes/landing.js';
+import { siteRoutes } from './routes/sites.js';
 
 export interface AppDeps {
   config: Config;
@@ -14,6 +16,8 @@ export interface AppDeps {
   logStream?: { write(line: string): void };
   /** Mail transport override, for tests; defaults to Resend when configured. */
   mailer?: Mailer;
+  /** Fetch used to verify sites; defaults to safeGet, which reaches public addresses only. */
+  siteGet?: (url: string) => Promise<SafeGetResult>;
 }
 
 /** Builds the Fastify app without listening, so tests can use app.inject(). */
@@ -22,6 +26,7 @@ export function buildApp({
   db,
   logStream,
   mailer = createMailer(config),
+  siteGet = (url) => safeGet(url),
 }: AppDeps): FastifyInstance {
   const app = Fastify({
     // Behind Railway or Caddy the client IP is the entry the proxy appended to X-Forwarded-For.
@@ -44,6 +49,7 @@ export function buildApp({
 
   healthRoutes(app, db);
   landingRoutes(app, { config, db, mailer });
+  siteRoutes(app, { db, get: siteGet });
   adminRoutes(app, { config, db });
 
   return app;

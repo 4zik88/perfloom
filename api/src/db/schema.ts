@@ -13,16 +13,33 @@ const createdAt = () =>
     .notNull()
     .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`);
 
-/** One row per WordPress site that registered with the API (ADR-009). */
-export const sites = sqliteTable('sites', {
-  id: text('id').primaryKey(),
-  siteUrl: text('site_url').notNull().unique(),
-  keyHash: text('key_hash').notNull(),
-  verifiedAt: text('verified_at'),
-  localMode: integer('local_mode', { mode: 'boolean' }).notNull().default(false),
-  createdAt: createdAt(),
-  lastSeenAt: text('last_seen_at'),
-});
+/**
+ * One row per WordPress site that registered with the API (ADR-009). A public
+ * address has at most one verified row; local-mode rows are not unique, since
+ * many installs share addresses such as http://localhost:8890.
+ */
+export const sites = sqliteTable(
+  'sites',
+  {
+    id: text('id').primaryKey(),
+    siteUrl: text('site_url').notNull(),
+    keyHash: text('key_hash').notNull(),
+    /** How the site was admitted: `plugin` answered the challenge, `owner` registered it by hand, `none` is local mode. */
+    verification: text('verification', { enum: ['plugin', 'owner', 'none'] })
+      .notNull()
+      .default('none'),
+    verifiedAt: text('verified_at'),
+    localMode: integer('local_mode', { mode: 'boolean' }).notNull().default(false),
+    createdAt: createdAt(),
+    lastSeenAt: text('last_seen_at'),
+  },
+  (table) => [
+    uniqueIndex('sites_key_hash_unique').on(table.keyHash),
+    uniqueIndex('sites_verified_url_unique')
+      .on(table.siteUrl)
+      .where(sql`${table.localMode} = 0`),
+  ],
+);
 
 /** Background jobs processed by the in-process worker (no Redis, ADR-003). */
 export const jobs = sqliteTable(
