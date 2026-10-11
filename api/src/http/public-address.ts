@@ -3,7 +3,9 @@ import { BlockList, isIP } from 'node:net';
 /**
  * Address ranges the API must never fetch on a client's behalf: loopback,
  * private networks, link-local (cloud metadata lives there), carrier-grade NAT,
- * documentation and benchmark ranges, multicast and reserved space. Fetching a
+ * documentation and benchmark ranges, multicast and reserved space, and IPv6
+ * forms that carry an IPv4 address or tunnel to one (IPv4-compatible, NAT64,
+ * 6to4, Teredo). Fetching a
  * URL a stranger supplied without this check would let them probe Railway's
  * internal network (server-side request forgery).
  */
@@ -26,8 +28,13 @@ for (const [network, prefix] of [
   blocked.addSubnet(network, prefix, 'ipv4');
 }
 for (const [network, prefix] of [
-  ['::', 128],
+  ['::', 96],
   ['::1', 128],
+  ['::ffff:0:0:0', 96],
+  ['64:ff9b:1::', 48],
+  ['2001::', 32],
+  ['2002::', 16],
+  ['fec0::', 10],
   ['64:ff9b::', 96],
   ['100::', 64],
   ['2001:db8::', 32],

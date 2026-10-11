@@ -29,7 +29,7 @@ export function siteRoutes(
     registrationLimiter = createRateLimiter({ limit: 10, windowMs: 60 * 60_000 }),
   }: SiteRouteOptions,
 ): void {
-  app.post('/v1/sites', async (request, reply) => {
+  app.post('/v1/sites', { bodyLimit: 4096 }, async (request, reply) => {
     const limit = registrationLimiter.hit(rateLimitKey(request.ip));
     if (!limit.allowed) {
       return reply

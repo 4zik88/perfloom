@@ -63,8 +63,10 @@ No user accounts. Each site gets one **site key**.
 3. API requests `GET {site_url}/?perfloom_verify=<challenge>` with a fresh
    random challenge and expects the body `HMAC-SHA256(challenge)` keyed with
    `verify_token`, in hex. This proves the plugin is really installed on that
-   domain, which stops anyone from burning our PageSpeed/LLM quota on
-   arbitrary URLs. The site never serves the token itself, so someone who can
+   domain, so nobody can point our PageSpeed quota at arbitrary URLs. LLM
+   quota is protected by the per-key and global limits instead: anyone can
+   get a local-mode key for any address (10 per IP per hour), and local mode
+   still gets recommendations (RISKS.md R-14). The site never serves the token itself, so someone who can
    read the site cannot register it in the owner's place; the random challenge
    also gets past page caches. Outcomes:
    - correct answer: verified (`verification = 'plugin'`);
@@ -74,19 +76,24 @@ No user accounts. Each site gets one **site key**.
      basic-auth staging site answers 401), or a port other than 80/443:
      **local mode** (`verification = 'none'`), where PSI is skipped. The
      response carries the `reason` so the plugin can explain it.
-   The fetch goes through `safeGet` (§8): public addresses only, no redirects
-   followed, 10 s timeout, 4 KB body cap.
+   The fetch goes through `safeGet` (§8): public addresses and ports 80/443
+   only, no redirects followed, 10 s timeout, 4 KB body cap. After a
+   successful registration the plugin clears the token.
 4. API returns `{ site_id, site_key, local_mode }`. The plugin stores the key
    in `perfloom_settings` (same option, one array, as before). The API stores
    only `sha256(site_key)`. A verified address has one row: registering it
    again rotates the key, which is how a plugin that lost its key recovers.
    Local-mode registrations always get a row of their own, because many
-   installs share addresses such as `http://localhost:8890`.
+   installs share addresses such as `http://localhost:8890`. Owner and
+   plugin registrations share the verified row: whichever comes last rotates
+   the key and sets `verification`.
 5. Every later request carries `Authorization: Bearer <site_key>`.
 
 The owner can also register a public site without the challenge through
 `POST /v1/admin/sites` (HTTP Basic, `ADMIN_PASSWORD`; `verification =
 'owner'`), for test runs and concierge audits on sites without the plugin.
+It refuses addresses that could never be fetched: a port other than 80/443,
+`localhost` and non-public IP literals.
 
 Rate limiting is per site key (audits per day), per IP for registration (10
 per hour) and global (provider quota, §6). Keys can be revoked server-side;
@@ -500,14 +507,18 @@ audits and thumbs-down feedback. It is the moat; the model is replaceable.
   the waitlist email and site URL, HTTPS only (TLS at the Railway edge),
   secrets in Railway service variables (`.env` locally), never in the repo,
   CORS only on the two landing routes and only for `LANDING_ORIGINS`. The
+  app's error handler logs only an error code, never the message, because a
+  JSON parse error quotes the start of the request body. The
   Docker image runs as a non-root user; on Railway it runs as root
   (`RAILWAY_RUN_UID=0`) because the volume is mounted root-owned.
 - Outbound requests to addresses a client supplied (site verification now,
   any later fetch of a client URL) go through `safeGet`
-  (`api/src/http/safe-get.ts`): http(s) only, every resolved address checked
+  (`api/src/http/safe-get.ts`): http(s) on ports 80/443 only, a fresh
+  connection each time (no pooled socket, no proxy from the environment),
+  every resolved address checked
   against loopback, private, link-local, carrier-grade NAT, documentation,
-  multicast and reserved ranges (IPv4 and IPv6, including IPv4-mapped
-  forms), the connection made to the address that was checked (no DNS
+  multicast and reserved ranges (IPv4 and IPv6, including IPv4-mapped,
+  IPv4-compatible, NAT64, 6to4 and Teredo forms), the connection made to the address that was checked (no DNS
   rebinding), no redirects followed, hard timeout and body cap.
 - Supply chain: `npm ci` with lockfile, Dependabot on, `composer audit` in
   CI for the dev tooling.

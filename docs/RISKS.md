@@ -1,6 +1,6 @@
 # Perfloom — Risks and Mitigations
 
-Status: draft for approval · Last updated: 2026-10-09
+Status: draft for approval · Last updated: 2026-10-11
 
 Ordered by (likelihood × impact) as judged today. Each risk names an owner
 action and, where useful, a tripwire: the observable signal that means the
@@ -18,7 +18,7 @@ risk is happening. Review this file at the end of every roadmap phase.
 | R-11 | **Model output is wrong in a harmful way** (tells a user to disable something critical) | L | H | KB grounding; prompt bans actions outside KB; every recommendation is advice, not an action (no fixes in MVP); "caveats" field per recommendation; thumbs-down triggers manual review of that fingerprint | Any thumbs-down with the comment "broke my site" |
 | R-12 | **Detector false positives/negatives** on unusual stacks (multisite, Bedrock, must-use plugins, custom builders) | M | M | Fixture-based detector tests; `GET perfloom/v1/stack` for users to report what was detected; "Was this detected correctly?" link in the UI; multisite unsupported in MVP and said so | Detector-related thumbs-down or support emails |
 | R-13 | **Plugin's own home-page fetch** (asset counting) is blocked, slow, or counted as traffic | M | L | 10 s timeout, cache-bypass header, 3 MB body cap, failure is non-fatal (asset counts become "unknown"); one page only: if redirects end on another host (not just http→https or www), the result is discarded as `redirected_off_site`; result cached 1 h | Snapshot missing asset counts on > 20 % of sites |
-| R-14 | **Site key abuse / quota burn** by someone scripting our API | L | M | Domain verification at registration (ADR-009); per-key and per-IP limits; keys revocable; waitlist endpoint honeypot | Unknown sites in `sites` with failed verification |
+| R-14 | **Site key abuse / quota burn** by someone scripting our API | L | M | Challenge verification at registration (ADR-009) keeps PageSpeed for verified sites; local-mode keys can be had for any address (10 per IP per hour), so LLM quota rests on per-key and global limits plus the fingerprint cache; keys revocable; waitlist endpoint honeypot | Local-mode registrations per day well above plugin installs; LLM fallback-to-rules rising |
 | R-15 | **GDPR/data-protection questions** on the API side (site URL, waitlist email are personal data in the EU sense) | L | M | Minimal data; privacy page on the landing site; deletion on request via email; no third-party analytics; logs without bodies | A deletion request we cannot fulfil in a day |
 | R-16 | ~~**Domain perfloom.com not yet registered**~~ Closed 2026-10-10: registered at Cloudflare Registrar, `hello@perfloom.com` forwards to the owner (ADR-020) | — | — | Auto-renew on | Renewal email from Cloudflare |
 | R-17 | **PHP/WP version drift** causes syntax errors on customer sites (happened before) | M | M | PHP 8.1 floor enforced by PHPCompatibilityWP; CI matrix on 8.1/8.3/8.4; tests env pinned to the floor (ADR-004/005) | Fatal error report from a tester |

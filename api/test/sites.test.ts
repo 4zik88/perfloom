@@ -214,6 +214,34 @@ describe('site registration', () => {
       ).toBe(201);
     });
 
+    it('keeps one verified row per address at the database level', async () => {
+      setup();
+      await register({ site_url: 'https://example.com', verify_token: TOKEN });
+      expect(() =>
+        db.$client
+          .prepare(
+            "insert into sites (id, site_url, key_hash, verification, local_mode) values ('x', 'https://example.com', 'h', 'owner', 0)",
+          )
+          .run(),
+      ).toThrow(/UNIQUE/);
+    });
+
+    it('never logs a malformed body', async () => {
+      setup();
+      const response = await app.inject({
+        method: 'POST',
+        url: '/v1/sites',
+        headers: { 'content-type': 'application/json' },
+        payload: `{"site_url": https://private-client.example, "verify_token": "${TOKEN}"`,
+      });
+      expect(response.statusCode).toBe(400);
+      expect(response.json()).toEqual({ ok: false, error: 'invalid_body' });
+      const text = logs.join('\n');
+      expect(text).toContain('request rejected');
+      expect(text).not.toContain('private-client');
+      expect(text).not.toContain(TOKEN);
+    });
+
     it('logs the outcome but never the address, token or key', async () => {
       setup();
       const key = (
@@ -256,9 +284,18 @@ describe('site registration', () => {
       expect(rows()).toEqual([]);
     });
 
-    it('rejects an invalid address', async () => {
+    it.each([
+      'javascript:alert(1)',
+      'http://localhost:8890',
+      'http://localhost',
+      'http://wp.localhost',
+      'http://10.0.0.5',
+      'http://[::1]',
+      'https://example.org:8443',
+    ])('refuses %s, which could never be fetched', async (siteUrl) => {
       setup();
-      expect((await adminRegister({ site_url: 'javascript:alert(1)' })).statusCode).toBe(400);
+      expect((await adminRegister({ site_url: siteUrl })).statusCode).toBe(400);
+      expect(rows()).toEqual([]);
     });
 
     it('is absent when no admin password is configured', async () => {

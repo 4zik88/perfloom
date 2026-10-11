@@ -4,7 +4,7 @@ import type { Config } from '../config.js';
 import type { Db } from '../db/client.js';
 import { createAdminGuard } from '../http/admin-auth.js';
 import { registerSite } from '../sites/register.js';
-import { normaliseSiteUrl } from '../sites/site-url.js';
+import { isFetchableAddress, normaliseSiteUrl } from '../sites/site-url.js';
 import { waitlistCsv } from '../waitlist/export.js';
 
 const AdminSiteBody = z.object({ site_url: z.string().max(2048) });
@@ -36,12 +36,13 @@ export function adminRoutes(
    * Registers a public site without the plugin's challenge, for the owner's own
    * test runs and concierge audits. Registering the same address again rotates its key.
    */
-  app.post('/v1/admin/sites', async (request, reply) => {
+  app.post('/v1/admin/sites', { bodyLimit: 4096 }, async (request, reply) => {
     if (!authorised(request, reply)) return reply;
 
     const parsed = AdminSiteBody.safeParse(request.body);
     const siteUrl = parsed.success ? normaliseSiteUrl(parsed.data.site_url) : null;
-    if (siteUrl === null) {
+    // Owner rows count as public sites, so refuse what PageSpeed and safeGet could never reach.
+    if (siteUrl === null || !isFetchableAddress(siteUrl)) {
       return reply.code(400).send({ ok: false, error: 'invalid_body' });
     }
 

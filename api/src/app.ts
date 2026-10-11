@@ -1,4 +1,4 @@
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
 import type { Config } from './config.js';
 import type { Db } from './db/client.js';
 import { safeGet, type SafeGetResult } from './http/safe-get.js';
@@ -45,6 +45,20 @@ export function buildApp({
       },
       ...(logStream ? { stream: logStream } : {}),
     },
+  });
+
+  // Fastify's default handler logs the error message, and a JSON parse error quotes the start of
+  // the request body: an email or a site address would land in the logs. Log only the code.
+  app.setErrorHandler((error: FastifyError, request, reply) => {
+    const status = error.statusCode ?? 500;
+    if (status < 500) {
+      request.log.info({ code: error.code }, 'request rejected');
+      return reply
+        .code(status)
+        .send({ ok: false, error: status === 413 ? 'too_large' : 'invalid_body' });
+    }
+    request.log.error({ code: error.code, type: error.name }, 'request failed');
+    return reply.code(500).send({ ok: false, error: 'internal' });
   });
 
   healthRoutes(app, db);

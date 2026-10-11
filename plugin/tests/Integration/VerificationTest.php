@@ -106,6 +106,34 @@ final class VerificationTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A cleared token answers nothing and other settings stay.
+	 */
+	public function test_clear_token(): void {
+		update_option( Verification::OPTION, array( 'other' => 'kept' ) );
+		Verification::issue_token();
+		Verification::clear_token();
+
+		$this->assertNull( Verification::answer( self::CHALLENGE ) );
+		$this->assertSame( array( 'other' => 'kept' ), get_option( Verification::OPTION ) );
+	}
+
+	/**
+	 * The query parameter is read from the request; no parameter means no answer.
+	 */
+	public function test_answer_for_request_reads_the_query(): void {
+		$token = Verification::issue_token();
+
+		$this->assertNull( Verification::answer_for_request() );
+
+		$_GET[ Verification::QUERY_VAR ] = self::CHALLENGE;
+		try {
+			$this->assertSame( hash_hmac( 'sha256', self::CHALLENGE, $token ), Verification::answer_for_request() );
+		} finally {
+			unset( $_GET[ Verification::QUERY_VAR ] );
+		}
+	}
+
+	/**
 	 * The responder is hooked before the main query.
 	 */
 	public function test_responder_is_hooked_on_parse_request(): void {

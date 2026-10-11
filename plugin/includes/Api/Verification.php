@@ -46,8 +46,17 @@ final class Verification {
 		$settings                   = self::settings();
 		$settings['verify_token']   = $token;
 		$settings['verify_expires'] = ( $now ?? time() ) + self::TTL;
-		update_option( self::OPTION, $settings, false );
+		update_option( self::OPTION, $settings );
 		return $token;
+	}
+
+	/**
+	 * Removes the token, once registration has finished, so it cannot answer again.
+	 */
+	public static function clear_token(): void {
+		$settings = self::settings();
+		unset( $settings['verify_token'], $settings['verify_expires'] );
+		update_option( self::OPTION, $settings );
 	}
 
 	/**
@@ -71,16 +80,21 @@ final class Verification {
 	}
 
 	/**
+	 * The answer for the current request, or null when it is not a challenge
+	 * this site can answer.
+	 */
+	public static function answer_for_request(): ?string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public, unauthenticated by design: the HMAC is the proof.
+		$raw = isset( $_GET[ self::QUERY_VAR ] ) ? sanitize_text_field( wp_unslash( $_GET[ self::QUERY_VAR ] ) ) : '';
+		return '' === $raw ? null : self::answer( $raw );
+	}
+
+	/**
 	 * Sends the answer as plain text and stops, when the request is a challenge
 	 * this site can answer.
 	 */
 	public function maybe_respond(): void {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public, unauthenticated by design: the HMAC is the proof.
-		$raw = isset( $_GET[ self::QUERY_VAR ] ) ? sanitize_text_field( wp_unslash( $_GET[ self::QUERY_VAR ] ) ) : '';
-		if ( '' === $raw ) {
-			return;
-		}
-		$answer = self::answer( $raw );
+		$answer = self::answer_for_request();
 		if ( null === $answer ) {
 			return;
 		}

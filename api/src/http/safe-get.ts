@@ -6,7 +6,10 @@ import { isPublicAddress } from './public-address.js';
 
 export type SafeGetResult =
   | { ok: true; status: number; location: string | undefined; body: string }
-  | { ok: false; reason: 'blocked_address' | 'unreachable' | 'timeout' | 'too_large' };
+  | {
+      ok: false;
+      reason: 'blocked_address' | 'blocked_port' | 'unreachable' | 'timeout' | 'too_large';
+    };
 
 export interface SafeGetOptions {
   timeoutMs?: number;
@@ -14,6 +17,8 @@ export interface SafeGetOptions {
   maxBytes?: number;
   /** Which resolved addresses may be connected to. Tests loosen it to reach a local server. */
   isAllowedAddress?: (address: string) => boolean;
+  /** Allow a port other than 80/443. Tests only, for a local server on a random port. */
+  allowAnyPort?: boolean;
   /** DNS resolver, for tests. */
   resolve?: typeof dnsLookup;
 }
@@ -47,16 +52,29 @@ export function createSafeLookup(
  * GET a URL supplied by a client: http(s) on the default port only, no
  * redirects followed (the caller sees the status and Location), a hard timeout
  * and a body cap. Only public addresses are reached unless `isAllowedAddress`
- * says otherwise.
+ * says otherwise. Every refusal resolves to a result; it never rejects.
  */
 export function safeGet(rawUrl: string, options: SafeGetOptions = {}): Promise<SafeGetResult> {
   const {
     timeoutMs = 10_000,
     maxBytes = 4096,
     isAllowedAddress = isPublicAddress,
+    allowAnyPort = false,
     resolve,
   } = options;
-  const url = new URL(rawUrl);
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    return Promise.resolve({ ok: false, reason: 'blocked_address' });
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    return Promise.resolve({ ok: false, reason: 'blocked_address' });
+  }
+  // Default ports only, so a client cannot use the API to probe other services on public hosts.
+  if (url.port !== '' && !allowAnyPort) {
+    return Promise.resolve({ ok: false, reason: 'blocked_port' });
+  }
   const host = url.hostname.replace(/^\[|\]$/g, '');
   if (isIP(host) !== 0 && !isAllowedAddress(host)) {
     return Promise.resolve({ ok: false, reason: 'blocked_address' });
@@ -75,6 +93,9 @@ export function safeGet(rawUrl: string, options: SafeGetOptions = {}): Promise<S
       url,
       {
         method: 'GET',
+        // A fresh connection every time: no pooled socket, and no proxy taken from the environment
+        // (NODE_USE_ENV_PROXY), either of which would bypass the address check in the lookup.
+        agent: false,
         lookup: createSafeLookup(isAllowedAddress, resolve),
         headers: {
           'user-agent': 'Perfloom-Verify/1 (+https://perfloom.com)',

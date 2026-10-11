@@ -33,14 +33,15 @@ export async function verifySite(
   verifyToken: string,
   get: (url: string) => Promise<SafeGetResult>,
 ): Promise<Verification> {
-  // Only ports 80 and 443 are fetched, so a client cannot point the API at other services.
+  // safeGet refuses other ports too; checking here keeps the reason explicit without a fetch.
   if (new URL(siteUrl).port !== '') return { outcome: 'local', reason: 'non_standard_port' };
   const challenge = randomBytes(24).toString('base64url');
   const response = await get(`${siteUrl}/?perfloom_verify=${challenge}`);
   if (!response.ok) {
-    return response.reason === 'too_large'
-      ? { outcome: 'failed', reason: 'too_large' }
-      : { outcome: 'local', reason: response.reason };
+    if (response.reason === 'too_large') return { outcome: 'failed', reason: 'too_large' };
+    if (response.reason === 'blocked_port')
+      return { outcome: 'local', reason: 'non_standard_port' };
+    return { outcome: 'local', reason: response.reason };
   }
   if (response.status >= 300 && response.status < 400) {
     return { outcome: 'failed', reason: 'redirected' };
