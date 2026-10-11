@@ -160,7 +160,11 @@ Built in week 4 (`api/src/routes/audits.ts`, `api/src/jobs/`):
   audit ids with estimated savings, which the knowledge layer will match
   on), `cached` and `fetched_at`, or `{ strategy, error }` when Google could
   not load the page. Every metric carries a `rating`: good,
-  needs_improvement or poor. Nothing measurable at all makes the audit
+  needs_improvement or poor. Field metrics use web.dev's limits for every
+  device; lab metrics use Lighthouse's own limits per strategy (desktop is
+  much stricter), so a rating matches the colour PageSpeed shows. The lab has
+  no TTFB: `server_ms` is Lighthouse's server response time for the main
+  document, without network time. Nothing measurable at all makes the audit
   `degraded`. Local-mode sites skip PageSpeed (`psi_skipped: "local_mode"`),
   and without `PSI_API_KEY` audits finish `degraded` with
   `psi_skipped: "not_configured"`. The advice layers fill
@@ -513,11 +517,16 @@ not given.
   opens) and `limit`, and the plugin shows a plain message. Planned with the
   caches: audits served from cache count as 1/3.
 - PSI: one call per URL per strategy per 24 h (cache), `category=performance`
-  only, one strategy at a time per audit and 2 audits at once, so never more
-  than 2 concurrent requests (undocumented throttling appears around 4–5).
+  only, one strategy at a time per audit and 2 audits at once, so at most 2
+  concurrent requests per process (up to 4 for the minute two containers
+  overlap during a deploy; undocumented throttling appears around 4–5).
   Every request, retries included, is counted in `provider_usage`
-  (`provider = 'psi'`). Timeout 60 s, one retry on 429, 5xx, network errors
-  and timeouts. When Lighthouse cannot load the page (a Lighthouse error code
+  (`provider = 'psi'`). Timeout 60 s, covering the body as well; one retry
+  on 5xx, network errors and timeouts. A 429 is not retried at once: quotas
+  are per minute and per day, so the job's own backoff waits instead. A 400
+  without a Lighthouse code is recorded as `psi_bad_request`, apart from
+  page failures. Only usable lab runs are cached: a failed one (often a
+  one-off `NO_FCP` or `PROTOCOL_TIMEOUT`) is measured again next time. When Lighthouse cannot load the page (a Lighthouse error code
   such as `FAILED_DOCUMENT_REQUEST` in a 400 or 500 answer) that strategy
   records the code and the audit continues; when PageSpeed itself is
   unavailable (quota, outage, a rejected key, which Google answers with 400

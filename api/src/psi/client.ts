@@ -19,7 +19,7 @@ export interface PsiClientOptions {
   fetch?: typeof fetch;
   /** Per request; PageSpeed takes 10-30 s per strategy, occasionally much longer. */
   timeoutMs?: number;
-  /** Pause before the one retry on 429 / 5xx / timeout. */
+  /** Pause before the one retry on 5xx / network error / timeout. */
   retryDelayMs?: number;
   now?: () => Date;
 }
@@ -48,16 +48,25 @@ const lighthouseCode = (message: string): string | null =>
 
 const sleep = (ms: number, signal: AbortSignal) =>
   new Promise<void>((done) => {
-    const timer = setTimeout(done, ms);
-    signal.addEventListener('abort', () => {
+    const onAbort = () => {
       clearTimeout(timer);
       done();
-    });
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      done();
+    }, ms);
+    signal.addEventListener('abort', onAbort, { once: true });
   });
+
+const isTimeout = (error: unknown): boolean =>
+  error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
 
 /**
  * PageSpeed Insights v5, performance category only (ARCHITECTURE.md §6.3).
- * One retry on 429, 5xx, network errors and timeouts. Errors carry a short
+ * One retry on 5xx, network errors and timeouts. A 429 is not retried here:
+ * PageSpeed quotas are per minute and per day, so the job's own backoff (30 s,
+ * then 60 s) is the better wait. Errors carry a short
  * code only: the request URL contains the API key and the site address, so
  * neither may reach a log.
  */
@@ -83,12 +92,10 @@ export function createPsiClient({
         headers: { accept: 'application/json' },
       });
     } catch (error) {
-      const timedOut =
-        error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
       return {
         ok: false,
         kind: 'unavailable',
-        code: timedOut ? 'psi_timeout' : 'psi_network',
+        code: isTimeout(error) ? 'psi_timeout' : 'psi_network',
         retry: true,
       };
     }
@@ -96,7 +103,10 @@ export function createPsiClient({
     let body: unknown;
     try {
       body = await response.json();
-    } catch {
+    } catch (error) {
+      // The time limit also covers reading the body, which can be the slow part.
+      if (isTimeout(error))
+        return { ok: false, kind: 'unavailable', code: 'psi_timeout', retry: true };
       return {
         ok: false,
         kind: 'unavailable',
@@ -112,13 +122,14 @@ export function createPsiClient({
     const code = lighthouseCode(message);
     // PageSpeed answers 400 or 500 when Lighthouse could not load the page; the site is the problem.
     if (code !== null) return { ok: false, kind: 'page_failed', code };
-    if (response.status === 429)
-      return { ok: false, kind: 'unavailable', code: 'psi_quota', retry: true };
+    if (response.status === 429) return { ok: false, kind: 'unavailable', code: 'psi_quota' };
     // Google answers a bad or restricted key with 400 "API key not valid", not 401.
     if (response.status === 401 || response.status === 403 || /api key/i.test(message)) {
       return { ok: false, kind: 'unavailable', code: 'psi_auth' };
     }
-    if (response.status === 400) return { ok: false, kind: 'page_failed', code: 'INVALID_URL' };
+    // A 400 without a Lighthouse code is more likely our request than the site (addresses
+    // are checked at registration); a code of its own keeps the two apart in the data.
+    if (response.status === 400) return { ok: false, kind: 'page_failed', code: 'psi_bad_request' };
     return {
       ok: false,
       kind: 'unavailable',

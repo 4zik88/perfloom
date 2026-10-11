@@ -80,13 +80,17 @@ export function createPsiProcessor({
       }
       const metrics = extractMetrics(response.body, strategy);
       const fetchedAt = now().toISOString();
-      db.insert(psiCache)
-        .values({ urlHash: hash, strategy, metricsJson: JSON.stringify(metrics), fetchedAt })
-        .onConflictDoUpdate({
-          target: [psiCache.urlHash, psiCache.strategy],
-          set: { metricsJson: JSON.stringify(metrics), fetchedAt },
-        })
-        .run();
+      // A failed lab run is often a one-off on Google's side (NO_FCP, PROTOCOL_TIMEOUT):
+      // keep it out of the cache so the next audit measures again.
+      if (metrics.lab !== null) {
+        db.insert(psiCache)
+          .values({ urlHash: hash, strategy, metricsJson: JSON.stringify(metrics), fetchedAt })
+          .onConflictDoUpdate({
+            target: [psiCache.urlHash, psiCache.strategy],
+            set: { metricsJson: JSON.stringify(metrics), fetchedAt },
+          })
+          .run();
+      }
       results.push({ ...metrics, cached: false, fetched_at: fetchedAt });
     }
 

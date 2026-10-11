@@ -98,7 +98,7 @@ if (!response.ok) {
 
 const text = JSON.stringify(trimmed, null, 2);
 // Belt and braces: nothing that looks like an address or the key may be written.
-if (text.includes(key) || /https?:\/\//.test(text.replace(/"url": ?"[^"]*"/g, ''))) {
+if (text.includes(key) || /https?:\/\//.test(text)) {
   console.error('refusing to write: the trimmed response still contains a URL or the key');
   process.exit(1);
 }

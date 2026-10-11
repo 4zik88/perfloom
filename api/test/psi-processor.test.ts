@@ -64,7 +64,10 @@ describe('PageSpeed audit processor', () => {
           cached: false,
           lab: { score: 50, lcp_ms: { value: 4200, rating: 'poor' } },
         },
-        desktop: { strategy: 'desktop', lab: { lcp_ms: { value: 1900, rating: 'good' } } },
+        desktop: {
+          strategy: 'desktop',
+          lab: { lcp_ms: { value: 1900, rating: 'needs_improvement' } },
+        },
       },
     });
     expect(outcome.psiSummary).toEqual((outcome.result as { metrics: unknown }).metrics);
@@ -114,6 +117,37 @@ describe('PageSpeed audit processor', () => {
         desktop: { lab: { lcp_ms: { value: 2000 } } },
       },
     });
+  });
+
+  it('does not cache a failed lab run, so the next audit measures again', async () => {
+    let lab = false;
+    const process = setup(() => ({
+      ok: true,
+      body: lab
+        ? body(2000)
+        : {
+            lighthouseResult: {
+              runtimeError: { code: 'NO_FCP', message: 'The page did not paint any content.' },
+            },
+          },
+    }));
+    const first = await process(input());
+    expect(first.status).toBe('degraded');
+    expect(first.result).toMatchObject({ metrics: { mobile: { lab: null, lab_error: 'NO_FCP' } } });
+
+    lab = true;
+    clock = new Date(T0.getTime() + HOUR);
+    const second = await process(input());
+    expect(calls).toHaveLength(4);
+    expect(second.result).toMatchObject({
+      metrics: { mobile: { cached: false, lab: { score: 50 } } },
+    });
+  });
+
+  it('fails the run, without caching, when Google answers 200 with something else', async () => {
+    const process = setup(() => ({ ok: true, body: { kind: 'unexpected' } }));
+    await expect(process(input())).rejects.toThrow('not a PageSpeed response');
+    expect(db.$client.prepare('select count(*) as n from psi_cache').get()).toEqual({ n: 0 });
   });
 
   it('marks the audit degraded when nothing could be measured', async () => {

@@ -32,22 +32,27 @@ describe('extractMetrics on recorded responses', () => {
     });
   });
 
-  it('reads the lab run: score, metrics and ratings', () => {
+  it('reads the lab run: score, metrics and ratings on the mobile scale', () => {
     const { lab, lab_error: labError } = extractMetrics(fixture('wordpress-org-mobile'), 'mobile');
 
     expect(labError).toBeNull();
-    expect(lab?.score).toBeGreaterThanOrEqual(0);
-    expect(lab?.score).toBeLessThanOrEqual(100);
-    expect(Object.keys(lab ?? {}).sort()).toEqual(
-      ['cls', 'fcp_ms', 'lcp_ms', 'score', 'si_ms', 'tbt_ms', 'ttfb_ms'].sort(),
-    );
-    expect(lab?.lcp_ms?.rating).toBe(
-      (lab?.lcp_ms?.value ?? 0) <= 2500
-        ? 'good'
-        : (lab?.lcp_ms?.value ?? 0) <= 4000
-          ? 'needs_improvement'
-          : 'poor',
-    );
+    expect(lab).toEqual({
+      score: 64,
+      lcp_ms: { value: 7951, rating: 'poor' },
+      cls: { value: 0, rating: 'good' },
+      tbt_ms: { value: 192, rating: 'good' },
+      fcp_ms: { value: 3136, rating: 'poor' },
+      si_ms: { value: 4781, rating: 'needs_improvement' },
+      // Server time for the main document, not TTFB: compare the field TTFB of 1094 ms.
+      server_ms: { value: 30, rating: 'good' },
+    });
+  });
+
+  it('rates desktop lab metrics on the stricter desktop scale', () => {
+    const { lab } = extractMetrics(fixture('wordpress-org-desktop'), 'desktop');
+    // 1261 ms is good on mobile (2500) but not on desktop (1200), as PageSpeed shows it.
+    expect(lab?.lcp_ms).toEqual({ value: 1261, rating: 'needs_improvement' });
+    expect(lab?.score).toBe(96);
   });
 
   it('lists failing audits with their savings, worst first, ids only', () => {
