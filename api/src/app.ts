@@ -57,11 +57,15 @@ export function buildApp({
         .code(status)
         .send({ ok: false, error: status === 413 ? 'too_large' : 'invalid_body' });
     }
-    // A stack from our own code names files and lines, not request data; Fastify's own errors
-    // (FST_ codes) are the ones that may quote the body, so they log the code only.
-    const ownCode = !error.code?.startsWith('FST_');
+    // Stack frames help diagnose our own failures; the first stack line is the message, which can
+    // quote input (a JSON.parse error does), so only the frames are logged. Fastify's own errors
+    // (FST_ codes) log the code alone.
+    const frames =
+      !error.code?.startsWith('FST_') && typeof error.stack === 'string'
+        ? error.stack.split('\n').slice(1).join('\n')
+        : undefined;
     request.log.error(
-      { code: error.code, type: error.name, ...(ownCode ? { stack: error.stack } : {}) },
+      { code: error.code, type: error.name, ...(frames ? { frames } : {}) },
       'request failed',
     );
     return reply.code(500).send({ ok: false, error: 'internal' });

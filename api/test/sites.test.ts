@@ -242,6 +242,19 @@ describe('site registration', () => {
       expect(text).not.toContain(TOKEN);
     });
 
+    it('logs where our own failures happened, but not their message', async () => {
+      setup();
+      app.get('/boom', async () => {
+        throw new Error('failed for https://private-client.example');
+      });
+      const response = await app.inject({ method: 'GET', url: '/boom' });
+      expect(response.statusCode).toBe(500);
+      expect(response.json()).toEqual({ ok: false, error: 'internal' });
+      const line = logs.find((entry) => entry.includes('request failed'));
+      expect(line).toContain('sites.test.ts');
+      expect(line).not.toContain('private-client');
+    });
+
     it('logs the outcome but never the address, token or key', async () => {
       setup();
       const key = (
