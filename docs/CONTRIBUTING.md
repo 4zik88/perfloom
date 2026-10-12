@@ -92,6 +92,11 @@ The link-preview image `landing/og-image.png` is rendered from
 ImageMagick); re-render it when the headline changes. Icons come from
 `landing/favicon.svg`. Add new public pages to `landing/sitemap.xml`.
 
+The root `README.md` has a short status table. Update it, with its
+"Updated" date, in the same PR that ticks a milestone in `docs/ROADMAP.md`
+or changes the landing page's roadmap. It holds no business material
+(pricing, market, competitors): that stays in `private/`.
+
 The home page carries a public roadmap (`section.roadmap` in
 `landing/index.html`). It lists user-facing milestones, not the weekly plan
 in `docs/ROADMAP.md`, and only the private beta has a date. When a milestone
