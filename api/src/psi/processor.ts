@@ -16,6 +16,14 @@ export type StrategyResult =
   | (StrategyMetrics & { cached: boolean; fetched_at: string })
   | { strategy: Strategy; error: string };
 
+/** What the metrics step hands to the advice step (`src/advice/processor.ts`). */
+export interface MetricsResult {
+  metrics: { mobile: StrategyResult | undefined; desktop: StrategyResult | undefined } | null;
+  attribution?: typeof PSI_ATTRIBUTION;
+  /** Why PageSpeed was not asked at all. */
+  psi_skipped?: 'local_mode' | 'not_configured';
+}
+
 export interface PsiProcessorOptions {
   db: Db;
   fetchPsi: PsiFetcher;
@@ -27,14 +35,14 @@ const urlHash = (url: string): string => createHash('sha256').update(url).digest
 /**
  * The audit processor with PageSpeed: mobile, then desktop (one at a time, so
  * two concurrent audits never exceed two PageSpeed requests), each served from
- * a 24-hour cache when possible. Local-mode sites skip PageSpeed. Until the
- * advice layers arrive in week 5, `recommendations` stays empty.
+ * a 24-hour cache when possible. Local-mode sites skip PageSpeed. The advice
+ * step adds the recommendations.
  */
 export function createPsiProcessor({
   db,
   fetchPsi,
   now = () => new Date(),
-}: PsiProcessorOptions): AuditProcessor {
+}: PsiProcessorOptions): AuditProcessor<MetricsResult> {
   const cached = (hash: string, strategy: Strategy, time: Date) =>
     db
       .select()
@@ -53,7 +61,7 @@ export function createPsiProcessor({
       return {
         status: 'done',
         psiSummary: null,
-        result: { metrics: null, psi_skipped: 'local_mode', recommendations: [] },
+        result: { metrics: null, psi_skipped: 'local_mode' },
       };
     }
 
@@ -102,18 +110,14 @@ export function createPsiProcessor({
       // Nothing measured at all: the audit finishes, but marked degraded so the plugin explains why.
       status: usable ? 'done' : 'degraded',
       psiSummary: metrics,
-      result: { metrics, attribution: PSI_ATTRIBUTION, recommendations: [] },
+      result: { metrics, attribution: PSI_ATTRIBUTION },
     };
   };
 }
 
 /** For installs without a PageSpeed key: audits finish without metrics and say why. */
-export const noPsiProcessor: AuditProcessor = async ({ localMode }) => ({
+export const noPsiProcessor: AuditProcessor<MetricsResult> = async ({ localMode }) => ({
   status: localMode ? 'done' : 'degraded',
   psiSummary: null,
-  result: {
-    metrics: null,
-    psi_skipped: localMode ? 'local_mode' : 'not_configured',
-    recommendations: [],
-  },
+  result: { metrics: null, psi_skipped: localMode ? 'local_mode' : 'not_configured' },
 });

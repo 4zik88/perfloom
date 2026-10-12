@@ -57,7 +57,6 @@ describe('PageSpeed audit processor', () => {
     expect(outcome.status).toBe('done');
     expect(outcome.result).toMatchObject({
       attribution: PSI_ATTRIBUTION,
-      recommendations: [],
       metrics: {
         mobile: {
           strategy: 'mobile',
@@ -176,7 +175,7 @@ describe('PageSpeed audit processor', () => {
     expect(outcome).toEqual({
       status: 'done',
       psiSummary: null,
-      result: { metrics: null, psi_skipped: 'local_mode', recommendations: [] },
+      result: { metrics: null, psi_skipped: 'local_mode' },
     });
   });
 
@@ -185,7 +184,7 @@ describe('PageSpeed audit processor', () => {
     expect(await noPsiProcessor(input())).toEqual({
       status: 'degraded',
       psiSummary: null,
-      result: { metrics: null, psi_skipped: 'not_configured', recommendations: [] },
+      result: { metrics: null, psi_skipped: 'not_configured' },
     });
     expect((await noPsiProcessor(input({ localMode: true }))).status).toBe('done');
   });

@@ -129,12 +129,15 @@ second submit within 24 h is served from the PSI cache.
 
 ### Week 5 (Nov 3–9) · Knowledge layer v1 + LLM layer
 
-- [ ] `knowledge/*.yaml` schema + loader + validation at boot.
-- [ ] Rules v1: generic CWV rules, LiteSpeed Cache, WP Rocket, Elementor,
+- [x] `knowledge/*.yaml` schema + loader + validation at boot.
+- [x] Rules v1: generic CWV rules, LiteSpeed Cache, WP Rocket, Elementor,
       WooCommerce, image-optimiser-missing, no-object-cache, PHP < 8.2
       (3–8 rules each). Source: the owner's own checklists + concierge
       findings.
-- [ ] Rules-only evaluator producing a valid `AuditResult`.
+- [ ] Owner review of rules v1 before the beta: wording, thresholds and every
+      menu path checked against the current LiteSpeed Cache, WP Rocket,
+      Elementor and WooCommerce versions.
+- [x] Rules-only evaluator producing a valid `AuditResult`.
 - [ ] `LlmProvider` interface; `cloudflare` and `groq` providers (shared
       OpenAI-compatible base); prompt v1; zod result schema; repair retry.
 - [ ] Fingerprint cache; quota mirroring with 20 % margin; fallback chain

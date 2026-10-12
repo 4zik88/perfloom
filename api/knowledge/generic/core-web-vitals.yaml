@@ -1,0 +1,128 @@
+# Rules about any WordPress site, driven by PageSpeed findings. Plugin-specific
+# files supersede these where they can name the exact setting.
+rules:
+  - id: lcp-image-lazy-loaded
+    when:
+      metrics.mobile.lcp_ms: [needs_improvement, poor]
+      opportunities: [lcp-discovery-insight]
+    recommendation:
+      title: Load the main above-the-fold image straight away
+      why: >-
+        The largest image at the top of the page is found late or lazy-loaded,
+        so the browser waits for it. That delay counts directly towards Largest
+        Contentful Paint.
+      impact: high
+      effort: minutes
+      steps:
+        - Open PageSpeed Insights for the page and note the element under "Largest Contentful Paint element".
+        - Exclude that image from lazy loading in the plugin that lazy-loads images (usually by file name or CSS class).
+        - If the image is a CSS background, replace it with a normal image so the browser can find it in the HTML.
+        - Purge the page cache and test again.
+      caveats:
+        - Exclude only the first one or two images; lazy loading the rest of the page still helps.
+
+  - id: render-blocking-resources
+    when:
+      opportunities: [render-blocking-insight]
+      metrics.mobile.fcp_ms: [needs_improvement, poor]
+      without: [litespeed-cache, wp-rocket]
+    recommendation:
+      title: Stop CSS and JavaScript from blocking the first paint
+      why: >-
+        The browser cannot draw anything until it has downloaded the stylesheets
+        and scripts in the page head. Deferring scripts and loading only the
+        CSS the page uses shortens First Contentful Paint and LCP.
+      impact: high
+      effort: minutes
+      steps:
+        - In your optimisation plugin, turn on deferred or delayed loading for JavaScript.
+        - Turn on critical CSS or "remove unused CSS" if the plugin offers it.
+        - Without an optimisation plugin, add one that offers both (for example a cache plugin with file optimisation).
+        - Purge the cache and check menus, sliders and forms on a phone.
+      caveats:
+        - Deferring scripts can break features that run before the page loads; exclude the affected script rather than turning deferral off.
+
+  - id: main-thread-javascript
+    when:
+      metrics.mobile.tbt_ms: [poor]
+      opportunities: [unused-javascript, third-parties-insight, bootup-time]
+    recommendation:
+      title: Cut the JavaScript that keeps the browser busy
+      why: >-
+        Long scripts block the main thread, so taps and clicks wait. Lab Total
+        Blocking Time is poor, which usually means slow interactions for real
+        visitors too.
+      impact: high
+      effort: hours
+      steps:
+        - In PageSpeed Insights, open "Reduce JavaScript execution time" and "Reduce the impact of third-party code" to see which scripts cost the most.
+        - Remove plugins and third-party widgets (chat, heatmaps, extra trackers) the site no longer needs.
+        - Delay the rest until the visitor interacts, using your optimisation plugin.
+        - Unload plugin scripts on pages that do not use them, with a script manager.
+      caveats:
+        - Keep analytics and consent scripts working; check that the consent banner still appears after delaying scripts.
+
+  - id: slow-interactions
+    when:
+      metrics.mobile.inp_ms: [needs_improvement, poor]
+    recommendation:
+      title: Make the page respond faster to taps and clicks
+      why: >-
+        Real visitors wait too long after they tap or click (Interaction to Next
+        Paint). This is a Core Web Vital and is usually caused by heavy
+        JavaScript from plugins, page builders and third-party widgets.
+      impact: high
+      effort: hours
+      steps:
+        - Find the slowest interactions in the Chrome DevTools Performance panel (record, then tap menus, filters and buttons).
+        - Delay non-essential scripts until interaction in your optimisation plugin.
+        - Replace heavy widgets (sliders, animated counters, popups) with lighter ones or remove them.
+      caveats:
+        - INP comes from real users over 28 days, so improvements show up in this number slowly.
+
+  - id: layout-shifts
+    when:
+      metrics.any.cls: [needs_improvement, poor]
+    recommendation:
+      title: Stop the page from jumping while it loads
+      why: >-
+        Elements move after they appear (Cumulative Layout Shift), usually
+        images without a size, late web fonts or banners pushed in at the top.
+      impact: medium
+      effort: hours
+      steps:
+        - In PageSpeed Insights, open "Layout shift culprits" to see which elements move.
+        - Give every image and video a width and height, or an aspect ratio in CSS.
+        - Reserve space for ads, embeds and cookie banners instead of inserting them above content.
+        - Load web fonts with font-display swap and a similar fallback font.
+
+  - id: font-display
+    when:
+      opportunities: [font-display-insight]
+    recommendation:
+      title: Show text while web fonts load
+      why: >-
+        Text stays invisible until its web font arrives. Showing a fallback font
+        first makes the page readable sooner.
+      impact: low
+      effort: minutes
+      steps:
+        - Set font-display to swap for every web font (most themes, page builders and font plugins have an option for it).
+        - Host Google Fonts locally instead of loading them from Google.
+        - Preload only the one or two fonts used above the fold.
+
+  - id: static-cache-lifetime
+    when:
+      opportunities: [cache-insight]
+    recommendation:
+      title: Let browsers keep images, CSS and scripts longer
+      why: >-
+        Static files are served with short cache lifetimes, so returning
+        visitors download them again.
+      impact: low
+      effort: minutes
+      steps:
+        - Turn on browser caching in your cache plugin, or ask the host to send long cache lifetimes (a year) for images, CSS, JS and fonts.
+        - If the site is behind a CDN, set the browser cache lifetime there too.
+      caveats:
+        - Files from other services (analytics, chat widgets) cannot be changed from WordPress.

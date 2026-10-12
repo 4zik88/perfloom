@@ -152,7 +152,8 @@ Built in week 4 (`api/src/routes/audits.ts`, `api/src/jobs/`):
   starts while the old one still runs (zero-downtime deploy) leaves the old
   one's jobs alone, because their leases stay fresh.
 - The processor that turns an audit into a result is pluggable and gets an
-  abort signal for its outbound requests. Week 4 wires in PageSpeed
+  abort signal for its outbound requests. It runs in two steps: metrics,
+  then advice. Week 4 wires in PageSpeed
   (`api/src/psi/`): mobile, then desktop, one at a time, each from the 24 h
   cache when possible. A finished audit's `result` is `{ metrics: { mobile,
   desktop }, attribution: "Data from Google PageSpeed Insights",
@@ -169,8 +170,10 @@ Built in week 4 (`api/src/routes/audits.ts`, `api/src/jobs/`):
   document, without network time. Nothing measurable at all makes the audit
   `degraded`. Local-mode sites skip PageSpeed (`psi_skipped: "local_mode"`),
   and without `PSI_API_KEY` audits finish `degraded` with
-  `psi_skipped: "not_configured"`. The advice layers fill
-  `recommendations` in week 5.
+  `psi_skipped: "not_configured"`. The advice step (week 5) then adds
+  `source`, `kb_version` and `recommendations` (§7). Until the LLM layer
+  arrives, `source` is `"rules"` and every audit finishes `degraded`
+  (§6.2, layer 3).
 - The snapshot schema is a contract with the plugin: the plugin writes its
   fixtures' snapshots to `plugin/tests/fixtures/snapshots/*.json` and fails
   if its output changes; the API validates the same files against its
@@ -552,31 +555,66 @@ not given.
 
 ## 7. Knowledge layer
 
-`api/knowledge/*.yaml`, one file per component family, e.g.
+`api/knowledge/**/*.yaml`, one file per component (or `generic/` for rules
+about any site), loaded and checked at boot by `api/src/advice/knowledge.ts`.
+Any problem in any file (an unknown key, a condition that does not exist, a
+duplicate rule id, a `supersedes` pointing nowhere, a step that YAML reads as
+a key and value because of a `": "`) stops the API with the full list, so a
+broken rule never ships silently. `kb_version` is a hash of the parsed
+content: comments and formatting do not change it, any rule change does.
 
 ```yaml
 # cache-plugins/litespeed-cache.yaml
-component: litespeed-cache
-version: 1
+component: litespeed-cache      # every rule needs this component; omit for generic rules
 rules:
-  - id: lscache-css-minify-off
-    when:
-      settings.css_minify: false
-      metrics.mobile.lcp_bucket: [needs-improvement, poor]
+  - id: lscache-js-delay-off    # stable: feedback votes refer to it
+    when:                       # all must hold
+      settings.js_delay: false
+      metrics.mobile.tbt_ms: [poor]
+    supersedes: [lscache-js-defer-off]
     recommendation:
-      title: Turn on CSS minification and combine in LiteSpeed Cache
-      impact: medium
-      effort: minutes
+      title: Delay JavaScript until the visitor interacts, in LiteSpeed Cache
+      why: Scripts keep the browser busy during load ...
+      impact: high              # high | medium | low
+      effort: minutes           # minutes | hours
       steps:
-        - "LiteSpeed Cache → Page Optimization → CSS Settings → CSS Minify: ON"
-        - "Purge all caches, re-test"
+        - LiteSpeed Cache › Page Optimization › JS Settings › Load JS Deferred › Delayed, then Save Changes.
       caveats:
-        - "If the site uses Elementor, test the front end for broken layouts after enabling CSS Combine."
+        - Scripts that must run before interaction belong in ... Excludes.
 ```
 
-This is Slava's domain expertise made executable. It starts small (the
-components in `PRD.md` §4.1 with 3–8 rules each) and grows from concierge
-audits and thumbs-down feedback. It is the moat; the model is replaceable.
+Conditions (a closed list; anything else is refused at boot):
+
+| Key | Holds when |
+|---|---|
+| `settings.<key>: bool` | the component's settings reader reported that value; an unreported key is unknown and never matches |
+| `meta.<flag>: bool` | the component's `meta` flag (`pro`, `child_theme`, ...) has that value |
+| `version_below: "x.y"` | the component's version is older; no version never matches |
+| `metrics.<mobile\|desktop\|any>.<metric>: [ratings]` | the metric's rating is listed; real-user (field) data is used when Chrome has it, the lab run otherwise. Metrics: `lcp_ms`, `inp_ms`, `cls`, `fcp_ms`, `ttfb_ms`, `tbt_ms`, `si_ms`, `server_ms` |
+| `opportunities: [ids]` | PageSpeed reports any of these Lighthouse audits as failing, on either strategy |
+| `missing_families: [families]` | no component of any of these families |
+| `with_any: [slugs]` / `without: [slugs]` | a component or active plugin with one of the slugs is / none is present |
+| `environment.object_cache: bool` | a persistent object cache is / is not present |
+| `environment.php_below: "x.y"` | PHP is older |
+| `environment.server: [names]` / `server_not: [names]` | the server product (`litespeed`, `apache`, `nginx`, `unknown`, ...) is / is not listed |
+| `environment.active_plugins_over: n` | more than n active plugins |
+| `home_page.<count>_over: n` | the fetched home page has more than n `dom_nodes`, `scripts`, `styles`, ... |
+
+The rules-only evaluator (`api/src/advice/evaluate.ts`) fires every rule
+whose conditions hold, drops rules that a firing rule `supersedes` (a
+plugin's exact setting over the generic advice), sorts by impact, then
+effort, then knowledge-base order, and keeps 10. Each recommendation carries
+its rule `id`, `component`, the text, and `evidence`: the metric values
+(strategy, field or lab, value, rating) and PageSpeed findings (audit id,
+estimated savings) its conditions matched, so the plugin can say why it is
+listed. Without metrics (local mode, no PageSpeed key) only rules that need
+none can fire.
+
+v1 (2026-10-12) has 36 rules: generic Core Web Vitals and site rules
+(page cache, object cache, image optimiser, PHP, plugin count, DOM size),
+LiteSpeed Cache, WP Rocket, Elementor and WooCommerce. It is Slava's domain
+expertise made executable and grows from concierge audits and thumbs-down
+feedback. It is the moat; the model is replaceable.
 
 ## 8. Security
 

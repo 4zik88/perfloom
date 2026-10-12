@@ -1,0 +1,77 @@
+# Elementor 3.2x and 4.x. Menu paths start at Elementor › Settings in wp-admin;
+# older versions name some tabs differently.
+component: elementor
+rules:
+  # Performance options became defaults over the 3.2x releases.
+  - id: elementor-outdated
+    when:
+      version_below: '3.25'
+    recommendation:
+      title: Update Elementor
+      why: >-
+        This Elementor version predates several performance improvements that
+        newer versions turn on by default, such as loading widget styles only
+        where a widget is used.
+      impact: medium
+      effort: minutes
+      steps:
+        - Back up the site, then update Elementor (and Elementor Pro, if active) to the latest version.
+        - Open Elementor › Tools › Regenerate CSS & Data, then clear the page cache.
+        - Check the main pages in the editor and on the front end.
+      caveats:
+        - Update on a staging copy first if the site uses third-party Elementor add-ons.
+
+  - id: elementor-large-dom
+    when:
+      home_page.dom_nodes_over: 1500
+    supersedes: [large-dom]
+    recommendation:
+      title: Rebuild heavy Elementor sections with containers
+      why: >-
+        The home page has a very large number of HTML elements. Old Elementor
+        sections and columns wrap every widget in several layers; Flexbox
+        containers need far fewer.
+      impact: medium
+      effort: hours
+      steps:
+        - Edit the home page with Elementor and convert old sections to containers (right-click a section › Convert to container), starting with the longest ones.
+        - Remove hidden duplicate sections (separate mobile and desktop versions) and use responsive settings instead.
+        - Avoid nesting containers more than two or three levels deep.
+      caveats:
+        - Converting can shift spacing; review each converted section on mobile and desktop.
+
+  - id: elementor-performance-settings
+    when:
+      opportunities: [render-blocking-insight, unused-css-rules]
+      metrics.mobile.fcp_ms: [needs_improvement, poor]
+    recommendation:
+      title: Review Elementor's own performance settings
+      why: >-
+        Elementor ships options that load less CSS and fewer scripts per page.
+        Stylesheets are blocking the first paint on this site.
+      impact: medium
+      effort: minutes
+      steps:
+        - Open Elementor › Settings › Performance.
+        - Set CSS Print Method to External File, and turn on Optimized Image Loading and Lazy Load Background Images.
+        - Save, open Elementor › Tools › Regenerate CSS & Data, then clear the page cache.
+      caveats:
+        - Option names differ slightly between Elementor versions; older versions keep some of them under Settings › Features or Settings › Advanced.
+
+  - id: elementor-google-fonts
+    when:
+      opportunities: [font-display-insight, render-blocking-insight]
+      metrics.mobile.fcp_ms: [needs_improvement, poor]
+    supersedes: [font-display]
+    recommendation:
+      title: Load Elementor's Google Fonts locally, with swap
+      why: >-
+        Fonts loaded from Google add another connection before text can be
+        shown. Elementor can host them on the site itself and show a fallback
+        font while they load.
+      impact: low
+      effort: minutes
+      steps:
+        - Elementor › Settings › Performance › Load Google Fonts Locally › Enable.
+        - Set Google Fonts Load to Swap (Settings › Advanced in older versions).
+        - Use at most two font families and only the weights the design needs (Site Settings › Global Fonts).

@@ -1,3 +1,5 @@
+import { withAdvice } from './advice/processor.js';
+import { loadKnowledge } from './advice/knowledge.js';
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
 import { createAuditJobHandler } from './audits/process.js';
@@ -9,6 +11,8 @@ import { createPsiProcessor, noPsiProcessor } from './psi/processor.js';
 import { scheduleDailyDigest } from './notify/digest.js';
 
 const config = loadConfig();
+// Throws on any broken rule, so a bad knowledge-base change never reaches production.
+const knowledge = loadKnowledge();
 const db = openDb(config.DATABASE_PATH);
 const mailer = createMailer(config);
 // The callback runs only on requests, after `worker` below exists.
@@ -19,15 +23,22 @@ const worker = createWorker({
   handlers: {
     audit: createAuditJobHandler(
       db,
-      config.PSI_API_KEY === undefined
-        ? noPsiProcessor
-        : createPsiProcessor({ db, fetchPsi: createPsiClient({ key: config.PSI_API_KEY, db }) }),
+      withAdvice(
+        config.PSI_API_KEY === undefined
+          ? noPsiProcessor
+          : createPsiProcessor({ db, fetchPsi: createPsiClient({ key: config.PSI_API_KEY, db }) }),
+        knowledge,
+      ),
     ),
   },
   // Two strategies, each up to 60 s plus one retry: worst case about 4 minutes.
   jobTimeoutMs: 5 * 60_000,
 });
 scheduleDailyDigest(app, db, mailer);
+app.log.info(
+  { kb_version: knowledge.version, rules: knowledge.rules.length },
+  'knowledge base loaded',
+);
 
 if (config.PSI_API_KEY === undefined) {
   app.log.warn('PSI_API_KEY is not set: audits finish without PageSpeed metrics');
