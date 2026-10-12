@@ -2,13 +2,16 @@
 
 **PageSpeed tells you what is slow. Perfloom tells you which setting to change on your stack.**
 
-Perfloom is a free WordPress plugin with a small API behind it. The plugin
+Perfloom is a WordPress plugin with a small API behind it. The plugin
 reads the stack a site already runs: theme, page builder, cache plugin and
 its current settings, image optimiser, CDN and the heavy plugins. The API
 combines that with Google PageSpeed Insights data and turns each finding into
 steps for the exact plugins on the site, such as
 *LiteSpeed Cache › Page Optimization › CSS Settings › Generate UCSS: On*,
 instead of generic advice.
+
+The plugin is free for any site. Agencies get a paid plan on top: monitoring
+for all their client sites and white-label reports they can send to clients.
 
 Website and early access: **[perfloom.com](https://perfloom.com)**
 
@@ -25,6 +28,7 @@ the public version is on [perfloom.com](https://perfloom.com/#roadmap-title).
 | 🔄 | Advice engine: knowledge base of fixes per plugin, rule-based results, AI prioritisation with fallbacks |
 | ⏭ | Audits in wp-admin: opt-in screen, *Run audit*, results, feedback on each tip |
 | 🎯 | Private beta for the early-access list, then release on WordPress.org |
+| 💡 | Agency plan: monitoring for many client sites, white-label reports |
 
 ## How it works
 
