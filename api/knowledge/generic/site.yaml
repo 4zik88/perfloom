@@ -1,0 +1,142 @@
+# Rules about the stack and hosting of any WordPress site: what is missing or
+# out of date, regardless of which plugins are installed.
+rules:
+  - id: no-page-cache
+    when:
+      missing_families: [cache_plugin]
+      metrics.any.ttfb_ms: [needs_improvement, poor]
+    supersedes: [no-page-cache-lab, slow-server]
+    recommendation:
+      title: Add a page cache
+      why: >-
+        Real visitors wait for the server to build every page from scratch.
+        A page cache serves a ready-made copy instead, which is usually the
+        biggest single improvement to server response time.
+      impact: high
+      effort: minutes
+      steps:
+        - Check with your host first; some hosts cache pages at server level and ask you not to add a plugin.
+        - Otherwise install one cache plugin (on a LiteSpeed server, LiteSpeed Cache; elsewhere a plugin the host recommends).
+        - Turn on its page cache and visit a few pages logged out to fill it.
+        - Test again in PageSpeed Insights.
+      caveats:
+        - Run only one page cache plugin at a time.
+
+  - id: no-page-cache-lab
+    when:
+      missing_families: [cache_plugin]
+      metrics.mobile.server_ms: [needs_improvement, poor]
+    supersedes: [slow-server]
+    recommendation:
+      title: Add a page cache
+      why: >-
+        The server took a long time to answer the page in the lab test. A page
+        cache serves a ready-made copy instead of building every page from
+        scratch.
+      impact: high
+      effort: minutes
+      steps:
+        - Check with your host first; some hosts cache pages at server level and ask you not to add a plugin.
+        - Otherwise install one cache plugin (on a LiteSpeed server, LiteSpeed Cache; elsewhere a plugin the host recommends).
+        - Turn on its page cache and visit a few pages logged out to fill it.
+        - Test again in PageSpeed Insights.
+      caveats:
+        - Run only one page cache plugin at a time.
+
+  - id: slow-server
+    when:
+      metrics.mobile.server_ms: [poor]
+    recommendation:
+      title: Find out why the server answers slowly
+      why: >-
+        The server needed a long time to produce the page even in the lab test,
+        before any image or script loads. Everything else on the page waits for
+        this.
+      impact: high
+      effort: hours
+      steps:
+        - Check that the page cache is on and that the tested page is actually served from it (logged out, no query string).
+        - Use a profiler such as Query Monitor on a staging copy to find slow plugins and database queries.
+        - If the site is on low-cost shared hosting, compare with a better plan or host.
+
+  - id: no-image-optimizer
+    when:
+      missing_families: [image_optimizer]
+      opportunities: [image-delivery-insight]
+    recommendation:
+      title: Compress images and serve them as WebP or AVIF
+      why: >-
+        PageSpeed found images that are larger than they need to be, and no
+        image optimisation plugin is active. Smaller images load faster,
+        especially the main image at the top of the page.
+      impact: medium
+      effort: minutes
+      steps:
+        - Install one image optimisation plugin (for example ShortPixel, Imagify, EWWW or Smush).
+        - Turn on WebP or AVIF delivery and bulk-optimise the existing media library.
+        - Check that the theme uses responsive image sizes rather than full-size uploads.
+      caveats:
+        - Keep the original files (most plugins offer a backup option) until you have checked the results.
+
+  - id: no-object-cache
+    when:
+      environment.object_cache: false
+      metrics.any.server_ms: [needs_improvement, poor]
+    recommendation:
+      title: Turn on a persistent object cache
+      why: >-
+        Without an object cache, WordPress repeats the same database queries on
+        every uncached request: logged-in users, the cart, search and the admin.
+      impact: medium
+      effort: minutes
+      steps:
+        - Ask the host whether Redis or Memcached is available on your plan.
+        - Turn it on in the hosting panel and connect WordPress with the host's recommended plugin.
+        - Check that Tools › Site Health no longer suggests a persistent object cache.
+
+  - id: php-outdated
+    when:
+      environment.php_below: '8.2'
+    recommendation:
+      title: Update PHP to 8.3 or newer
+      why: >-
+        This PHP version no longer receives security fixes, and newer versions
+        run WordPress noticeably faster.
+      impact: medium
+      effort: minutes
+      steps:
+        - Update all plugins and the theme first.
+        - Switch the PHP version in the hosting panel, on a staging copy if the host offers one.
+        - Check the front end, forms and checkout, then switch the live site.
+      caveats:
+        - Very old plugins may not run on newer PHP; replace them rather than staying on an unsupported version.
+
+  - id: many-plugins
+    when:
+      environment.active_plugins_over: 40
+    recommendation:
+      title: Review the list of active plugins
+      why: >-
+        More than 40 plugins are active. Each one can add scripts, styles and
+        database queries to every page, and overlapping plugins often do the
+        same job twice.
+      impact: low
+      effort: hours
+      steps:
+        - List plugins that duplicate a feature (two SEO, two security or two optimisation plugins) and keep one of each.
+        - Deactivate plugins the site no longer uses, then delete them.
+
+  - id: large-dom
+    when:
+      home_page.dom_nodes_over: 1500
+    recommendation:
+      title: Simplify the home page layout
+      why: >-
+        The home page has a very large number of HTML elements. A large page
+        takes longer to style and lay out, and every interaction costs more.
+      impact: medium
+      effort: hours
+      steps:
+        - Remove hidden sections and duplicate mobile and desktop versions of the same content.
+        - Flatten deeply nested rows, columns and wrappers.
+        - Move long lists (all products, all posts) to their own pages with pagination.

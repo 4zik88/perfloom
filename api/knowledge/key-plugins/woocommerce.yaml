@@ -1,0 +1,57 @@
+# WooCommerce. Menu paths start at WooCommerce in wp-admin.
+component: woocommerce
+rules:
+  - id: woo-object-cache
+    when:
+      environment.object_cache: false
+      without: [litespeed-cache]
+    supersedes: [no-object-cache]
+    recommendation:
+      title: Give the shop a persistent object cache
+      why: >-
+        Cart, checkout and account pages cannot come from the page cache, so
+        WordPress builds them for every visitor. A persistent object cache
+        (Redis or Memcached) keeps the results of repeated database queries in
+        memory and makes those pages noticeably faster.
+      impact: medium
+      effort: minutes
+      steps:
+        - Ask the host whether Redis or Memcached is available on your plan.
+        - Turn it on in the hosting panel and connect WordPress with the host's recommended plugin.
+        - Check that Tools › Site Health no longer suggests a persistent object cache, then place a test order.
+
+  - id: woo-cart-fragments-outdated
+    when:
+      version_below: '7.8'
+    recommendation:
+      title: Update WooCommerce to stop cart requests on every page
+      why: >-
+        Before version 7.8, WooCommerce asks the server for the cart contents
+        on every page view, even where no cart is shown. These requests bypass
+        the page cache and slow every page down.
+      impact: high
+      effort: hours
+      steps:
+        - Back up the site and update WooCommerce on a staging copy first.
+        - Update its extensions and the theme, then run through a full test order.
+        - Update the live site and clear the page cache.
+      caveats:
+        - A WooCommerce update this large can change templates; check the theme's WooCommerce templates under WooCommerce › Status.
+
+  - id: woo-assets-everywhere
+    when:
+      opportunities: [unused-javascript, unused-css-rules]
+      metrics.mobile.lcp_ms: [needs_improvement, poor]
+    recommendation:
+      title: Load WooCommerce scripts only on shop pages
+      why: >-
+        WooCommerce and its extensions add scripts and styles to every page,
+        including pages with no products, where they are unused.
+      impact: medium
+      effort: hours
+      steps:
+        - Use a script manager (for example the one in Perfmatters, or Asset CleanUp) to see which WooCommerce files load on pages without products.
+        - Unload them on those pages, keeping shop, product, cart, checkout and account pages untouched.
+        - Clear the page cache and test the header cart, the search and a full order.
+      caveats:
+        - A mini cart in the header needs WooCommerce's cart scripts on every page; keep them if the header shows the cart contents.

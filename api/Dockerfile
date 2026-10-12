@@ -32,6 +32,7 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY drizzle ./drizzle
+COPY knowledge ./knowledge
 COPY package.json ./
 # No VOLUME instruction: Railway rejects it. The host mounts /app/data instead
 # (a Railway volume, or the api-data volume in docker-compose.yml).

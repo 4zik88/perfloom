@@ -1,0 +1,147 @@
+# LiteSpeed Cache 6.x and 7.x. Menu paths follow the plugin's own admin menu.
+# Settings come from the plugin's settings reader (ARCHITECTURE.md §3.2);
+# `js_delay` means "Load JS Deferred: Delayed".
+component: litespeed-cache
+rules:
+  - id: lscache-page-cache-off
+    when:
+      settings.page_cache: false
+      environment.server: [litespeed]
+    recommendation:
+      title: Turn on the page cache in LiteSpeed Cache
+      why: >-
+        The site runs on a LiteSpeed server, which can serve cached pages
+        without starting WordPress at all, but the page cache is switched off.
+      impact: high
+      effort: minutes
+      steps:
+        - LiteSpeed Cache › Cache › Cache › Enable Cache › ON, then Save Changes.
+        - Visit the home page logged out twice and check that the response header x-litespeed-cache says hit.
+      caveats:
+        - Shops and membership sites are handled by the plugin's defaults; check that the cart and account pages are still personal after enabling it.
+
+  - id: lscache-not-litespeed-server
+    when:
+      settings.page_cache: true
+      environment.server_not: [litespeed, unknown]
+      without: [quic-cloud]
+    recommendation:
+      title: LiteSpeed Cache cannot cache pages on this server
+      why: >-
+        LiteSpeed Cache's page cache only works on a LiteSpeed web server or
+        behind QUIC.cloud's CDN. This server reports itself as something else,
+        so pages are built from scratch on every visit even though the cache is
+        switched on.
+      impact: high
+      effort: hours
+      steps:
+        - Ask the host whether the site can move to LiteSpeed (often a different plan on the same host).
+        - Or put the site behind QUIC.cloud CDN, which caches pages in front of any server.
+        - Or keep LiteSpeed Cache only for its optimisation features and add a page cache that works on this server.
+      caveats:
+        - The server name in the snapshot comes from WordPress; a proxy in front of LiteSpeed can hide it. Check the response headers before moving the site.
+
+  - id: lscache-js-defer-off
+    when:
+      settings.js_defer: false
+      settings.js_delay: false
+      opportunities: [render-blocking-insight]
+    recommendation:
+      title: Defer JavaScript in LiteSpeed Cache
+      why: >-
+        Scripts in the page head block the first paint, and LiteSpeed Cache is
+        set to load them straight away.
+      impact: high
+      effort: minutes
+      steps:
+        - LiteSpeed Cache › Page Optimization › JS Settings › Load JS Deferred › Deferred, then Save Changes.
+        - Purge All, then check menus, sliders and forms on a phone.
+      caveats:
+        - If something breaks, add the script to Page Optimization › Tuning › JS Deferred / Delayed Excludes instead of switching deferral off.
+
+  - id: lscache-js-delay-off
+    when:
+      settings.js_delay: false
+      metrics.mobile.tbt_ms: [poor]
+    supersedes: [lscache-js-defer-off]
+    recommendation:
+      title: Delay JavaScript until the visitor interacts, in LiteSpeed Cache
+      why: >-
+        Scripts keep the browser busy during load (Total Blocking Time is
+        poor). Delaying them until the first tap, scroll or key press frees
+        the main thread for the content.
+      impact: high
+      effort: minutes
+      steps:
+        - LiteSpeed Cache › Page Optimization › JS Settings › Load JS Deferred › Delayed, then Save Changes.
+        - Purge All and test the page on a phone (menus, sliders, forms, the consent banner).
+      caveats:
+        - Scripts that must run before interaction (consent banners, above-the-fold sliders) belong in Page Optimization › Tuning › JS Deferred / Delayed Excludes.
+
+  - id: lscache-ucss-off
+    when:
+      settings.unused_css_removal: false
+      opportunities: [unused-css-rules, render-blocking-insight]
+    recommendation:
+      title: Generate used-only CSS in LiteSpeed Cache
+      why: >-
+        Each page loads stylesheets for the whole site and most of their rules
+        are unused. Unique CSS (UCSS) gives every page only the rules it uses.
+      impact: medium
+      effort: minutes
+      steps:
+        - Connect the site to QUIC.cloud under LiteSpeed Cache › General, if it is not already; UCSS is generated there.
+        - LiteSpeed Cache › Page Optimization › CSS Settings › Generate UCSS › ON, then Save Changes.
+        - Purge All and wait for the UCSS queue to finish (Page Optimization shows its progress), then check the layout.
+      caveats:
+        - QUIC.cloud's free tier has a monthly quota for UCSS; large sites may need a few days to fill it.
+        - Pages whose look depends on JavaScript-added classes may lose styles; add those selectors to the UCSS allowlist under Page Optimization › Tuning - CSS.
+
+  - id: lscache-css-minify-off
+    when:
+      settings.css_minify: false
+      opportunities: [unminified-css]
+    recommendation:
+      title: Turn on CSS minification in LiteSpeed Cache
+      why: >-
+        Stylesheets are sent with whitespace and comments. Minifying them is a
+        small but free saving on every page.
+      impact: low
+      effort: minutes
+      steps:
+        - LiteSpeed Cache › Page Optimization › CSS Settings › CSS Minify › ON, then Save Changes.
+        - Purge All and check the layout.
+
+  - id: lscache-lazy-load-off
+    when:
+      settings.lazy_load_images: false
+    recommendation:
+      title: Lazy-load images below the fold in LiteSpeed Cache
+      why: >-
+        Every image on the page is downloaded straight away, including those
+        the visitor may never scroll to, which competes with the images at the
+        top.
+      impact: low
+      effort: minutes
+      steps:
+        - LiteSpeed Cache › Page Optimization › Media Settings › Lazy Load Images › ON, then Save Changes.
+        - Add the main image at the top of the page to Page Optimization › Media Excludes › Lazy Load Image Excludes.
+        - Purge All and test again.
+
+  - id: lscache-object-cache
+    when:
+      environment.object_cache: false
+      metrics.any.server_ms: [needs_improvement, poor]
+    supersedes: [no-object-cache]
+    recommendation:
+      title: Turn on the object cache in LiteSpeed Cache
+      why: >-
+        Without an object cache, WordPress repeats the same database queries on
+        every uncached request: logged-in users, the cart, search and the admin.
+        LiteSpeed Cache can connect to Redis or Memcached itself.
+      impact: medium
+      effort: minutes
+      steps:
+        - Ask the host whether Redis or Memcached is available, and its host and port.
+        - LiteSpeed Cache › Cache › Object › Object Cache › ON; choose the method and enter the host and port.
+        - Save Changes and check that the status line shows the connection as passed.

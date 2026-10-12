@@ -14,15 +14,15 @@ export interface AuditInput {
   signal: AbortSignal;
 }
 
-export interface AuditOutcome {
+export interface AuditOutcome<Result = unknown> {
   status: 'done' | 'degraded';
   /** Extracted PageSpeed metrics, stored for later audits and the fingerprint. */
   psiSummary: unknown;
-  result: unknown;
+  result: Result;
 }
 
 /** Turns one audit's input into its outcome. PageSpeed (week 4) and the advice layers (week 5) plug in here. */
-export type AuditProcessor = (input: AuditInput) => Promise<AuditOutcome>;
+export type AuditProcessor<Result = unknown> = (input: AuditInput) => Promise<AuditOutcome<Result>>;
 
 /** Until PageSpeed is wired in: a finished audit with no metrics and no advice yet. */
 export const placeholderProcessor: AuditProcessor = async () => ({
