@@ -10,7 +10,7 @@ export type Verification =
       reason: 'blocked_address' | 'unreachable' | 'timeout' | 'http_status' | 'non_standard_port';
     }
   /** The site answered, but not with the expected proof: refuse. */
-  | { outcome: 'failed'; reason: 'redirected' | 'mismatch' | 'too_large' };
+  | { outcome: 'failed'; reason: 'redirected' | 'mismatch' };
 
 /** What the plugin must return for `challenge`: HMAC-SHA256 keyed with its verify token, hex. */
 export const challengeAnswer = (verifyToken: string, challenge: string): string =>
@@ -38,7 +38,9 @@ export async function verifySite(
   const challenge = randomBytes(24).toString('base64url');
   const response = await get(`${siteUrl}/?perfloom_verify=${challenge}`);
   if (!response.ok) {
-    if (response.reason === 'too_large') return { outcome: 'failed', reason: 'too_large' };
+    // The answer is 64 hex characters: a longer body is the site's normal page,
+    // which is what a site without the plugin (or without a live token) serves.
+    if (response.reason === 'too_large') return { outcome: 'failed', reason: 'mismatch' };
     if (response.reason === 'blocked_port')
       return { outcome: 'local', reason: 'non_standard_port' };
     return { outcome: 'local', reason: response.reason };

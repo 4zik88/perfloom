@@ -130,6 +130,13 @@ describe('site registration', () => {
       expect(rows()).toEqual([]);
     });
 
+    it('calls a site that serves its normal page a mismatch, not an oversized answer', async () => {
+      setup(async () => ({ ok: false, reason: 'too_large' }));
+      const response = await register({ site_url: 'https://example.com', verify_token: TOKEN });
+      expect(response.statusCode).toBe(422);
+      expect(response.json().reason).toBe('mismatch');
+    });
+
     it('refuses a site whose address redirects', async () => {
       setup(async () => ({
         ok: true,
@@ -265,6 +272,100 @@ describe('site registration', () => {
       expect(text).not.toContain('private-client');
       expect(text).not.toContain(TOKEN);
       expect(text).not.toContain(key);
+    });
+  });
+
+  describe('GET and DELETE /v1/admin/sites', () => {
+    const admin = (method: 'GET' | 'DELETE', url: string, password = PASSWORD) =>
+      app.inject({ method, url, headers: { authorization: basic(password) } });
+
+    const snapshot = {
+      schema_version: 3,
+      components: [],
+      plugins: [],
+      environment: {
+        php_version: '8.3.0',
+        wp_version: '6.8.3',
+        server_software: 'nginx/1.27',
+        object_cache: false,
+        multisite: false,
+        active_plugin_count: 0,
+      },
+      home_page: { fetched: false, error: 'timeout' },
+    };
+
+    it('lists sites with their audit counts, newest first', async () => {
+      setup();
+      const first = (
+        await register({ site_url: 'https://one.example', verify_token: TOKEN })
+      ).json();
+      await app.inject({
+        method: 'POST',
+        url: '/v1/audits',
+        headers: { authorization: `Bearer ${first.site_key}` },
+        payload: { snapshot },
+      });
+      db.$client
+        .prepare("update sites set created_at = '2026-01-01T00:00:00.000Z' where id = ?")
+        .run(first.site_id);
+      await register({ site_url: 'https://two.example', verify_token: TOKEN });
+
+      const response = await admin('GET', '/v1/admin/sites');
+      expect(response.statusCode).toBe(200);
+      expect(response.headers['cache-control']).toBe('no-store');
+      expect(response.json().sites).toMatchObject([
+        { site_url: 'https://two.example', verification: 'plugin', local_mode: false, audits: 0 },
+        { site_url: 'https://one.example', audits: 1 },
+      ]);
+      expect(JSON.stringify(response.json())).not.toContain('key_hash');
+    });
+
+    it('revokes a site: its key stops working and its audits go with it', async () => {
+      setup();
+      const site = (
+        await register({ site_url: 'https://example.com', verify_token: TOKEN })
+      ).json();
+      const auth = { authorization: `Bearer ${site.site_key}` };
+      const audit = await app.inject({
+        method: 'POST',
+        url: '/v1/audits',
+        headers: auth,
+        payload: { snapshot },
+      });
+      expect(audit.statusCode).toBe(202);
+
+      const removed = await admin('DELETE', `/v1/admin/sites/${site.site_id}`);
+      expect(removed.statusCode).toBe(204);
+      expect(rows()).toEqual([]);
+      expect(db.$client.prepare('select count(*) as n from audits').get()).toEqual({ n: 0 });
+      const after = await app.inject({
+        method: 'POST',
+        url: '/v1/audits',
+        headers: auth,
+        payload: { snapshot },
+      });
+      expect(after.statusCode).toBe(401);
+      expect(logs.join('\n')).toContain('site revoked');
+    });
+
+    it.each(['00000000-0000-4000-8000-000000000000', 'not-a-uuid'])(
+      'answers 404 for %s',
+      async (id) => {
+        setup();
+        expect((await admin('DELETE', `/v1/admin/sites/${id}`)).statusCode).toBe(404);
+      },
+    );
+
+    it('needs the admin password for both', async () => {
+      setup();
+      const site = (
+        await register({ site_url: 'https://example.com', verify_token: TOKEN })
+      ).json();
+      expect((await admin('GET', '/v1/admin/sites', 'wrong password!!')).statusCode).toBe(401);
+      expect(
+        (await admin('DELETE', `/v1/admin/sites/${site.site_id}`, 'wrong password!!')).statusCode,
+      ).toBe(401);
+      expect(rows()).toHaveLength(1);
     });
   });
 

@@ -70,8 +70,9 @@ No user accounts. Each site gets one **site key**.
    read the site cannot register it in the owner's place; the random challenge
    also gets past page caches. Outcomes:
    - correct answer: verified (`verification = 'plugin'`);
-   - redirect (3xx), wrong answer or an oversized body: `422
-     verification_failed` with a `reason`, no key;
+   - redirect (3xx) or a wrong answer: `422 verification_failed` with a
+     `reason` (`redirected` or `mismatch`; a body over 4 KB is the site's
+     normal page, so a site without the plugin is a `mismatch`), no key;
    - unreachable, private or loopback address, timeout, any other status (a
      basic-auth staging site answers 401), or a port other than 80/443:
      **local mode** (`verification = 'none'`), where PSI is skipped. The
@@ -96,8 +97,9 @@ It refuses addresses that could never be fetched: a port other than 80/443,
 `localhost` and non-public IP literals.
 
 Rate limiting is per site key (audits per day), per IP for registration (10
-per hour) and global (provider quota, §6). Keys can be revoked server-side;
-the plugin re-registers if it gets 401.
+per hour) and global (provider quota, §6). Keys are revoked server-side with
+`DELETE /v1/admin/sites/:id`, which also deletes the site's audits; the
+plugin re-registers if it gets 401.
 
 ### 2.2 Audit lifecycle (asynchronous)
 
@@ -193,6 +195,8 @@ calls the plugin's own REST namespace (`perfloom/v1/...`, nonce-protected,
 | `POST` | `/v1/waitlist` | landing page forms (no auth; honeypot, 5 per IP per 10 min; repeat signups get the same 202) |
 | `POST` | `/v1/landing/events` | anonymous daily counters for page views and the two buttons (no IP, no cookie) |
 | `POST` | `/v1/admin/sites` | owner-only registration without the challenge (HTTP Basic, `ADMIN_PASSWORD`) |
+| `GET` | `/v1/admin/sites` | owner-only list of sites with audit counts, newest first (no key hashes) |
+| `DELETE` | `/v1/admin/sites/:id` | owner-only revocation: the key stops working and the site is deleted with its audits |
 | `GET` | `/v1/admin/waitlist.csv` | owner-only CSV of the waitlist (HTTP Basic, `ADMIN_PASSWORD`; 10 failed attempts per IP per 10 min) |
 | `GET` | `/healthz` | uptime check |
 
