@@ -7,18 +7,38 @@
 
 namespace Perfloom\Admin;
 
+use Perfloom\Api\Client;
+use Perfloom\Audit\History;
+use Perfloom\Audit\Runner;
 use Perfloom\Detector\StackDetector;
+use Perfloom\Settings;
+use WP_Error;
+use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Registers the plugin's own REST namespace. Admin-only.
+ * Registers the plugin's own REST namespace (ARCHITECTURE.md §2.4). Admin-only:
+ * every route needs `manage_options` and, from the browser, the REST nonce.
+ * The browser never talks to the Perfloom API; these routes do.
  */
 final class RestController {
 
 	public const NAMESPACE = 'perfloom/v1';
+
+	/**
+	 * An API audit id.
+	 */
+	private const AUDIT_ID = '(?P<id>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
+
+	/**
+	 * Constructor.
+	 *
+	 * @param Runner|null $runner Audit runner; the real one unless a test passes its own.
+	 */
+	public function __construct( private readonly ?Runner $runner = null ) {}
 
 	/**
 	 * Hooks route registration.
@@ -40,6 +60,62 @@ final class RestController {
 				'permission_callback' => array( $this, 'can_manage' ),
 			)
 		);
+		register_rest_route(
+			self::NAMESPACE,
+			'/audits',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'list_audits' ),
+					'permission_callback' => array( $this, 'can_manage' ),
+				),
+				array(
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'create_audit' ),
+					'permission_callback' => array( $this, 'can_manage' ),
+					'args'                => array(
+						'fresh'   => array(
+							'type'    => 'boolean',
+							'default' => false,
+						),
+						'consent' => array(
+							'type'    => 'boolean',
+							'default' => false,
+						),
+					),
+				),
+			)
+		);
+		register_rest_route(
+			self::NAMESPACE,
+			'/audits/' . self::AUDIT_ID,
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( $this, 'get_audit' ),
+				'permission_callback' => array( $this, 'can_manage' ),
+			)
+		);
+		register_rest_route(
+			self::NAMESPACE,
+			'/audits/' . self::AUDIT_ID . '/feedback',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'send_feedback' ),
+				'permission_callback' => array( $this, 'can_manage' ),
+				'args'                => array(
+					'recommendation_id' => array(
+						'type'     => 'string',
+						'pattern'  => '^[a-z0-9][a-z0-9-]{0,99}$',
+						'required' => true,
+					),
+					'vote'              => array(
+						'type'     => 'string',
+						'enum'     => array( 'up', 'down' ),
+						'required' => true,
+					),
+				),
+			)
+		);
 	}
 
 	/**
@@ -54,6 +130,82 @@ final class RestController {
 	 */
 	public function get_stack(): WP_REST_Response {
 		$response = new WP_REST_Response( StackDetector::for_current_site()->snapshot()->to_array() );
+		$response->header( 'Cache-Control', 'no-store' );
+		return $response;
+	}
+
+	/**
+	 * GET /perfloom/v1/audits: the opt-in and registration state, and the kept audits.
+	 */
+	public function list_audits(): WP_REST_Response {
+		$reason = Settings::get( 'local_reason' );
+		return self::no_store(
+			array(
+				'consented'    => Runner::consented(),
+				'registered'   => Client::registered(),
+				'local_mode'   => true === Settings::get( 'local_mode' ),
+				'local_reason' => is_string( $reason ) ? $reason : null,
+				'audits'       => History::latest(),
+			)
+		);
+	}
+
+	/**
+	 * POST /perfloom/v1/audits: starts an audit. `consent: true` records the
+	 * opt-in first (the button on the opt-in screen).
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function create_audit( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		if ( true === $request->get_param( 'consent' ) ) {
+			Runner::consent();
+		}
+		$result = $this->runner()->start( true === $request->get_param( 'fresh' ) );
+		return $result instanceof WP_Error ? $result : self::no_store( $result, 202 );
+	}
+
+	/**
+	 * GET /perfloom/v1/audits/:id: polls one audit.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function get_audit( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$result = $this->runner()->poll( (string) $request->get_param( 'id' ) );
+		return $result instanceof WP_Error ? $result : self::no_store( $result );
+	}
+
+	/**
+	 * POST /perfloom/v1/audits/:id/feedback: a vote on one recommendation.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function send_feedback( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$result = $this->runner()->vote(
+			(string) $request->get_param( 'id' ),
+			(string) $request->get_param( 'recommendation_id' ),
+			(string) $request->get_param( 'vote' )
+		);
+		return $result instanceof WP_Error ? $result : self::no_store( $result );
+	}
+
+	/**
+	 * The runner in use.
+	 */
+	private function runner(): Runner {
+		return $this->runner ?? new Runner();
+	}
+
+	/**
+	 * A response the browser must not cache.
+	 *
+	 * @param array<string, mixed> $data   Body.
+	 * @param int                  $status HTTP status.
+	 */
+	private static function no_store( array $data, int $status = 200 ): WP_REST_Response {
+		$response = new WP_REST_Response( $data, $status );
 		$response->header( 'Cache-Control', 'no-store' );
 		return $response;
 	}
