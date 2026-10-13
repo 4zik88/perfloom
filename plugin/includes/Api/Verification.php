@@ -7,6 +7,8 @@
 
 namespace Perfloom\Api;
 
+use Perfloom\Settings;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -23,7 +25,7 @@ final class Verification {
 
 	public const QUERY_VAR = 'perfloom_verify';
 
-	public const OPTION = 'perfloom_settings';
+	public const OPTION = Settings::OPTION;
 
 	public const TTL = 15 * MINUTE_IN_SECONDS;
 
@@ -42,11 +44,13 @@ final class Verification {
 	 * @return string 43 URL-safe characters.
 	 */
 	public static function issue_token( ?int $now = null ): string {
-		$token                      = rtrim( strtr( base64_encode( random_bytes( 32 ) ), '+/', '-_' ), '=' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- encodes random bytes, not code.
-		$settings                   = self::settings();
-		$settings['verify_token']   = $token;
-		$settings['verify_expires'] = ( $now ?? time() ) + self::TTL;
-		update_option( self::OPTION, $settings );
+		$token = rtrim( strtr( base64_encode( random_bytes( 32 ) ), '+/', '-_' ), '=' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- encodes random bytes, not code.
+		Settings::set(
+			array(
+				'verify_token'   => $token,
+				'verify_expires' => ( $now ?? time() ) + self::TTL,
+			)
+		);
 		return $token;
 	}
 
@@ -54,9 +58,12 @@ final class Verification {
 	 * Removes the token, once registration has finished, so it cannot answer again.
 	 */
 	public static function clear_token(): void {
-		$settings = self::settings();
-		unset( $settings['verify_token'], $settings['verify_expires'] );
-		update_option( self::OPTION, $settings );
+		Settings::set(
+			array(
+				'verify_token'   => null,
+				'verify_expires' => null,
+			)
+		);
 	}
 
 	/**
@@ -70,9 +77,8 @@ final class Verification {
 		if ( 1 !== preg_match( '/^[A-Za-z0-9_-]{16,128}$/', $challenge ) ) {
 			return null;
 		}
-		$settings = self::settings();
-		$token    = $settings['verify_token'] ?? null;
-		$expires  = $settings['verify_expires'] ?? 0;
+		$token   = Settings::get( 'verify_token' );
+		$expires = Settings::get( 'verify_expires' ) ?? 0;
 		if ( ! is_string( $token ) || '' === $token || ! is_int( $expires ) || $expires <= ( $now ?? time() ) ) {
 			return null;
 		}
@@ -103,15 +109,5 @@ final class Verification {
 		header( 'X-Robots-Tag: noindex' );
 		echo $answer; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a hex digest.
 		exit;
-	}
-
-	/**
-	 * The plugin's settings array.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private static function settings(): array {
-		$settings = get_option( self::OPTION, array() );
-		return is_array( $settings ) ? $settings : array();
 	}
 }

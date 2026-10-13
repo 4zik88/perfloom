@@ -224,10 +224,24 @@ something exact to code against.
 | Route | Purpose |
 |---|---|
 | `GET /wp-json/perfloom/v1/stack` | current snapshot (also handy for debugging detectors) |
-| `POST /wp-json/perfloom/v1/audits` | run: builds snapshot, forwards to API |
+| `GET /wp-json/perfloom/v1/audits` | opt-in and registration state, last 10 audits from the local history |
+| `POST /wp-json/perfloom/v1/audits` | run: `{fresh?, consent?}`; `consent: true` records the opt-in, then builds the payload and forwards it |
 | `GET /wp-json/perfloom/v1/audits/:id` | poll proxy |
 | `POST /wp-json/perfloom/v1/audits/:id/feedback` | vote proxy |
 | `GET /?perfloom_verify=<challenge>` | front-end verification responder on `parse_request` (no REST, works even if REST is disabled); answers only while a token is live |
+
+Errors reach the page as WP REST errors whose `code` it recognises and
+whose `message` it can show as is: `perfloom_consent_required` (409),
+`perfloom_daily_limit` (429, with `retry_after` and `limit`),
+`perfloom_rate_limited` (429), `perfloom_api_unreachable` (503: no answer
+or a 5xx; the page keeps showing the last result from the history),
+`perfloom_verification_failed` (with the API's `reason`),
+`perfloom_not_found` (an audit not in the local history; never forwarded)
+and `perfloom_api_error` for anything else. Registration runs on the first
+call that needs a key and again once after a 401: `Verification::issue_token()`
+before `POST /v1/sites`, `clear_token()` after it whatever the outcome; the
+key, `site_id`, `local_mode` and its `reason` go into `perfloom_settings`
+(not autoloaded). Polling a finished audit is answered from the history.
 
 ## 3. Plugin internals
 
@@ -258,11 +272,13 @@ perfloom/
 │  │     └─ CacheSettings/       # per-plugin whitelisted settings readers (week 3)
 │  │        ├─ LiteSpeedCache.php, WpRocket.php, W3TotalCache.php ...
 │  ├─ Api/
-│  │  ├─ Client.php              # wp_remote_* wrapper, auth, retries, errors
+│  │  ├─ Client.php              # wp_remote_* wrapper, site key, registration, re-register on 401
+│  │  ├─ Response.php            # status (0 = unreachable), body, Retry-After
+│  │  ├─ Payload.php             # allow-list mapper + field list for the opt-in (§3.2, §4)
 │  │  └─ Verification.php        # ?perfloom_verify challenge responder (week 4)
 │  ├─ Audit/
-│  │  ├─ Runner.php              # opt-in check → snapshot → client → store
-│  │  └─ History.php             # last 10 audits in a custom table
+│  │  ├─ Runner.php              # opt-in check → snapshot → client → store; API errors → WP_Error
+│  │  └─ History.php             # last 10 audits in {prefix}perfloom_audits (result, votes)
 │  └─ Privacy.php                # what-we-send text, privacy policy snippet
 ├─ assets/
 │  ├─ admin.js                   # vanilla JS: run, poll, render, vote
