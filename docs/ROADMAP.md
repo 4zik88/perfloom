@@ -151,8 +151,10 @@ only KB entries; with `LLM_PROVIDER=none` the same request returns a
 ### Week 6 (Nov 10–16) · Plugin ↔ API, the full loop in wp-admin
 
 - [ ] Opt-in screen with the exact data list (generated from the allow-list
-      mapper's field list; test asserts equality).
-- [ ] Make real-world snapshots pass the API's strict schema before the
+      mapper's field list; test asserts equality). The mapper and its field
+      list are done (`Perfloom\Api\Payload::fields()`); the screen comes
+      with the admin UI.
+- [x] Make real-world snapshots pass the API's strict schema before the
       plugin sends any: lower-case plugin and theme slugs, `null` for a
       version header that is not a plain version (`1.0 beta`), product name
       in `server_software` capped at 61 characters; a contract fixture with

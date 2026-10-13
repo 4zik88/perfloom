@@ -380,11 +380,24 @@ Served by `GET /wp-json/perfloom/v1/stack` and, from week 6, sent to the API.
 - `version` is `null` when the header has none.
 - Theme and plugin header **names are never serialised**: a custom theme's
   name is often the client's name. Names are shown on the admin page only.
-- Open item for week 6 (allow-list mapper, §4): custom slugs can be just as
-  identifying (`acme-dental-child`, `acme-site-functions`). Before anything
-  leaves the site, the mapper sends only slugs known from wordpress.org or
-  the knowledge base and replaces the rest with `{ "slug": null, "custom":
-  true, "version": null }`. The local REST route keeps the full list.
+- Custom slugs can be just as identifying (`acme-dental-child`,
+  `acme-site-functions`). Before anything leaves the site, the allow-list
+  mapper (`Perfloom\Api\Payload`, week 6) sends only slugs known from
+  wordpress.org or to Perfloom and replaces the rest with `{ "slug": null,
+  "custom": true, "version": null }`. "Known from wordpress.org" is read
+  from WordPress's own update transients (`update_plugins` entries with a
+  `w.org/plugins/` id, `update_themes` entries whose URL is on
+  wordpress.org), so no extra request is made; before the first update
+  check every theme and unmatched plugin counts as custom. Known to
+  Perfloom: the detectors' plugin lists, the builder themes and a short list
+  of commercial plugins and themes in `Payload`. Non-theme components carry
+  Perfloom's canonical slugs and are always sent. The mapper also makes the
+  snapshot pass the API schema: slugs lower-cased, versions that are not
+  plain version strings (`1.0 beta`) sent as `null` (`unknown` for PHP and
+  WordPress), the server product capped at 61 characters. The local REST
+  route keeps the full list. The contract fixtures in
+  `plugin/tests/fixtures/snapshots/` are the mapper's output, including one
+  with messy headers.
 - `server_software` keeps only product and major.minor (`Apache/2.4`), or
   `unknown`; OS and build strings are dropped (ADR-011).
 

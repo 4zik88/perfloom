@@ -26,7 +26,7 @@ final class KeyPluginsDetector implements DetectorInterface {
 	/**
 	 * Plugin directory slug => canonical slug.
 	 */
-	private const PLUGINS = array(
+	public const PLUGINS = array(
 		'woocommerce'                => 'woocommerce',
 		'wordpress-seo'              => 'yoast-seo',
 		'wordpress-seo-premium'      => 'yoast-seo',

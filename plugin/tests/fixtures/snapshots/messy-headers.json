@@ -1,0 +1,74 @@
+{
+    "schema_version": 3,
+    "components": [
+        {
+            "family": "key_plugin",
+            "slug": "contact-form-7",
+            "version": null,
+            "meta": {},
+            "settings": null
+        },
+        {
+            "family": "page_builder",
+            "slug": "block-editor",
+            "version": null,
+            "meta": {
+                "fallback": true
+            },
+            "settings": null
+        },
+        {
+            "family": "parent_theme",
+            "slug": "astra",
+            "version": "4.11.1",
+            "meta": {
+                "block_theme": false,
+                "child_theme": false
+            },
+            "settings": null
+        },
+        {
+            "family": "theme",
+            "slug": null,
+            "version": null,
+            "meta": {
+                "block_theme": false,
+                "child_theme": true
+            },
+            "settings": null,
+            "custom": true
+        }
+    ],
+    "plugins": [
+        {
+            "slug": null,
+            "version": null,
+            "custom": true
+        },
+        {
+            "slug": "contact-form-7",
+            "version": null
+        },
+        {
+            "slug": "hello",
+            "version": "1.7.2"
+        },
+        {
+            "slug": null,
+            "version": null,
+            "custom": true
+        }
+    ],
+    "environment": {
+        "php_version": "8.3.6",
+        "wp_version": "6.9-RC2",
+        "server_software": "Exceptionally-Long-Web-Server-Product-Name-Shipped-By-A-Hosti/2.4",
+        "object_cache": false,
+        "multisite": false,
+        "active_plugin_count": 4
+    },
+    "home_page": {
+        "fetched": false,
+        "error": "http_error"
+    }
+}

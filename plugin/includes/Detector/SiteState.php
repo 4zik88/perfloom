@@ -78,4 +78,13 @@ interface SiteState {
 	 * failed fetch is a HomePage with fetched = false.
 	 */
 	public function home_page(): HomePage;
+
+	/**
+	 * Plugin and theme slugs that WordPress's own update check found on
+	 * wordpress.org, read from the update transients (no request of ours).
+	 * Empty when the check has not run or is disabled.
+	 *
+	 * @return array{plugins: list<string>, themes: list<string>}
+	 */
+	public function directory_slugs(): array;
 }

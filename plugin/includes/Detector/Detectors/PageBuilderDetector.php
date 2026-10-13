@@ -25,7 +25,7 @@ final class PageBuilderDetector implements DetectorInterface {
 	/**
 	 * Builder plugins: plugin directory slug => canonical slug.
 	 */
-	private const PLUGINS = array(
+	public const PLUGINS = array(
 		'elementor'                   => 'elementor',
 		'divi-builder'                => 'divi',
 		'beaver-builder-lite-version' => 'beaver-builder',
@@ -40,7 +40,7 @@ final class PageBuilderDetector implements DetectorInterface {
 	/**
 	 * Builder themes: lowercase theme slug => canonical slug and display name.
 	 */
-	private const THEMES = array(
+	public const THEMES = array(
 		'divi'   => array( 'divi', 'Divi' ),
 		'extra'  => array( 'divi', 'Divi (Extra theme)' ),
 		'bricks' => array( 'bricks', 'Bricks' ),

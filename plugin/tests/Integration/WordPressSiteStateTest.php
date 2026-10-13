@@ -48,6 +48,61 @@ final class WordPressSiteStateTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Directory slugs come from WordPress's own update transients, and only
+	 * entries that wordpress.org returned count.
+	 */
+	public function test_reads_directory_slugs_from_update_transients(): void {
+		$this->assertSame(
+			array(
+				'plugins' => array(),
+				'themes'  => array(),
+			),
+			( new WordPressSiteState() )->directory_slugs(),
+			'before any update check'
+		);
+
+		set_site_transient(
+			'update_plugins',
+			(object) array(
+				'response'  => array(
+					'Contact-Form-7/wp-contact-form-7.php' => (object) array(
+						'id'   => 'w.org/plugins/contact-form-7',
+						'slug' => 'contact-form-7',
+					),
+				),
+				'no_update' => array(
+					'hello.php'                     => (object) array(
+						'id'   => 'w.org/plugins/hello-dolly',
+						'slug' => 'hello-dolly',
+					),
+					'acme-premium/acme-premium.php' => (object) array(
+						'id'   => 'updates.acme.example/acme-premium',
+						'slug' => 'acme-premium',
+					),
+				),
+			)
+		);
+		set_site_transient(
+			'update_themes',
+			(object) array(
+				'response'  => array(),
+				'no_update' => array(
+					'astra'      => array( 'url' => 'https://wordpress.org/themes/astra/' ),
+					'acme-child' => array( 'url' => 'https://acme.example/themes/' ),
+				),
+			)
+		);
+
+		$this->assertSame(
+			array(
+				'plugins' => array( 'contact-form-7', 'hello' ),
+				'themes'  => array( 'astra' ),
+			),
+			( new WordPressSiteState() )->directory_slugs()
+		);
+	}
+
+	/**
 	 * No active plugins gives an empty list.
 	 */
 	public function test_no_active_plugins(): void {

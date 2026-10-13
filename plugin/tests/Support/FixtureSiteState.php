@@ -55,6 +55,10 @@ final class FixtureSiteState implements SiteState {
 			'options'      => array(),
 			'w3tc'         => array(),
 			'home_page'    => HomePage::failed( 'http_error' ),
+			'directory'    => array(
+				'plugins' => array(),
+				'themes'  => array(),
+			),
 		);
 	}
 
@@ -160,6 +164,13 @@ final class FixtureSiteState implements SiteState {
 	 */
 	public function home_page(): HomePage {
 		return $this->data['home_page'];
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public function directory_slugs(): array {
+		return $this->data['directory'];
 	}
 
 	/**
