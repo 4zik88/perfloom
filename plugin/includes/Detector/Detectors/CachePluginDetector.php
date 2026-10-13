@@ -27,7 +27,7 @@ final class CachePluginDetector implements DetectorInterface {
 	/**
 	 * Plugin directory slug => canonical slug.
 	 */
-	private const PLUGINS = array(
+	public const PLUGINS = array(
 		'litespeed-cache'         => 'litespeed-cache',
 		'wp-rocket'               => 'wp-rocket',
 		'w3-total-cache'          => 'w3-total-cache',

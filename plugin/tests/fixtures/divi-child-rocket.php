@@ -38,4 +38,8 @@ return array(
 			'cdn_cnames'            => array( 'cdn.acme-dental.example' ),
 		),
 	),
+	'directory'    => array(
+		'plugins' => array( 'autoptimize', 'contact-form-7' ),
+		'themes'  => array(),
+	),
 );

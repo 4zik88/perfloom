@@ -51,13 +51,14 @@
         },
         {
             "family": "theme",
-            "slug": "divi-child",
-            "version": "1.0.0",
+            "slug": null,
+            "version": null,
             "meta": {
                 "block_theme": false,
                 "child_theme": true
             },
-            "settings": null
+            "settings": null,
+            "custom": true
         }
     ],
     "plugins": [

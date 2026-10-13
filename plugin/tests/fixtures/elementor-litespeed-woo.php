@@ -34,4 +34,8 @@ return array(
 		'litespeed.conf.img_optm-auto' => '',
 		'litespeed.conf.img_optm-webp' => 0,
 	),
+	'directory'    => array(
+		'plugins' => array( 'woocommerce', 'elementor', 'litespeed-cache', 'wordpress-seo' ),
+		'themes'  => array( 'hello-elementor' ),
+	),
 );

@@ -246,6 +246,50 @@ final class WordPressSiteState implements SiteState {
 	}
 
 	/**
+	 * {@inheritDoc}
+	 *
+	 * Only entries that came from wordpress.org count: plugins whose `id` is
+	 * `w.org/plugins/...`, themes whose `url` is on wordpress.org. Commercial
+	 * plugins that hook their own update server into the transient are not
+	 * directory plugins.
+	 */
+	public function directory_slugs(): array {
+		$plugins = array();
+		$updates = get_site_transient( 'update_plugins' );
+		if ( is_object( $updates ) ) {
+			foreach ( array( 'response', 'no_update' ) as $list ) {
+				foreach ( (array) ( $updates->$list ?? array() ) as $file => $item ) {
+					$item = (array) $item;
+					// Keyed by plugin file, so the slug is derived the same way as for active plugins
+					// (Hello Dolly is `hello` here, `hello-dolly` on wordpress.org).
+					if ( is_string( $file ) && is_string( $item['id'] ?? null ) && str_starts_with( $item['id'], 'w.org/plugins/' ) ) {
+						$plugins[] = strtolower( PluginInfo::slug_from_file( $file ) );
+					}
+				}
+			}
+		}
+
+		$themes  = array();
+		$updates = get_site_transient( 'update_themes' );
+		if ( is_object( $updates ) ) {
+			foreach ( array( 'response', 'no_update' ) as $list ) {
+				foreach ( (array) ( $updates->$list ?? array() ) as $stylesheet => $item ) {
+					$item = (array) $item;
+					$host = is_string( $item['url'] ?? null ) ? wp_parse_url( $item['url'], PHP_URL_HOST ) : null;
+					if ( 'wordpress.org' === $host && is_string( $stylesheet ) ) {
+						$themes[] = strtolower( $stylesheet );
+					}
+				}
+			}
+		}
+
+		return array(
+			'plugins' => array_values( array_unique( $plugins ) ),
+			'themes'  => array_values( array_unique( $themes ) ),
+		);
+	}
+
+	/**
 	 * Maps a WP_Theme to ThemeInfo.
 	 *
 	 * @param \WP_Theme $theme Theme object.

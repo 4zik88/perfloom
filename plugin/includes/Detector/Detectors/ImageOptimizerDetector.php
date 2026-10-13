@@ -24,7 +24,7 @@ final class ImageOptimizerDetector implements DetectorInterface {
 	/**
 	 * Plugin directory slug => canonical slug.
 	 */
-	private const PLUGINS = array(
+	public const PLUGINS = array(
 		'shortpixel-image-optimiser' => 'shortpixel',
 		'imagify'                    => 'imagify',
 		'wp-smushit'                 => 'smush',
