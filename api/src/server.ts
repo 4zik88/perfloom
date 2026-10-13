@@ -43,6 +43,15 @@ app.log.info(
   'knowledge base loaded',
 );
 
+if (providers.length === 0) {
+  app.log.warn('LLM_PROVIDER is none: audits get rules-only advice');
+} else {
+  // Names and limits only; the keys never reach the log.
+  app.log.info(
+    { chain: providers.map((provider) => ({ model: provider.usageKey, limits: provider.limits })) },
+    'LLM chain ready',
+  );
+}
 if (config.PSI_API_KEY === undefined) {
   app.log.warn('PSI_API_KEY is not set: audits finish without PageSpeed metrics');
 }
