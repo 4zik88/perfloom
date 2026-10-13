@@ -56,7 +56,7 @@ const below = (version: string, limit: number[]): boolean => {
 };
 
 /** One strategy's value for a metric: real-user data when Chrome has it, the lab run otherwise. */
-function metricOf(
+export function metricOf(
   entry: StrategyResult | undefined,
   metric: MetricName,
 ): { source: 'field' | 'lab'; value: Metric } | null {

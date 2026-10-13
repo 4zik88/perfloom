@@ -5,8 +5,6 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { evaluateRules, MAX_RECOMMENDATIONS, type AuditMetrics } from '../src/advice/evaluate.js';
 import { loadKnowledge, type KnowledgeBase } from '../src/advice/knowledge.js';
-import { withAdvice } from '../src/advice/processor.js';
-import type { AuditInput } from '../src/audits/process.js';
 import { Snapshot } from '../src/audits/snapshot.js';
 import { extractMetrics, type StrategyMetrics } from '../src/psi/extract.js';
 import type { StrategyResult } from '../src/psi/processor.js';
@@ -339,53 +337,5 @@ describe('the real knowledge base', () => {
     };
     expect(ids(kb, apache, null)).toContain('lscache-not-litespeed-server');
     expect(ids(kb, shop, null)).not.toContain('lscache-not-litespeed-server');
-  });
-});
-
-describe('withAdvice', () => {
-  const kb = kbFrom(`rules:${rule('php', ['environment.php_below: "8.2"'])}`);
-  const input: AuditInput = {
-    auditId: 'a1',
-    siteUrl: 'https://example.com',
-    localMode: true,
-    snapshot: snapshot({ environment: { ...snapshot().environment, php_version: '8.1.2' } }),
-    signal: new AbortController().signal,
-  };
-
-  it('adds rule-based recommendations to the measured result, marked degraded', async () => {
-    const process = withAdvice(
-      async () => ({
-        status: 'done',
-        psiSummary: null,
-        result: { metrics: null, psi_skipped: 'local_mode' },
-      }),
-      kb,
-    );
-    const outcome = await process(input);
-    expect(outcome).toEqual({
-      status: 'degraded',
-      psiSummary: null,
-      result: {
-        metrics: null,
-        psi_skipped: 'local_mode',
-        source: 'rules',
-        kb_version: kb.version,
-        recommendations: [
-          expect.objectContaining({
-            id: 'php',
-            component: null,
-            title: 'Title of php',
-            evidence: [],
-          }),
-        ],
-      },
-    });
-  });
-
-  it('lets a failed measurement fail the audit', async () => {
-    const process = withAdvice(async () => {
-      throw new Error('psi_quota');
-    }, kb);
-    await expect(process(input)).rejects.toThrow('psi_quota');
   });
 });

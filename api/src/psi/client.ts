@@ -1,6 +1,5 @@
-import { sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
-import { providerUsage } from '../db/schema.js';
+import { recordUsage } from '../db/usage.js';
 import type { Strategy } from './extract.js';
 
 const ENDPOINT = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed';
@@ -32,14 +31,7 @@ export type PsiFetcher = (
 
 /** Counts one request in `provider_usage` for the current UTC minute. */
 export function countRequest(db: Db, provider: string, now = new Date()): void {
-  const iso = now.toISOString();
-  db.insert(providerUsage)
-    .values({ provider, day: iso.slice(0, 10), minuteBucket: iso.slice(11, 16), requests: 1 })
-    .onConflictDoUpdate({
-      target: [providerUsage.provider, providerUsage.day, providerUsage.minuteBucket],
-      set: { requests: sql`${providerUsage.requests} + 1` },
-    })
-    .run();
+  recordUsage(db, provider, now, { requests: 1 });
 }
 
 /** Lighthouse's error code from a PageSpeed error message, e.g. `FAILED_DOCUMENT_REQUEST`. */

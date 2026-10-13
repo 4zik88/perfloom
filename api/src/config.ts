@@ -1,5 +1,25 @@
 import { z } from 'zod';
 
+const optionalSecret = z
+  .string()
+  .optional()
+  .transform((value) => (value ? value : undefined));
+const modelList = z
+  .string()
+  .optional()
+  .transform((value) =>
+    (value ?? '')
+      .split(',')
+      .map((model) => model.trim())
+      .filter((model) => model !== ''),
+  );
+const Limits = z.strictObject({
+  rpm: z.number().positive(),
+  rpd: z.number().positive(),
+  tpm: z.number().positive().optional(),
+  tpd: z.number().positive().optional(),
+});
+
 const ConfigSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   HOST: z.string().default('0.0.0.0'),
@@ -38,6 +58,39 @@ const ConfigSchema = z.object({
     .transform((value) => (value ? value : undefined)),
   /** Audits a site may start in a rolling 24 hours (ARCHITECTURE.md §6.3). */
   AUDITS_PER_SITE_PER_DAY: z.coerce.number().int().min(1).max(1000).default(3),
+  /**
+   * LLM layer (ARCHITECTURE.md §6.1, ADR-006). `none` serves rule-based advice
+   * only. The fallback provider's models are tried in turn after the primary.
+   */
+  LLM_PROVIDER: z.enum(['none', 'cloudflare', 'groq']).default('none'),
+  LLM_MODEL: z.string().optional(),
+  LLM_FALLBACK_PROVIDER: z.enum(['cloudflare', 'groq']).optional(),
+  LLM_FALLBACK_MODELS: modelList,
+  /**
+   * Published free-tier limits per provider, e.g. `{"groq":{"rpm":30,"rpd":1000,"tpm":8000,"tpd":200000}}`.
+   * Merged over the defaults in `src/llm/providers.ts`; free tiers change them without notice.
+   */
+  LLM_LIMITS_JSON: z
+    .string()
+    .optional()
+    .transform((value, ctx) => {
+      if (!value) return {};
+      try {
+        return JSON.parse(value) as unknown;
+      } catch {
+        ctx.addIssue({ code: 'custom', message: 'LLM_LIMITS_JSON is not valid JSON' });
+        return z.NEVER;
+      }
+    })
+    .pipe(z.partialRecord(z.enum(['cloudflare', 'groq']), Limits)),
+  CLOUDFLARE_ACCOUNT_ID: optionalSecret.pipe(
+    z
+      .string()
+      .regex(/^[0-9a-f]{32}$/, 'CLOUDFLARE_ACCOUNT_ID is 32 hex characters')
+      .optional(),
+  ),
+  CLOUDFLARE_AI_TOKEN: optionalSecret,
+  GROQ_API_KEY: optionalSecret,
   /** Password for the owner-only routes (waitlist CSV, site registration); unset or empty disables them. */
   ADMIN_PASSWORD: z
     .string()
@@ -46,11 +99,30 @@ const ConfigSchema = z.object({
     .pipe(z.string().min(16, 'ADMIN_PASSWORD must be at least 16 characters').optional()),
 });
 
+/** A provider named in LLM_PROVIDER or LLM_FALLBACK_PROVIDER must have its credentials. */
+const ConfigWithLlm = ConfigSchema.superRefine((config, ctx) => {
+  for (const provider of new Set([config.LLM_PROVIDER, config.LLM_FALLBACK_PROVIDER])) {
+    if (
+      provider === 'cloudflare' &&
+      (config.CLOUDFLARE_ACCOUNT_ID === undefined || config.CLOUDFLARE_AI_TOKEN === undefined)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['CLOUDFLARE_AI_TOKEN'],
+        message: 'cloudflare needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_TOKEN',
+      });
+    }
+    if (provider === 'groq' && config.GROQ_API_KEY === undefined) {
+      ctx.addIssue({ code: 'custom', path: ['GROQ_API_KEY'], message: 'groq needs GROQ_API_KEY' });
+    }
+  }
+});
+
 export type Config = z.infer<typeof ConfigSchema>;
 
 /** Parses and validates configuration. Throws at boot on invalid values. */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const result = ConfigSchema.safeParse(env);
+  const result = ConfigWithLlm.safeParse(env);
   if (!result.success) {
     throw new Error(`Invalid configuration:\n${z.prettifyError(result.error)}`);
   }

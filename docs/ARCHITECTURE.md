@@ -138,8 +138,8 @@ Built in week 4 (`api/src/routes/audits.ts`, `api/src/jobs/`):
   site. Every answer of both routes is `no-store`.
 - The worker runs inside the API process: 2 jobs at a time, polling the
   `jobs` table every second and woken at once when a job is queued. Each run
-  has 3 minutes; a failed or timed-out run is retried after 30 s, then 60 s
-  (3 attempts). A permanent error (missing audit, bad payload, unknown job
+  has 7 minutes (PageSpeed up to about 4, advice up to 90 s); a failed or
+  timed-out run is retried after 30 s, then 60 s (3 attempts). A permanent error (missing audit, bad payload, unknown job
   type) fails at once. While retrying, the audit shows `queued`; after the
   last attempt it is `failed` with a short code in `error`, never a message.
 - Recovery: a running job renews its lease (`locked_at`) every 15 s. A job
@@ -171,9 +171,11 @@ Built in week 4 (`api/src/routes/audits.ts`, `api/src/jobs/`):
   `degraded`. Local-mode sites skip PageSpeed (`psi_skipped: "local_mode"`),
   and without `PSI_API_KEY` audits finish `degraded` with
   `psi_skipped: "not_configured"`. The advice step (week 5) then adds
-  `source`, `kb_version` and `recommendations` (§7). Until the LLM layer
-  arrives, `source` is `"rules"` and every audit finishes `degraded`
-  (§6.2, layer 3).
+  `source` (`llm`, `cache` or `rules`), `kb_version`, `summary` (not for
+  rules) and `recommendations` (§6.2, §7), and the audit row records the
+  fingerprint, source, provider, model and tokens. A rules-only result with
+  recommendations finishes `degraded`; when no rule fires there is nothing
+  to rank and the model is not called.
 - The snapshot schema is a contract with the plugin: the plugin writes its
   fixtures' snapshots to `plugin/tests/fixtures/snapshots/*.json` and fails
   if its output changes; the API validates the same files against its
@@ -467,33 +469,56 @@ interface CompletionResult {
 - One file per provider under `api/src/llm/providers/`. Providers that speak
   the OpenAI-compatible protocol (Groq, OpenRouter, Ollama, Cloudflare's
   compat endpoint) share one base class; Gemini and Anthropic get their own.
-- Selection by env: `LLM_PROVIDER`, `LLM_MODEL`, optional
-  `LLM_FALLBACK_PROVIDER`/`LLM_FALLBACK_MODELS` (comma-separated, rotated
-  as each hits its daily cap). MVP values per `DECISIONS.md` ADR-006:
-  `cloudflare` / `@cf/openai/gpt-oss-120b` primary, `groq` /
-  `gpt-oss-120b,gpt-oss-20b,qwen3.8-27b` fallback. Switching to Claude later
-  is a config change plus an API key.
-- Published limits are config too (`LLM_LIMITS_JSON` or per-provider env),
-  never constants in code, because free tiers change them without notice.
+- Selection by env (`api/src/llm/providers.ts`): `LLM_PROVIDER` (`none`,
+  the default, serves rules only), `LLM_MODEL`, optional
+  `LLM_FALLBACK_PROVIDER` and `LLM_FALLBACK_MODELS` (comma-separated, tried
+  in turn). A configured provider without its credentials
+  (`CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_AI_TOKEN`, `GROQ_API_KEY`) stops the
+  API at boot. Production per ADR-006: `cloudflare` /
+  `@cf/openai/gpt-oss-120b` primary, `groq` /
+  `openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-27b` fallback (Groq's
+  ids carry a vendor prefix). Switching to Claude later is a provider file,
+  a config change and an API key.
+- Both providers use one OpenAI-compatible client with structured output
+  (`response_format: json_schema`). Per-model options, tested against each
+  model on 2026-10-13: gpt-oss takes strict schemas and
+  `reasoning_effort: low`; Qwen 3 takes the schema without strict mode and
+  `reasoning_effort: none`.
+- Published limits are config too (`LLM_LIMITS_JSON` over the defaults in
+  `providers.ts`), because free tiers change them without notice.
 - The *prompt* is versioned (`PROMPT_VERSION`) and lives in
-  `api/src/llm/prompts/audit.v1.ts`. The knowledge layer is versioned
-  (`kb_version` from the YAML file). Both are part of the cache key.
+  `api/src/llm/prompts/audit.v1.ts`, together with the allow-list mapper
+  that builds the model's whole input: stack slugs with major.minor
+  versions, settings and `meta` flags; PHP and WordPress major.minor, server
+  product, object cache, a plugin-count bucket; each metric's rating and
+  whether it comes from real users or the lab; and the candidate rules with
+  their evidence as ratings and finding ids. No address, no raw metric
+  values, no page counts.
+- The model's job is narrow: return every candidate once, best first, with a
+  one- or two-sentence reason for this site, plus a short summary. It cannot
+  add fixes or change steps: the structured-output schema limits ids to the
+  candidates, and the answer is validated again (each id exactly once). The
+  steps and caveats always come from the knowledge base.
 
 ### 6.2 Three-layer result strategy
 
 Recommendations are produced in this order; each layer only runs if the
 previous one cannot answer.
 
-1. **Fingerprint cache** (`llm_cache`): `fingerprint = sha256(sorted
-   components with major.minor versions + settings whitelist + CWV buckets
-   (good / needs-improvement / poor per metric per strategy) + prompt_version
-   + kb_version)`. Two different sites with the same stack and the same CWV
-   buckets get the same recommendations, which is exactly right because the
-   LLM never saw anything site-specific. TTL 14 days. Expected hit rate grows
-   quickly: the WordPress stack space is large but heavily clustered.
-2. **LLM call** with structured output, validated with zod. Invalid JSON →
-   one retry with a "repair" instruction → otherwise fall to layer 3. 429 /
-   quota → fallback provider if configured → otherwise layer 3.
+1. **Fingerprint cache** (`llm_cache`): `fingerprint = sha256(prompt_version
+   + kb_version + the model's whole anonymised input)` (§6.1). Two sites with
+   the same stack (major.minor versions), the same settings and the same
+   ratings get the same input, so the same fingerprint, which is exactly
+   right because the LLM never saw anything site-specific. TTL 14 days; a
+   hit increments `hits`. The cache stores the model's order, reasons and
+   summary only; each audit's recommendations take their evidence values
+   from that audit's own measurements.
+2. **LLM call** with structured output, validated with zod. Invalid answer →
+   one retry in the same conversation with the problem spelled out
+   (`repairMessage`) → otherwise the next provider. 429, outage, timeout or
+   an answer cut off at the token limit → the next provider. A provider over
+   its quota margin is skipped without a call. A rejected key or request is
+   logged as an error. All of it within 90 s; when nothing works, layer 3.
 3. **Rules-only** (`source: "rules"`): the knowledge layer itself is a list of
    `{ when: <component/setting/metric predicate>, recommendation: {...} }`
    entries. Evaluated deterministically, they yield a correct but less
