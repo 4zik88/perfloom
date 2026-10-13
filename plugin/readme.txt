@@ -14,11 +14,34 @@ Stack-aware performance audits for WordPress: recommendations for the theme, pag
 
 Perfloom detects your theme, page builder, cache and optimisation plugins, CDN and image optimiser, and explains what to change in those exact tools to improve Core Web Vitals.
 
-This is an early development version. It adds a page under Tools → Perfloom and does not run audits yet.
+This is an early development version. Audits run from Tools → Perfloom: the plugin measures the site with Google PageSpeed Insights through the Perfloom service and lists what to change, step by step, ranked by expected impact. Each recommendation can be rated as helpful or not.
 
 == External services ==
 
-This version makes no external requests. Later versions will connect to the Perfloom API only after you explicitly opt in; this section will then list exactly what is sent, when, and to whom.
+Nothing is sent until an administrator clicks "Agree and run first audit" on Tools → Perfloom, which first shows the full list below, field by field.
+
+= Perfloom API (api.perfloom.com) =
+
+Used to run audits. Sent when an administrator runs an audit, re-checks after a fix, or rates a recommendation:
+
+* the site address (to register the site and to have it measured);
+* the public slugs and versions of the active theme and plugins, with custom theme and plugin names replaced by "custom";
+* yes/no settings of supported cache and optimisation plugins (page cache, minify, combine, defer, delay, unused CSS removal, lazy loading);
+* PHP, WordPress and web server versions, whether a persistent object cache and multisite are in use, and the number of active plugins;
+* counts from the public home page (HTML size, number of elements, scripts and stylesheets);
+* votes on recommendations.
+
+On first use the service also requests a one-time verification URL on this site, to confirm the plugin is installed there. Never sent: posts, pages, users, e-mail addresses, the site title, passwords, licence keys or visitor data.
+
+Privacy policy: https://perfloom.com/privacy.html
+
+= Google PageSpeed Insights (via the Perfloom API) =
+
+The Perfloom service asks Google PageSpeed Insights to measure the site's public home page, so Google receives the site address and loads that page. The plugin does not contact Google itself. Google's terms: https://developers.google.com/terms and privacy policy: https://policies.google.com/privacy
+
+= AI model providers (via the Perfloom API) =
+
+To rank the recommendations, the Perfloom service sends the technical list above without the site address, with versions shortened to major.minor and speed numbers as ratings (good, needs improvement, poor), to Cloudflare Workers AI or Groq. The plugin does not contact them itself.
 
 == Changelog ==
 

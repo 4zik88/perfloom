@@ -1,0 +1,151 @@
+/* Tools › Perfloom. Core admin look; only what core markup does not cover. */
+
+.perfloom .perfloom-card {
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	padding: 12px 16px;
+	margin: 16px 0;
+	max-width: 960px;
+}
+
+.perfloom .perfloom-opt-in ul.perfloom-recipients {
+	list-style: disc;
+	padding-left: 20px;
+}
+
+.perfloom .perfloom-fields table code {
+	font-size: 12px;
+}
+
+.perfloom .perfloom-actions {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+	gap: 12px 24px;
+}
+
+.perfloom .perfloom-action .description {
+	margin-top: 6px;
+}
+
+.perfloom .perfloom-limit {
+	grid-column: 1 / -1;
+	margin: 0;
+}
+
+.perfloom .perfloom-progress {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	max-width: 960px;
+}
+
+.perfloom .perfloom-progress .spinner {
+	float: none;
+	margin: 0;
+}
+
+.perfloom .perfloom-result,
+.perfloom .perfloom-history,
+.perfloom .perfloom-metrics,
+.perfloom .notice.inline {
+	max-width: 960px;
+}
+
+.perfloom .perfloom-metrics td strong {
+	margin-right: 4px;
+}
+
+.perfloom .perfloom-source {
+	display: block;
+	color: #646970;
+	font-size: 12px;
+}
+
+.perfloom .perfloom-rating,
+.perfloom .perfloom-tag {
+	display: inline-block;
+	padding: 1px 8px;
+	border-radius: 10px;
+	font-size: 12px;
+	line-height: 1.6;
+	background: #f0f0f1;
+	color: #1d2327;
+	margin-right: 4px;
+}
+
+.perfloom .perfloom-rating--good { background: #d7f0dd; color: #0a5c2b; }
+.perfloom .perfloom-rating--needs_improvement { background: #fcf0d1; color: #6b4a00; }
+.perfloom .perfloom-rating--poor { background: #facfd2; color: #8a1f1f; }
+
+.perfloom .perfloom-impact--high { background: #facfd2; color: #8a1f1f; }
+.perfloom .perfloom-impact--medium { background: #fcf0d1; color: #6b4a00; }
+.perfloom .perfloom-impact--low { background: #e5f0f8; color: #0a4b78; }
+
+.perfloom .perfloom-tag--fresh {
+	background: #e5f0f8;
+	color: #0a4b78;
+	margin-left: 8px;
+	vertical-align: middle;
+}
+
+.perfloom .perfloom-recommendations {
+	margin-left: 0;
+	list-style: none;
+}
+
+.perfloom .perfloom-recommendation h4 {
+	margin: 4px 0 8px;
+	font-size: 15px;
+}
+
+.perfloom .perfloom-number {
+	color: #646970;
+}
+
+.perfloom .perfloom-why {
+	font-size: 14px;
+}
+
+.perfloom .perfloom-recommendation ol,
+.perfloom .perfloom-caveats ul {
+	margin-left: 20px;
+}
+
+.perfloom .perfloom-caveats ul {
+	list-style: disc;
+}
+
+.perfloom .perfloom-caveats {
+	border-left: 4px solid #dba617;
+	padding: 4px 12px;
+	background: #fcf9e8;
+	margin: 8px 0;
+}
+
+.perfloom .perfloom-votes {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	color: #646970;
+}
+
+.perfloom .perfloom-vote[aria-pressed="true"] {
+	background: #2271b1;
+	border-color: #2271b1;
+	color: #fff;
+}
+
+.perfloom .perfloom-attribution {
+	margin-top: 16px;
+}
+
+.perfloom .perfloom-stack {
+	margin-top: 32px;
+}
+
+.perfloom .perfloom-stack > summary {
+	cursor: pointer;
+	font-weight: 600;
+}

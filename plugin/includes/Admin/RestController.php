@@ -138,15 +138,23 @@ final class RestController {
 	 * GET /perfloom/v1/audits: the opt-in and registration state, and the kept audits.
 	 */
 	public function list_audits(): WP_REST_Response {
+		return self::no_store( self::state() );
+	}
+
+	/**
+	 * The opt-in and registration state and the kept audits; also handed to
+	 * the admin page's script on load.
+	 *
+	 * @return array{consented: bool, registered: bool, local_mode: bool, local_reason: string|null, audits: list<array<string, mixed>>}
+	 */
+	public static function state(): array {
 		$reason = Settings::get( 'local_reason' );
-		return self::no_store(
-			array(
-				'consented'    => Runner::consented(),
-				'registered'   => Client::registered(),
-				'local_mode'   => true === Settings::get( 'local_mode' ),
-				'local_reason' => is_string( $reason ) ? $reason : null,
-				'audits'       => History::latest(),
-			)
+		return array(
+			'consented'    => Runner::consented(),
+			'registered'   => Client::registered(),
+			'local_mode'   => true === Settings::get( 'local_mode' ),
+			'local_reason' => is_string( $reason ) ? $reason : null,
+			'audits'       => History::latest(),
 		);
 	}
 

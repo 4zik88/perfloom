@@ -7,11 +7,14 @@
 
 namespace Perfloom\Admin;
 
+use Perfloom\Api\Payload;
+use Perfloom\Audit\Runner;
 use Perfloom\Detector\Family;
 use Perfloom\Detector\HomePage;
 use Perfloom\Detector\Snapshot;
 use Perfloom\Detector\StackDetector;
 
+use const Perfloom\PLUGIN_FILE;
 use const Perfloom\VERSION;
 
 defined( 'ABSPATH' ) || exit;
@@ -25,10 +28,43 @@ final class Page {
 	public const CAPABILITY = 'manage_options';
 
 	/**
+	 * Hook suffix WordPress gives a Tools sub-page.
+	 */
+	public const HOOK = 'tools_page_perfloom';
+
+	/**
 	 * Hooks the page into the admin menu.
 	 */
 	public function register(): void {
 		add_action( 'admin_menu', array( $this, 'add_menu' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
+	}
+
+	/**
+	 * Loads the page's script and styles, on this page only (ADR-010: plain
+	 * JS and CSS, no build step).
+	 *
+	 * @param string $hook_suffix Current admin page.
+	 */
+	public function enqueue( string $hook_suffix ): void {
+		if ( self::HOOK !== $hook_suffix || ! current_user_can( self::CAPABILITY ) ) {
+			return;
+		}
+		$base = plugin_dir_url( PLUGIN_FILE ) . 'assets/';
+		wp_enqueue_style( 'perfloom-admin', $base . 'admin.css', array(), VERSION );
+		wp_enqueue_script( 'perfloom-admin', $base . 'admin.js', array(), VERSION, true );
+		wp_localize_script(
+			'perfloom-admin',
+			'perfloomAdmin',
+			array(
+				'root'    => esc_url_raw( rest_url( RestController::NAMESPACE . '/' ) ),
+				'nonce'   => wp_create_nonce( 'wp_rest' ),
+				// Dates in the admin's WordPress language, not the browser's.
+				'locale'  => str_replace( '_', '-', get_user_locale() ),
+				'state'   => RestController::state(),
+				'strings' => Strings::all(),
+			)
+		);
 	}
 
 	/**
@@ -52,9 +88,10 @@ final class Page {
 			return;
 		}
 
-		$snapshot = StackDetector::for_current_site()->snapshot();
+		$snapshot  = StackDetector::for_current_site()->snapshot();
+		$consented = Runner::consented();
 		?>
-		<div class="wrap">
+		<div class="wrap perfloom">
 			<h1><?php esc_html_e( 'Perfloom', 'perfloom' ); ?></h1>
 			<p class="perfloom-version">
 				<?php
@@ -67,8 +104,76 @@ final class Page {
 				);
 				?>
 			</p>
-			<p><?php esc_html_e( 'Audits arrive in the next releases. Below is what Perfloom detects on this site today; nothing is sent anywhere.', 'perfloom' ); ?></p>
-			<?php $this->render_snapshot( $snapshot ); ?>
+			<noscript><div class="notice notice-error inline"><p><?php esc_html_e( 'Audits need JavaScript in this browser.', 'perfloom' ); ?></p></div></noscript>
+
+			<?php $this->render_opt_in( $consented ); ?>
+			<?php $this->render_audit_panel( $consented ); ?>
+
+			<details class="perfloom-stack">
+				<summary><?php esc_html_e( 'What Perfloom detected on this site', 'perfloom' ); ?></summary>
+				<?php $this->render_snapshot( $snapshot ); ?>
+			</details>
+		</div>
+		<?php
+	}
+
+	/**
+	 * The opt-in screen: what is sent, to whom, and the one button that agrees
+	 * (ADR-013). The field list comes from Payload::fields(), so it is always
+	 * exactly what the plugin sends.
+	 *
+	 * @param bool $consented Whether the admin already agreed.
+	 */
+	private function render_opt_in( bool $consented ): void {
+		?>
+		<div class="perfloom-card perfloom-opt-in" <?php echo $consented ? 'hidden' : ''; ?>>
+			<h2><?php esc_html_e( 'Before the first audit', 'perfloom' ); ?></h2>
+			<p><?php esc_html_e( 'An audit sends a description of this site to the Perfloom service, which measures its speed and returns recommendations for the tools it uses. Nothing is sent until you agree below.', 'perfloom' ); ?></p>
+			<ul class="perfloom-recipients">
+				<li><strong><?php esc_html_e( 'Perfloom service (api.perfloom.com):', 'perfloom' ); ?></strong> <?php esc_html_e( 'this site\'s address and the technical list below.', 'perfloom' ); ?></li>
+				<li><strong><?php esc_html_e( 'Google PageSpeed Insights:', 'perfloom' ); ?></strong> <?php esc_html_e( 'only the site address, sent by the Perfloom service; Google loads the public home page to measure it.', 'perfloom' ); ?></li>
+				<li><strong><?php esc_html_e( 'The AI model that ranks the advice:', 'perfloom' ); ?></strong> <?php esc_html_e( 'the technical list without the site address, with versions shortened and speed numbers as ratings only.', 'perfloom' ); ?></li>
+				<li><strong><?php esc_html_e( 'Never sent:', 'perfloom' ); ?></strong> <?php esc_html_e( 'posts, pages, users, e-mail addresses, the site title, passwords, licence keys or visitor data. Custom theme and plugin names are hidden.', 'perfloom' ); ?></li>
+			</ul>
+			<details class="perfloom-fields">
+				<summary><?php esc_html_e( 'The technical list, field by field', 'perfloom' ); ?></summary>
+				<table class="widefat striped">
+					<tbody>
+						<?php foreach ( Payload::fields() as $path => $description ) : ?>
+							<tr><td><code><?php echo esc_html( $path ); ?></code></td><td><?php echo esc_html( $description ); ?></td></tr>
+						<?php endforeach; ?>
+					</tbody>
+				</table>
+			</details>
+			<p>
+				<button type="button" class="button button-primary perfloom-agree"><?php esc_html_e( 'Agree and run first audit', 'perfloom' ); ?></button>
+			</p>
+		</div>
+		<?php
+	}
+
+	/**
+	 * The two audit buttons with when to use each, and the areas the script fills.
+	 *
+	 * @param bool $consented Whether the admin already agreed.
+	 */
+	private function render_audit_panel( bool $consented ): void {
+		?>
+		<div class="perfloom-audit" <?php echo $consented ? '' : 'hidden'; ?>>
+			<div class="perfloom-card perfloom-actions">
+				<div class="perfloom-action">
+					<button type="button" class="button button-primary perfloom-run" data-fresh="0"><?php esc_html_e( 'Run audit', 'perfloom' ); ?></button>
+					<p class="description"><?php esc_html_e( 'A full check of the site. If Google PageSpeed measured it in the last 24 hours, those numbers are reused.', 'perfloom' ); ?></p>
+				</div>
+				<div class="perfloom-action">
+					<button type="button" class="button perfloom-run" data-fresh="1"><?php esc_html_e( 'Re-check after a fix', 'perfloom' ); ?></button>
+					<p class="description"><?php esc_html_e( 'Use it after you changed something from the recommendations: PageSpeed measures the site again, so you see whether the fix helped. Purge your page cache first.', 'perfloom' ); ?></p>
+				</div>
+				<p class="perfloom-limit description"><?php esc_html_e( 'Each site can run 3 audits in 24 hours, re-checks included.', 'perfloom' ); ?></p>
+			</div>
+			<div class="perfloom-status" role="status" aria-live="polite"></div>
+			<div class="perfloom-result"></div>
+			<div class="perfloom-history"></div>
 		</div>
 		<?php
 	}
