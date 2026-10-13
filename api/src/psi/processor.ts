@@ -35,7 +35,8 @@ const urlHash = (url: string): string => createHash('sha256').update(url).digest
 /**
  * The audit processor with PageSpeed: mobile, then desktop (one at a time, so
  * two concurrent audits never exceed two PageSpeed requests), each served from
- * a 24-hour cache when possible. Local-mode sites skip PageSpeed. The advice
+ * a 24-hour cache when possible, unless the audit asks for fresh metrics.
+ * Local-mode sites skip PageSpeed. The advice
  * step adds the recommendations.
  */
 export function createPsiProcessor({
@@ -43,7 +44,7 @@ export function createPsiProcessor({
   fetchPsi,
   now = () => new Date(),
 }: PsiProcessorOptions): AuditProcessor<MetricsResult> {
-  const cached = (hash: string, strategy: Strategy, time: Date) =>
+  const cached = (hash: string, strategy: Strategy, after: string) =>
     db
       .select()
       .from(psiCache)
@@ -51,12 +52,12 @@ export function createPsiProcessor({
         and(
           eq(psiCache.urlHash, hash),
           eq(psiCache.strategy, strategy),
-          gt(psiCache.fetchedAt, new Date(time.getTime() - CACHE_MS).toISOString()),
+          gt(psiCache.fetchedAt, after),
         ),
       )
       .get();
 
-  return async ({ siteUrl, localMode, signal }) => {
+  return async ({ siteUrl, localMode, createdAt, fresh, signal }) => {
     if (localMode) {
       return {
         status: 'done',
@@ -68,8 +69,9 @@ export function createPsiProcessor({
     const hash = urlHash(siteUrl);
     const results: StrategyResult[] = [];
     for (const strategy of STRATEGIES) {
-      const time = now();
-      const hit = cached(hash, strategy, time);
+      const dayAgo = new Date(now().getTime() - CACHE_MS).toISOString();
+      // A re-check after a fix reuses only what this audit measured itself (on a retry).
+      const hit = cached(hash, strategy, fresh && createdAt > dayAgo ? createdAt : dayAgo);
       if (hit) {
         results.push({
           ...(JSON.parse(hit.metricsJson) as StrategyMetrics),

@@ -115,10 +115,33 @@ export const audits = sqliteTable(
     model: text('model'),
     tokensIn: integer('tokens_in'),
     tokensOut: integer('tokens_out'),
+    /** Asked for after a fix: PageSpeed measures again instead of serving the 24-hour cache. */
+    fresh: integer('fresh', { mode: 'boolean' }).notNull().default(false),
     createdAt: createdAt(),
     finishedAt: text('finished_at'),
   },
   (table) => [index('audits_site_created_idx').on(table.siteId, table.createdAt)],
+);
+
+/**
+ * A thumbs up or down on one recommendation of one audit (ARCHITECTURE.md §2.3).
+ * Voting again on the same recommendation replaces the vote.
+ */
+export const feedback = sqliteTable(
+  'feedback',
+  {
+    id: text('id').primaryKey(),
+    auditId: text('audit_id')
+      .notNull()
+      .references(() => audits.id, { onDelete: 'cascade' }),
+    /** The knowledge-base rule id, as in the audit's recommendations. */
+    recommendationId: text('recommendation_id').notNull(),
+    vote: text('vote', { enum: ['up', 'down'] }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex('feedback_audit_recommendation_unique').on(table.auditId, table.recommendationId),
+  ],
 );
 
 /**

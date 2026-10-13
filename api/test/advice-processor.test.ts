@@ -70,6 +70,8 @@ const input = (overrides: Partial<AuditInput> = {}): AuditInput => ({
   siteUrl: 'https://private-client.example',
   localMode: false,
   snapshot: SHOP,
+  createdAt: '2026-10-27T09:59:00.000Z',
+  fresh: false,
   signal: new AbortController().signal,
   ...overrides,
 });

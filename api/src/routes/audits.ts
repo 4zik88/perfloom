@@ -5,12 +5,20 @@ import { z } from 'zod';
 import { Snapshot } from '../audits/snapshot.js';
 import type { Config } from '../config.js';
 import type { Db } from '../db/client.js';
-import { audits } from '../db/schema.js';
+import { audits, feedback } from '../db/schema.js';
 import { createRateLimiter, type RateLimiter } from '../http/rate-limit.js';
 import { enqueue } from '../jobs/queue.js';
 import { authenticateSite, type Site } from '../sites/auth.js';
 
-const AuditBody = z.strictObject({ snapshot: Snapshot });
+const AuditBody = z.strictObject({
+  snapshot: Snapshot,
+  /** "Re-check after a fix": measure again instead of serving the 24-hour PageSpeed cache. */
+  fresh: z.boolean().optional(),
+});
+const FeedbackBody = z.strictObject({
+  recommendation_id: z.string().min(1).max(100),
+  vote: z.enum(['up', 'down']),
+});
 const AuditParams = z.object({ id: z.uuid() });
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -30,10 +38,11 @@ export interface AuditRouteOptions {
   /** Called after a job is queued, so the worker picks it up without waiting for its next poll. */
   onJobQueued?: () => void;
   pollLimiter?: RateLimiter;
+  feedbackLimiter?: RateLimiter;
   now?: () => Date;
 }
 
-/** POST /v1/audits and GET /v1/audits/:id (ARCHITECTURE.md §2.2), authenticated by site key. */
+/** POST /v1/audits, GET /v1/audits/:id and their feedback (ARCHITECTURE.md §2.2), authenticated by site key. */
 export function auditRoutes(
   app: FastifyInstance,
   {
@@ -41,6 +50,7 @@ export function auditRoutes(
     db,
     onJobQueued = () => undefined,
     pollLimiter = createRateLimiter({ limit: 120, windowMs: 60_000 }),
+    feedbackLimiter = createRateLimiter({ limit: 60, windowMs: 60_000 }),
     now = () => new Date(),
   }: AuditRouteOptions,
 ): void {
@@ -90,6 +100,7 @@ export function auditRoutes(
           id: auditId,
           siteId: site.id,
           snapshotJson: JSON.stringify(parsed.data.snapshot),
+          fresh: parsed.data.fresh ?? false,
           createdAt: time.toISOString(),
         })
         .run();
@@ -108,7 +119,10 @@ export function auditRoutes(
     }
 
     onJobQueued();
-    request.log.info({ localMode: site.localMode }, 'audit queued');
+    request.log.info(
+      { localMode: site.localMode, fresh: parsed.data.fresh ?? false },
+      'audit queued',
+    );
     return reply
       .code(202)
       .send({ ok: true, audit_id: auditId, status: 'queued', eta_seconds: etaSeconds(site) });
@@ -146,5 +160,59 @@ export function auditRoutes(
       result: audit.resultJson === null ? null : (JSON.parse(audit.resultJson) as unknown),
       error: audit.error,
     });
+  });
+  app.post('/v1/audits/:id/feedback', { bodyLimit: 1024, ...noStore }, async (request, reply) => {
+    const site = authenticateSite(db, request.headers.authorization, now());
+    if (!site) return unauthorised(reply);
+
+    const limit = feedbackLimiter.hit(site.id);
+    if (!limit.allowed) {
+      return reply
+        .code(429)
+        .header('retry-after', String(limit.retryAfterSeconds))
+        .send({ ok: false, error: 'rate_limited' });
+    }
+
+    const params = AuditParams.safeParse(request.params);
+    const auditId = params.success ? params.data.id : null;
+    const audit =
+      auditId === null
+        ? undefined
+        : db
+            .select({ resultJson: audits.resultJson })
+            .from(audits)
+            .where(and(eq(audits.id, auditId), eq(audits.siteId, site.id)))
+            .get();
+    if (auditId === null || !audit) return reply.code(404).send({ ok: false, error: 'not_found' });
+
+    const parsed = FeedbackBody.safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ ok: false, error: 'invalid_body' });
+
+    // Only the recommendations this audit actually showed can be voted on.
+    const shown =
+      audit.resultJson === null
+        ? []
+        : ((JSON.parse(audit.resultJson) as { recommendations?: { id: string }[] })
+            .recommendations ?? []);
+    if (!shown.some((entry) => entry.id === parsed.data.recommendation_id)) {
+      return reply.code(422).send({ ok: false, error: 'unknown_recommendation' });
+    }
+
+    const { recommendation_id: recommendationId, vote } = parsed.data;
+    db.insert(feedback)
+      .values({
+        id: randomUUID(),
+        auditId,
+        recommendationId,
+        vote,
+        createdAt: now().toISOString(),
+      })
+      .onConflictDoUpdate({
+        target: [feedback.auditId, feedback.recommendationId],
+        set: { vote, createdAt: now().toISOString() },
+      })
+      .run();
+    request.log.info({ vote }, 'feedback stored');
+    return reply.send({ ok: true });
   });
 }

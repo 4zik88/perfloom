@@ -10,6 +10,10 @@ export interface AuditInput {
   siteUrl: string;
   localMode: boolean;
   snapshot: Snapshot;
+  /** When the audit was requested (ISO 8601). */
+  createdAt: string;
+  /** Requested after a fix: metrics measured before `createdAt` must not be reused. */
+  fresh: boolean;
   /** Aborts when the job runs out of time or the worker stops; pass it to outbound requests. */
   signal: AbortSignal;
 }
@@ -56,6 +60,8 @@ export function createAuditJobHandler(db: Db, process: AuditProcessor): JobHandl
           snapshotJson: audits.snapshotJson,
           siteUrl: sites.siteUrl,
           localMode: sites.localMode,
+          createdAt: audits.createdAt,
+          fresh: audits.fresh,
         })
         .from(audits)
         .innerJoin(sites, eq(audits.siteId, sites.id))
@@ -69,6 +75,8 @@ export function createAuditJobHandler(db: Db, process: AuditProcessor): JobHandl
         siteUrl: row.siteUrl,
         localMode: row.localMode,
         snapshot: JSON.parse(row.snapshotJson) as Snapshot,
+        createdAt: row.createdAt,
+        fresh: row.fresh,
         signal,
       });
       // Only while this run still owns the audit: after a time-out it may already be

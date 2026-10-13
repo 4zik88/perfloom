@@ -109,7 +109,7 @@ polls.
 
 ```
 Plugin                                      API
-  │ POST /v1/audits {snapshot}               │
+  │ POST /v1/audits {snapshot, fresh?}       │
   │ ─────────────────────────────────────▶   │  validate, enqueue job
   │ ◀─ 202 {audit_id, status:"queued",       │
   │        eta_seconds, served_from_cache?}  │
@@ -136,6 +136,16 @@ Built in week 4 (`api/src/routes/audits.ts`, `api/src/jobs/`):
   result, error }` for the site's own audits; another site's audit is a 404,
   the same as a missing one. Polling is limited to 120 requests a minute per
   site. Every answer of both routes is `no-store`.
+- `"fresh": true` on `POST /v1/audits` is the plugin's *Re-check after a
+  fix* button: PageSpeed measures again instead of serving the 24-hour
+  cache, while a retry of the same audit still reuses what that audit
+  measured. It counts toward the daily limit like any audit. *Run audit*
+  omits it.
+- `POST /v1/audits/:id/feedback {recommendation_id, vote: "up"|"down"}`
+  (week 6) stores one vote per recommendation of the site's own audit;
+  voting again replaces it. Only ids in that audit's `recommendations` are
+  accepted (`422 unknown_recommendation`, also while the audit has no
+  result yet); another site's audit is a 404. 60 votes a minute per site.
 - The worker runs inside the API process: 2 jobs at a time, polling the
   `jobs` table every second and woken at once when a job is queued. Each run
   has 7 minutes (PageSpeed up to about 4, advice up to 90 s); a failed or
@@ -196,7 +206,7 @@ calls the plugin's own REST namespace (`perfloom/v1/...`, nonce-protected,
 | `POST` | `/v1/sites` | register site, verify, issue key (10 per IP per hour) |
 | `POST` | `/v1/audits` | submit snapshot, get `audit_id` (site key; 3 per site per rolling 24 h) |
 | `GET` | `/v1/audits/:id` | poll status / fetch result (site key; own audits only) |
-| `POST` | `/v1/audits/:id/feedback` | thumbs up/down per recommendation |
+| `POST` | `/v1/audits/:id/feedback` | thumbs up/down per recommendation (site key; own audits only) |
 | `POST` | `/v1/waitlist` | landing page forms (no auth; honeypot, 5 per IP per 10 min; repeat signups get the same 202) |
 | `POST` | `/v1/landing/events` | anonymous daily counters for page views and the two buttons (no IP, no cookie) |
 | `POST` | `/v1/admin/sites` | owner-only registration without the challenge (HTTP Basic, `ADMIN_PASSWORD`) |
@@ -419,11 +429,13 @@ sites            id, site_url, key_hash (unique), verification(plugin|owner|none
 audits           id, site_id, status(queued|running|done|failed|degraded),
                  snapshot_json, psi_summary_json, result_json, error,
                  created_at, finished_at; week 5 adds fingerprint,
-                 source(llm|cache|rules), provider, model, tokens_in, tokens_out
+                 source(llm|cache|rules), provider, model, tokens_in, tokens_out;
+                 week 6 adds fresh (re-check after a fix)
 llm_cache        fingerprint (pk), result_json, provider, model,
                  prompt_version, kb_version, created_at, hits
 psi_cache        url_hash (sha256 of the address) + strategy (pk), metrics_json, fetched_at
-feedback         id, audit_id, recommendation_id, vote, created_at
+feedback         id, audit_id, recommendation_id, vote, created_at;
+                 unique (audit_id, recommendation_id), a new vote replaces the old
 provider_usage   provider, day, minute_bucket, requests, tokens_in, tokens_out
 waitlist         id, email, interest (plugin|agency), sites_bucket, source, created_at; unique (email, interest)
 landing_events   day + event (pk), count   — anonymous daily counters: view, cta_plugin, cta_agency
@@ -548,7 +560,8 @@ not given.
   returns `429 daily_limit` with `retry_after` (seconds until the slot
   opens) and `limit`, and the plugin shows a plain message. Planned with the
   caches: audits served from cache count as 1/3.
-- PSI: one call per URL per strategy per 24 h (cache), `category=performance`
+- PSI: one call per URL per strategy per 24 h (cache; a re-check after a fix
+  bypasses it), `category=performance`
   only, one strategy at a time per audit and 2 audits at once, so at most 2
   concurrent requests per process (up to 4 for the minute two containers
   overlap during a deploy; undocumented throttling appears around 4–5).
