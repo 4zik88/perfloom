@@ -90,8 +90,7 @@ export const landingEvents = sqliteTable(
 
 /**
  * One audit request from a site: the snapshot it sent and, once the worker is
- * done, the result. Columns for the LLM layer (fingerprint, source, provider,
- * tokens) arrive with it in week 5.
+ * done, the result, with where its advice came from (ARCHITECTURE.md §6.2).
  */
 export const audits = sqliteTable(
   'audits',
@@ -108,6 +107,14 @@ export const audits = sqliteTable(
     resultJson: text('result_json'),
     /** A short error code for failed audits, never a message that could quote input. */
     error: text('error'),
+    /** Hash of the anonymised advice input; equal fingerprints share cached advice. */
+    fingerprint: text('fingerprint'),
+    /** Which layer produced the recommendations. */
+    source: text('source', { enum: ['llm', 'cache', 'rules'] }),
+    provider: text('provider'),
+    model: text('model'),
+    tokensIn: integer('tokens_in'),
+    tokensOut: integer('tokens_out'),
     createdAt: createdAt(),
     finishedAt: text('finished_at'),
   },
@@ -145,3 +152,19 @@ export const providerUsage = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.provider, table.day, table.minuteBucket] })],
 );
+
+/**
+ * LLM advice per fingerprint, reused for 14 days (ARCHITECTURE.md §6.2). The
+ * fingerprint covers only the anonymised input the model saw, so no row can
+ * name a site; the evidence values are added again for each audit.
+ */
+export const llmCache = sqliteTable('llm_cache', {
+  fingerprint: text('fingerprint').primaryKey(),
+  resultJson: text('result_json').notNull(),
+  provider: text('provider').notNull(),
+  model: text('model').notNull(),
+  promptVersion: text('prompt_version').notNull(),
+  kbVersion: text('kb_version').notNull(),
+  createdAt: createdAt(),
+  hits: integer('hits').notNull().default(0),
+});

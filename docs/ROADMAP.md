@@ -138,9 +138,9 @@ second submit within 24 h is served from the PSI cache.
       menu path checked against the current LiteSpeed Cache, WP Rocket,
       Elementor and WooCommerce versions.
 - [x] Rules-only evaluator producing a valid `AuditResult`.
-- [ ] `LlmProvider` interface; `cloudflare` and `groq` providers (shared
+- [x] `LlmProvider` interface; `cloudflare` and `groq` providers (shared
       OpenAI-compatible base); prompt v1; zod result schema; repair retry.
-- [ ] Fingerprint cache; quota mirroring with 20 % margin; fallback chain
+- [x] Fingerprint cache; quota mirroring with 20 % margin; fallback chain
       cloudflare → groq (model rotation) → rules.
 
 **Done when:** the week-4 snapshot yields a schema-valid LLM result citing

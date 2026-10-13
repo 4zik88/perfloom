@@ -117,6 +117,40 @@ describe('audits', () => {
     expect(done.json().finished_at).not.toBeNull();
   });
 
+  it('records on the audit row where its advice came from', async () => {
+    setup(async () => ({
+      status: 'done',
+      psiSummary: null,
+      result: { metrics: null, source: 'llm', recommendations: [] },
+      advice: {
+        fingerprint: 'f'.repeat(64),
+        source: 'llm',
+        provider: 'groq',
+        model: 'openai/gpt-oss-120b',
+        tokensIn: 1500,
+        tokensOut: 600,
+      },
+    }));
+    const key = site();
+    const { audit_id: id } = (await submit(key)).json();
+    await worker.tick();
+
+    expect(
+      db.$client
+        .prepare(
+          'select fingerprint, source, provider, model, tokens_in, tokens_out from audits where id = ?',
+        )
+        .get(id),
+    ).toEqual({
+      fingerprint: 'f'.repeat(64),
+      source: 'llm',
+      provider: 'groq',
+      model: 'openai/gpt-oss-120b',
+      tokens_in: 1500,
+      tokens_out: 600,
+    });
+  });
+
   it('passes the site address, mode and stored snapshot to the processor', async () => {
     const seen: unknown[] = [];
     setup(async (input) => {

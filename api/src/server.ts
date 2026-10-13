@@ -5,6 +5,7 @@ import { loadConfig } from './config.js';
 import { createAuditJobHandler } from './audits/process.js';
 import { openDb } from './db/client.js';
 import { createWorker } from './jobs/worker.js';
+import { createProviders } from './llm/providers.js';
 import { createMailer } from './notify/create-mailer.js';
 import { createPsiClient } from './psi/client.js';
 import { createPsiProcessor, noPsiProcessor } from './psi/processor.js';
@@ -17,6 +18,7 @@ const db = openDb(config.DATABASE_PATH);
 const mailer = createMailer(config);
 // The callback runs only on requests, after `worker` below exists.
 const app = buildApp({ config, db, mailer, onJobQueued: () => worker.poke() });
+const providers = createProviders(config);
 const worker = createWorker({
   db,
   log: app.log,
@@ -27,12 +29,13 @@ const worker = createWorker({
         config.PSI_API_KEY === undefined
           ? noPsiProcessor
           : createPsiProcessor({ db, fetchPsi: createPsiClient({ key: config.PSI_API_KEY, db }) }),
-        knowledge,
+        { kb: knowledge, db, providers, log: app.log },
       ),
     ),
   },
-  // Two strategies, each up to 60 s plus one retry: worst case about 4 minutes.
-  jobTimeoutMs: 5 * 60_000,
+  // PageSpeed: two strategies, each up to 60 s plus one retry, about 4 minutes at
+  // worst; the advice step adds at most 90 s.
+  jobTimeoutMs: 7 * 60_000,
 });
 scheduleDailyDigest(app, db, mailer);
 app.log.info(

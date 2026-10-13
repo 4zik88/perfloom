@@ -19,6 +19,15 @@ export interface AuditOutcome<Result = unknown> {
   /** Extracted PageSpeed metrics, stored for later audits and the fingerprint. */
   psiSummary: unknown;
   result: Result;
+  /** Where the recommendations came from, for the audit row (ARCHITECTURE.md §5). */
+  advice?: {
+    fingerprint: string | null;
+    source: 'llm' | 'cache' | 'rules';
+    provider?: string;
+    model?: string;
+    tokensIn?: number;
+    tokensOut?: number;
+  };
 }
 
 /** Turns one audit's input into its outcome. PageSpeed (week 4) and the advice layers (week 5) plug in here. */
@@ -71,6 +80,12 @@ export function createAuditJobHandler(db: Db, process: AuditProcessor): JobHandl
           psiSummaryJson: outcome.psiSummary === null ? null : JSON.stringify(outcome.psiSummary),
           resultJson: JSON.stringify(outcome.result),
           error: null,
+          fingerprint: outcome.advice?.fingerprint ?? null,
+          source: outcome.advice?.source ?? null,
+          provider: outcome.advice?.provider ?? null,
+          model: outcome.advice?.model ?? null,
+          tokensIn: outcome.advice?.tokensIn ?? null,
+          tokensOut: outcome.advice?.tokensOut ?? null,
           finishedAt: new Date().toISOString(),
         })
         .where(and(eq(audits.id, auditId), eq(audits.status, 'running')))
