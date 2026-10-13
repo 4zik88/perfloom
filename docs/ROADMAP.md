@@ -160,9 +160,11 @@ only KB entries; with `LLM_PROVIDER=none` the same request returns a
 - [ ] `Perfloom\Api\Client`; registration flow (`Verification::issue_token()`
       before `POST /v1/sites`, `clear_token()` after it); error states (unverifiable
       site → local mode; API down → message + last result).
-- [ ] Decide how a re-audit after a fix gets fresh PageSpeed data: within 24 h
-      the API serves cached metrics (`cached: true`), which cannot show
-      whether the fix helped.
+- [x] Decide how a re-audit after a fix gets fresh PageSpeed data: two
+      buttons, each with a line on when to use it. *Run audit* may serve
+      the 24-hour cache; *Re-check after a fix* sends `fresh: true` and
+      PageSpeed measures again.
+- [x] API: `POST /v1/audits/:id/feedback` and the `feedback` table.
 - [ ] *Run audit* → REST proxy → poll every 3 s → render: CWV summary,
       recommendations with impact/effort/steps/caveats, degraded banner,
       cache notice, PSI attribution.

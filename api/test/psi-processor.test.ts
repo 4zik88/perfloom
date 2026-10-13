@@ -25,6 +25,8 @@ const input = (overrides: Partial<AuditInput> = {}): AuditInput => ({
   siteUrl: SITE,
   localMode: false,
   snapshot: {} as Snapshot,
+  createdAt: '2026-10-27T09:59:00.000Z',
+  fresh: false,
   signal: new AbortController().signal,
   ...overrides,
 });
@@ -89,6 +91,41 @@ describe('PageSpeed audit processor', () => {
     clock = new Date(T0.getTime() + 24 * HOUR);
     await process(input());
     expect(calls).toHaveLength(4);
+  });
+
+  it('measures again for a re-check after a fix, but its own retry reuses what it measured', async () => {
+    let desktopUp = true;
+    const process = setup((strategy) =>
+      strategy === 'desktop' && !desktopUp
+        ? { ok: false, kind: 'unavailable', code: 'psi_quota' }
+        : { ok: true, body: body(strategy === 'mobile' ? 4000 : 2000) },
+    );
+    await process(input());
+    expect(calls).toHaveLength(2);
+
+    // An hour later the owner fixes something and asks for a re-check.
+    clock = new Date(T0.getTime() + HOUR);
+    const recheck = input({
+      fresh: true,
+      createdAt: new Date(clock.getTime() - 1000).toISOString(),
+    });
+    desktopUp = false;
+    calls = [];
+    await expect(process(recheck)).rejects.toBeInstanceOf(RetryableJobError);
+    expect(calls).toEqual([`mobile ${SITE}`, `desktop ${SITE}`]);
+
+    // The retry keeps the fresh mobile run and measures only desktop.
+    desktopUp = true;
+    clock = new Date(T0.getTime() + HOUR + 60_000);
+    calls = [];
+    const outcome = await process(recheck);
+    expect(calls).toEqual([`desktop ${SITE}`]);
+    expect(outcome.result).toMatchObject({
+      metrics: {
+        mobile: { cached: true, fetched_at: new Date(T0.getTime() + HOUR).toISOString() },
+        desktop: { cached: false },
+      },
+    });
   });
 
   it('keeps the cache per address and stores no address in it', async () => {

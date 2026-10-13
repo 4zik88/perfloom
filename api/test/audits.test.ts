@@ -151,7 +151,7 @@ describe('audits', () => {
     });
   });
 
-  it('passes the site address, mode and stored snapshot to the processor', async () => {
+  it('passes the site address, mode, stored snapshot and re-check flag to the processor', async () => {
     const seen: unknown[] = [];
     setup(async (input) => {
       seen.push(input);
@@ -162,6 +162,10 @@ describe('audits', () => {
     const submitted = await submit(key);
     expect(submitted.json().eta_seconds).toBe(5);
     await worker.tick();
+    clock = new Date(T0.getTime() + HOUR);
+    const recheck = await submit(key, { snapshot: SNAPSHOT, fresh: true });
+    expect(recheck.statusCode).toBe(202);
+    await worker.tick();
 
     expect(seen).toEqual([
       {
@@ -169,9 +173,92 @@ describe('audits', () => {
         siteUrl: 'http://localhost:8890',
         localMode: true,
         snapshot: SNAPSHOT,
+        createdAt: T0.toISOString(),
+        fresh: false,
         signal: expect.any(AbortSignal),
       },
+      expect.objectContaining({
+        auditId: recheck.json().audit_id,
+        createdAt: clock.toISOString(),
+        fresh: true,
+      }),
     ]);
+  });
+
+  describe('feedback', () => {
+    const RESULT = {
+      metrics: null,
+      source: 'rules',
+      recommendations: [{ id: 'no-page-cache' }, { id: 'font-display' }],
+    };
+    const vote = (key: string, id: string, payload: unknown) =>
+      app.inject({
+        method: 'POST',
+        url: `/v1/audits/${id}/feedback`,
+        headers: { authorization: `Bearer ${key}` },
+        payload: payload as Record<string, unknown>,
+      });
+    const votes = () =>
+      db.$client
+        .prepare(
+          'select audit_id, recommendation_id, vote from feedback order by recommendation_id',
+        )
+        .all();
+    const finished = async () => {
+      setup(async () => ({ status: 'done', psiSummary: null, result: RESULT }));
+      const key = site();
+      const id = (await submit(key)).json().audit_id as string;
+      await worker.tick();
+      return { key, id };
+    };
+
+    it('stores a vote on a recommendation the audit showed, and a second vote replaces it', async () => {
+      const { key, id } = await finished();
+
+      const first = await vote(key, id, { recommendation_id: 'no-page-cache', vote: 'up' });
+      expect(first.statusCode).toBe(200);
+      expect(first.json()).toEqual({ ok: true });
+      await vote(key, id, { recommendation_id: 'font-display', vote: 'up' });
+      await vote(key, id, { recommendation_id: 'no-page-cache', vote: 'down' });
+
+      expect(votes()).toEqual([
+        { audit_id: id, recommendation_id: 'font-display', vote: 'up' },
+        { audit_id: id, recommendation_id: 'no-page-cache', vote: 'down' },
+      ]);
+    });
+
+    it('refuses a recommendation the audit did not show, or an audit without a result yet', async () => {
+      const { key, id } = await finished();
+      const unknown = await vote(key, id, { recommendation_id: 'lscache-ucss-off', vote: 'up' });
+      expect(unknown.statusCode).toBe(422);
+      expect(unknown.json()).toEqual({ ok: false, error: 'unknown_recommendation' });
+
+      clock = new Date(T0.getTime() + HOUR);
+      const pending = (await submit(key)).json().audit_id as string;
+      const early = await vote(key, pending, { recommendation_id: 'no-page-cache', vote: 'up' });
+      expect(early.statusCode).toBe(422);
+      expect(votes()).toEqual([]);
+    });
+
+    it.each([
+      [{ recommendation_id: 'no-page-cache', vote: 'meh' }],
+      [{ recommendation_id: '', vote: 'up' }],
+      [{ recommendation_id: 'no-page-cache', vote: 'up', comment: 'hi' }],
+    ])('rejects the body %j', async (payload) => {
+      const { key, id } = await finished();
+      expect((await vote(key, id, payload)).statusCode).toBe(400);
+    });
+
+    it("answers another site's audit, a bad id or a bad key like a missing one", async () => {
+      const { key, id } = await finished();
+      const other = site('https://other.example');
+      const body = { recommendation_id: 'no-page-cache', vote: 'up' };
+
+      expect((await vote(other, id, body)).statusCode).toBe(404);
+      expect((await vote(key, 'not-a-uuid', body)).statusCode).toBe(404);
+      expect((await vote('wrong', id, body)).statusCode).toBe(401);
+      expect(votes()).toEqual([]);
+    });
   });
 
   it('marks the audit failed with a code after the last retry', async () => {
