@@ -8,6 +8,9 @@
 namespace Perfloom\Tests;
 
 use Perfloom\Admin\Page;
+use Perfloom\Api\Payload;
+use Perfloom\Audit\Runner;
+use Perfloom\Settings;
 use WP_UnitTestCase;
 
 /**
@@ -71,5 +74,66 @@ final class AdminPageTest extends WP_UnitTestCase {
 		( new Page() )->render();
 
 		$this->assertSame( '', ob_get_clean() );
+	}
+
+	/**
+	 * Before the opt-in the page lists every field the payload can contain and
+	 * hides the audit buttons.
+	 */
+	public function test_opt_in_lists_exactly_what_is_sent(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		delete_option( Settings::OPTION );
+
+		$html = $this->render();
+
+		$this->assertStringContainsString( 'Agree and run first audit', $html );
+		foreach ( array_keys( Payload::fields() ) as $path ) {
+			$this->assertStringContainsString( '<code>' . esc_html( $path ) . '</code>', $html );
+		}
+		$this->assertMatchesRegularExpression( '/class="perfloom-audit"\s+hidden/', $html );
+	}
+
+	/**
+	 * After the opt-in the page shows both buttons, each with when to use it.
+	 */
+	public function test_after_opt_in_shows_both_buttons(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		Runner::consent();
+
+		$html = $this->render();
+
+		$this->assertMatchesRegularExpression( '/class="perfloom-card perfloom-opt-in"\s+hidden/', $html );
+		$this->assertStringContainsString( 'data-fresh="0">Run audit', $html );
+		$this->assertStringContainsString( 'data-fresh="1">Re-check after a fix', $html );
+		$this->assertStringContainsString( 'those numbers are reused', $html );
+		$this->assertStringContainsString( 'PageSpeed measures the site again', $html );
+	}
+
+	/**
+	 * The script loads on the Perfloom page only, with the REST root, a nonce and the state.
+	 */
+	public function test_assets_load_on_the_perfloom_page_only(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$page = new Page();
+
+		$page->enqueue( 'index.php' );
+		$this->assertFalse( wp_script_is( 'perfloom-admin', 'enqueued' ) );
+
+		$page->enqueue( Page::HOOK );
+		$this->assertTrue( wp_script_is( 'perfloom-admin', 'enqueued' ) );
+		$this->assertTrue( wp_style_is( 'perfloom-admin', 'enqueued' ) );
+		$data = (string) wp_scripts()->get_data( 'perfloom-admin', 'data' );
+		$this->assertStringContainsString( 'perfloom\/v1', $data );
+		$this->assertStringContainsString( '"nonce"', $data );
+		$this->assertStringContainsString( '"consented"', $data );
+	}
+
+	/**
+	 * Renders the page into a string.
+	 */
+	private function render(): string {
+		ob_start();
+		( new Page() )->render();
+		return (string) ob_get_clean();
 	}
 }

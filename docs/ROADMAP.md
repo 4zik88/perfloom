@@ -150,10 +150,9 @@ only KB entries; with `LLM_PROVIDER=none` the same request returns a
 
 ### Week 6 (Nov 10–16) · Plugin ↔ API, the full loop in wp-admin
 
-- [ ] Opt-in screen with the exact data list (generated from the allow-list
-      mapper's field list; test asserts equality). The mapper and its field
-      list are done (`Perfloom\Api\Payload::fields()`); the screen comes
-      with the admin UI.
+- [x] Opt-in screen with the exact data list (generated from the allow-list
+      mapper's field list; test asserts equality): `Payload::fields()`
+      rendered on Tools › Perfloom, with who receives what.
 - [x] Make real-world snapshots pass the API's strict schema before the
       plugin sends any: lower-case plugin and theme slugs, `null` for a
       version header that is not a plain version (`1.0 beta`), product name
@@ -167,10 +166,12 @@ only KB entries; with `LLM_PROVIDER=none` the same request returns a
       the 24-hour cache; *Re-check after a fix* sends `fresh: true` and
       PageSpeed measures again.
 - [x] API: `POST /v1/audits/:id/feedback` and the `feedback` table.
-- [ ] *Run audit* → REST proxy → poll every 3 s → render: CWV summary,
+- [x] *Run audit* → REST proxy → poll every 3 s → render: CWV summary,
       recommendations with impact/effort/steps/caveats, degraded banner,
       cache notice, PSI attribution.
-- [ ] Thumbs up/down → feedback endpoint. Local history (last 10).
+- [x] Thumbs up/down → feedback endpoint. Local history (last 10).
+- [ ] Before the beta: a section on audit data in perfloom.com/privacy.html
+      (it covers the waitlist only); `readme.txt` links to it.
 
 Validation: send pricing-question emails to any qualifying signups so far.
 
