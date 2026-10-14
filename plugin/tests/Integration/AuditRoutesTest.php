@@ -206,7 +206,6 @@ final class AuditRoutesTest extends WP_UnitTestCase {
 			),
 			$response->get_data()
 		);
-		$this->assertSame( 'no-store', $response->get_headers()['Cache-Control'] );
 
 		[ $register, $audit ] = $this->sent;
 		$this->assertSame( 'POST /v1/sites', $register['method'] . ' ' . $register['path'] );
@@ -442,5 +441,54 @@ final class AuditRoutesTest extends WP_UnitTestCase {
 		$this->assertSame( 403, $this->call( 'POST', '/audits', array( 'consent' => true ) )->get_status() );
 		$this->assertSame( 403, $this->call( 'GET', '/audits' )->get_status() );
 		$this->assertSame( array(), $this->sent );
+	}
+
+	/**
+	 * Every answer of the namespace, errors included, stays out of page caches:
+	 * LiteSpeed Cache otherwise replays the first poll to a logged-in admin.
+	 */
+	public function test_responses_are_never_cached(): void {
+		$this->registers();
+		$this->start();
+		$this->answer(
+			'GET /v1/audits/' . self::AUDIT,
+			200,
+			array(
+				'status' => 'running',
+				'result' => null,
+			)
+		);
+		$told = array();
+		add_action(
+			'litespeed_control_set_nocache',
+			static function ( string $reason ) use ( &$told ): void {
+				$told[] = $reason;
+			}
+		);
+
+		foreach ( array( '/audits/' . self::AUDIT, '/audits/0f4a1c2e-2222-4a2b-9c3d-123456789abc' ) as $route ) {
+			$response = $this->sent_to_browser( 'GET', $route );
+			$this->assertSame( 'no-store, private', $response->get_headers()['Cache-Control'] );
+			$this->assertSame( 'no-cache', $response->get_headers()['X-LiteSpeed-Cache-Control'] );
+		}
+		$this->assertSame( 404, $response->get_status(), 'the second poll is an error and still not cached' );
+		$this->assertCount( 2, $told );
+
+		$core = rest_get_server()->dispatch( new WP_REST_Request( 'GET', '/' ) );
+		$core = apply_filters( 'rest_post_dispatch', $core, rest_get_server(), new WP_REST_Request( 'GET', '/' ) );
+		$this->assertArrayNotHasKey( 'X-LiteSpeed-Cache-Control', $core->get_headers(), 'other namespaces are left alone' );
+		$this->assertCount( 2, $told );
+	}
+
+	/**
+	 * Dispatches a request and applies the filters WordPress runs before sending it.
+	 *
+	 * @param string $method HTTP method.
+	 * @param string $route  Route under /perfloom/v1.
+	 */
+	private function sent_to_browser( string $method, string $route ): WP_REST_Response {
+		$request  = new WP_REST_Request( $method, '/perfloom/v1' . $route );
+		$response = rest_get_server()->dispatch( $request );
+		return apply_filters( 'rest_post_dispatch', $response, rest_get_server(), $request );
 	}
 }

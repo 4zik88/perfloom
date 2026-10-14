@@ -83,8 +83,14 @@
 	}
 
 	function request( method, path, body ) {
+		let url = config.root + path;
+		// A unique query string keeps page caches that ignore the no-cache
+		// headers, or still hold an old answer, from replaying a poll.
+		if ( method === 'GET' ) {
+			url += ( url.includes( '?' ) ? '&' : '?' ) + '_=' + Date.now();
+		}
 		return window
-			.fetch( config.root + path, {
+			.fetch( url, {
 				method,
 				credentials: 'same-origin',
 				headers: {
