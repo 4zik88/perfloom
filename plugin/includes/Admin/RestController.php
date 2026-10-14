@@ -13,6 +13,7 @@ use Perfloom\Audit\Runner;
 use Perfloom\Detector\StackDetector;
 use Perfloom\Settings;
 use WP_Error;
+use WP_HTTP_Response;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
@@ -45,6 +46,7 @@ final class RestController {
 	 */
 	public function register(): void {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
+		add_filter( 'rest_post_dispatch', array( $this, 'no_cache' ), 10, 3 );
 	}
 
 	/**
@@ -129,16 +131,14 @@ final class RestController {
 	 * GET /perfloom/v1/stack: the current snapshot.
 	 */
 	public function get_stack(): WP_REST_Response {
-		$response = new WP_REST_Response( StackDetector::for_current_site()->snapshot()->to_array() );
-		$response->header( 'Cache-Control', 'no-store' );
-		return $response;
+		return new WP_REST_Response( StackDetector::for_current_site()->snapshot()->to_array() );
 	}
 
 	/**
 	 * GET /perfloom/v1/audits: the opt-in and registration state, and the kept audits.
 	 */
 	public function list_audits(): WP_REST_Response {
-		return self::no_store( self::state() );
+		return new WP_REST_Response( self::state() );
 	}
 
 	/**
@@ -170,7 +170,7 @@ final class RestController {
 			Runner::consent();
 		}
 		$result = $this->runner()->start( true === $request->get_param( 'fresh' ) );
-		return $result instanceof WP_Error ? $result : self::no_store( $result, 202 );
+		return $result instanceof WP_Error ? $result : new WP_REST_Response( $result, 202 );
 	}
 
 	/**
@@ -181,7 +181,7 @@ final class RestController {
 	 */
 	public function get_audit( WP_REST_Request $request ): WP_REST_Response|WP_Error {
 		$result = $this->runner()->poll( (string) $request->get_param( 'id' ) );
-		return $result instanceof WP_Error ? $result : self::no_store( $result );
+		return $result instanceof WP_Error ? $result : new WP_REST_Response( $result );
 	}
 
 	/**
@@ -196,7 +196,7 @@ final class RestController {
 			(string) $request->get_param( 'recommendation_id' ),
 			(string) $request->get_param( 'vote' )
 		);
-		return $result instanceof WP_Error ? $result : self::no_store( $result );
+		return $result instanceof WP_Error ? $result : new WP_REST_Response( $result );
 	}
 
 	/**
@@ -207,14 +207,25 @@ final class RestController {
 	}
 
 	/**
-	 * A response the browser must not cache.
+	 * Keeps every response of this namespace, errors included, out of browser
+	 * and page caches. LiteSpeed Cache stores REST GET responses for logged-in
+	 * users ("private" cache) and ignores `Cache-Control`, so a poll kept getting
+	 * the first "running" answer; it is told through its own action and the
+	 * header the LiteSpeed server reads.
 	 *
-	 * @param array<string, mixed> $data   Body.
-	 * @param int                  $status HTTP status.
+	 * @param mixed           $response Response being sent.
+	 * @param WP_REST_Server  $server   REST server.
+	 * @param WP_REST_Request $request  Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 * @return mixed
 	 */
-	private static function no_store( array $data, int $status = 200 ): WP_REST_Response {
-		$response = new WP_REST_Response( $data, $status );
-		$response->header( 'Cache-Control', 'no-store' );
+	public function no_cache( mixed $response, WP_REST_Server $server, WP_REST_Request $request ): mixed {
+		if ( ! $response instanceof WP_HTTP_Response || ! str_starts_with( $request->get_route(), '/' . self::NAMESPACE . '/' ) ) {
+			return $response;
+		}
+		$response->header( 'Cache-Control', 'no-store, private' );
+		$response->header( 'X-LiteSpeed-Cache-Control', 'no-cache' );
+		do_action( 'litespeed_control_set_nocache', 'perfloom admin REST route' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- LiteSpeed Cache's hook.
 		return $response;
 	}
 }

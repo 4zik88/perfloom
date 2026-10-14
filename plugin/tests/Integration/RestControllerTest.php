@@ -40,7 +40,8 @@ final class RestControllerTest extends WP_UnitTestCase {
 	 * Dispatches GET /perfloom/v1/stack.
 	 */
 	private function get_stack(): \WP_REST_Response {
-		return rest_get_server()->dispatch( new WP_REST_Request( 'GET', '/perfloom/v1/stack' ) );
+		$request = new WP_REST_Request( 'GET', '/perfloom/v1/stack' );
+		return apply_filters( 'rest_post_dispatch', rest_get_server()->dispatch( $request ), rest_get_server(), $request );
 	}
 
 	/**
@@ -79,7 +80,7 @@ final class RestControllerTest extends WP_UnitTestCase {
 		$data     = $response->get_data();
 
 		$this->assertSame( 200, $response->get_status() );
-		$this->assertSame( 'no-store', $response->get_headers()['Cache-Control'] ?? null );
+		$this->assertSame( 'no-store, private', $response->get_headers()['Cache-Control'] ?? null );
 		$this->assertSame( Snapshot::SCHEMA_VERSION, $data['schema_version'] );
 		$this->assertSame( array( 'schema_version', 'components', 'plugins', 'environment', 'home_page' ), array_keys( $data ) );
 		$this->assertFalse( $data['home_page']['fetched'], 'real HTTP is blocked in tests' );
