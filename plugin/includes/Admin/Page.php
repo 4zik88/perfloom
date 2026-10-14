@@ -51,8 +51,8 @@ final class Page {
 			return;
 		}
 		$base = plugin_dir_url( PLUGIN_FILE ) . 'assets/';
-		wp_enqueue_style( 'perfloom-admin', $base . 'admin.css', array(), VERSION );
-		wp_enqueue_script( 'perfloom-admin', $base . 'admin.js', array(), VERSION, true );
+		wp_enqueue_style( 'perfloom-admin', $base . 'admin.css', array(), self::asset_version( 'admin.css' ) );
+		wp_enqueue_script( 'perfloom-admin', $base . 'admin.js', array(), self::asset_version( 'admin.js' ), true );
 		wp_localize_script(
 			'perfloom-admin',
 			'perfloomAdmin',
@@ -65,6 +65,18 @@ final class Page {
 				'strings' => Strings::all(),
 			)
 		);
+	}
+
+	/**
+	 * The plugin version plus the file's modification time: hosts cache static
+	 * files for days, and an update that keeps the version number would
+	 * otherwise leave the old script running in the admin's browser.
+	 *
+	 * @param string $file File name under assets/.
+	 */
+	private static function asset_version( string $file ): string {
+		$mtime = filemtime( dirname( PLUGIN_FILE ) . '/assets/' . $file );
+		return false === $mtime ? VERSION : VERSION . '.' . $mtime;
 	}
 
 	/**
