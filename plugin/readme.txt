@@ -33,7 +33,7 @@ Used to run audits. Sent when an administrator runs an audit, re-checks after a 
 
 On first use the service also requests a one-time verification URL on this site, to confirm the plugin is installed there. Never sent: posts, pages, users, e-mail addresses, the site title, passwords, licence keys or visitor data.
 
-Privacy policy: https://perfloom.com/privacy.html
+Privacy policy: https://perfloom.com/privacy
 
 = Google PageSpeed Insights (via the Perfloom API) =
 
