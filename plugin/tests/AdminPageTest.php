@@ -122,6 +122,11 @@ final class AdminPageTest extends WP_UnitTestCase {
 		$page->enqueue( Page::HOOK );
 		$this->assertTrue( wp_script_is( 'perfloom-admin', 'enqueued' ) );
 		$this->assertTrue( wp_style_is( 'perfloom-admin', 'enqueued' ) );
+		$this->assertSame(
+			\Perfloom\VERSION . '.' . filemtime( dirname( \Perfloom\PLUGIN_FILE ) . '/assets/admin.js' ),
+			wp_scripts()->registered['perfloom-admin']->ver,
+			'a changed file gets a new URL even when the version stays'
+		);
 		$data = (string) wp_scripts()->get_data( 'perfloom-admin', 'data' );
 		$this->assertStringContainsString( 'perfloom\/v1', $data );
 		$this->assertStringContainsString( '"nonce"', $data );
