@@ -228,33 +228,65 @@
 	}
 
 	/** A metric from real users when PageSpeed has them, else from the lab run. */
-	function metricCell( strategy, key ) {
+	function metricOf( strategy, key ) {
+		const field = strategy.field && strategy.field[ key ];
+		if ( field ) {
+			return { metric: field, source: 'field', key };
+		}
+		const labKey = key === 'inp_ms' ? 'tbt_ms' : key;
+		const lab = strategy.lab && strategy.lab[ labKey ];
+		return lab ? { metric: lab, source: 'lab', key: labKey } : null;
+	}
+
+	/** The score as a ring coloured by its rating, the way PageSpeed shows it. */
+	function gauge( score ) {
+		const value = typeof score === 'number' ? Math.max( 0, Math.min( 100, Math.round( score ) ) ) : null;
+		const node = el(
+			'div',
+			{
+				class: 'perfloom-gauge perfloom-gauge--' + ( value === null ? 'none' : scoreRating( value ) ),
+				role: 'img',
+				'aria-label': S.score + ': ' + ( value === null ? '—' : value ),
+			},
+			[ el( 'span', { class: 'perfloom-gauge__value', text: value === null ? '—' : String( value ) } ) ]
+		);
+		node.style.setProperty( '--perfloom-score', String( value || 0 ) );
+		return node;
+	}
+
+	function strategyTile( name, strategy ) {
+		const heading = el( 'h3', { class: 'perfloom-tile__title' }, [
+			el( 'span', { class: 'dashicons dashicons-' + ( name === 'mobile' ? 'smartphone' : 'desktop' ), 'aria-hidden': 'true' } ),
+			S[ name ],
+		] );
 		if ( ! strategy || strategy.error ) {
-			return el( 'td', { text: '—' } );
+			return el( 'div', { class: 'perfloom-tile' }, [ heading, el( 'p', { class: 'description', text: '—' } ) ] );
 		}
-		if ( key === 'score' ) {
-			const score = strategy.lab && strategy.lab.score;
-			return typeof score === 'number'
-				? el( 'td', {}, [ el( 'strong', { text: String( score ) } ), ' ', rating( scoreRating( score ) ) ] )
-				: el( 'td', { text: '—' } );
-		}
-		let source = 'field';
-		let metric = strategy.field && strategy.field[ key ];
-		let label = '';
-		if ( ! metric ) {
-			source = 'lab';
-			const labKey = key === 'inp_ms' ? 'tbt_ms' : key;
-			metric = strategy.lab && strategy.lab[ labKey ];
-			label = key === 'inp_ms' ? 'TBT, ' : '';
-		}
-		if ( ! metric ) {
-			return el( 'td', { text: '—' } );
-		}
-		return el( 'td', {}, [
-			el( 'strong', { text: formatValue( key === 'inp_ms' && source === 'lab' ? 'tbt_ms' : key, metric.value ) } ),
-			' ',
-			rating( metric.rating ),
-			el( 'span', { class: 'perfloom-source', text: label + S[ source ] } ),
+		const fromField = [ 'lcp_ms', 'inp_ms', 'cls' ].some( ( key ) => strategy.field && strategy.field[ key ] );
+		const rows = [
+			[ 'lcp_ms', 'LCP', S.lcp ],
+			[ 'inp_ms', 'INP', S.inp ],
+			[ 'cls', 'CLS', S.cls ],
+		].map( ( [ key, short, long ] ) => {
+			const found = metricOf( strategy, key );
+			const label = found && found.key === 'tbt_ms' ? 'TBT' : short;
+			return el( 'li', { class: 'perfloom-vital' }, [
+				el( 'abbr', { class: 'perfloom-vital__name', title: found && found.key === 'tbt_ms' ? S.tbt : long, text: label } ),
+				el( 'strong', { class: 'perfloom-vital__value', text: found ? formatValue( found.key, found.metric.value ) : '—' } ),
+				found ? rating( found.metric.rating ) : null,
+				// Marked per row only when real-visitor and lab values are mixed; the note covers the rest.
+				fromField && found && found.source === 'lab' ? el( 'span', { class: 'perfloom-vital__source', text: S.lab } ) : null,
+			] );
+		} );
+		return el( 'div', { class: 'perfloom-tile' }, [
+			heading,
+			el( 'div', { class: 'perfloom-tile__body' }, [
+				el( 'div', { class: 'perfloom-tile__score' }, [ gauge( strategy.lab && strategy.lab.score ), el( 'span', { class: 'perfloom-tile__caption', text: S.scoreShort } ) ] ),
+				el( 'div', { class: 'perfloom-tile__vitals' }, [
+					el( 'ul', {}, rows ),
+					el( 'p', { class: 'perfloom-tile__note', text: fromField ? S.fieldNote : S.labNote } ),
+				] ),
+			] ),
 		] );
 	}
 
@@ -284,30 +316,10 @@
 				nodes.push( notice( 'warning', format( S.strategyError, S[ name ], metrics[ name ].error ) ) );
 			}
 		} );
-
-		const rows = [
-			[ 'lcp_ms', S.lcp ],
-			[ 'inp_ms', S.inp ],
-			[ 'cls', S.cls ],
-			[ 'score', S.score ],
-		].map( ( [ key, label ] ) =>
-			el( 'tr', {}, [
-				el( 'th', { scope: 'row', text: label } ),
-				metricCell( metrics.mobile, key ),
-				metricCell( metrics.desktop, key ),
-			] )
-		);
 		nodes.push(
-			el( 'h3', { text: S.metricsTitle } ),
-			el( 'table', { class: 'widefat striped perfloom-metrics' }, [
-				el( 'thead', {}, [
-					el( 'tr', {}, [
-						el( 'th', { scope: 'col', text: S.metric } ),
-						el( 'th', { scope: 'col', text: S.mobile } ),
-						el( 'th', { scope: 'col', text: S.desktop } ),
-					] ),
-				] ),
-				el( 'tbody', {}, rows ),
+			el( 'section', { class: 'perfloom-metrics', 'aria-label': S.metricsTitle }, [
+				strategyTile( 'mobile', metrics.mobile ),
+				strategyTile( 'desktop', metrics.desktop ),
 			] )
 		);
 		return nodes;
@@ -315,7 +327,7 @@
 
 	function voteButtons( entry, recommendation ) {
 		const thanks = el( 'span', { class: 'perfloom-vote-note', 'aria-live': 'polite' } );
-		const buttons = [ [ 'up', S.helpful, '👍' ], [ 'down', S.notHelpful, '👎' ] ].map( ( [ vote, label, icon ] ) =>
+		const buttons = [ [ 'up', S.helpful, 'thumbs-up' ], [ 'down', S.notHelpful, 'thumbs-down' ] ].map( ( [ vote, label, icon ] ) =>
 			el(
 				'button',
 				{
@@ -324,7 +336,7 @@
 					'data-vote': vote,
 					'aria-pressed': entry.votes && entry.votes[ recommendation.id ] === vote ? 'true' : 'false',
 				},
-				[ el( 'span', { 'aria-hidden': 'true', text: icon + ' ' } ), label ]
+				[ el( 'span', { class: 'dashicons dashicons-' + icon, 'aria-hidden': 'true' } ), label ]
 			)
 		);
 		buttons.forEach( ( button ) => {
@@ -351,30 +363,41 @@
 					} );
 			} );
 		} );
-		return el( 'p', { class: 'perfloom-votes' }, [ el( 'span', { text: S.voteQuestion + ' ' } ) ].concat( buttons, [ thanks ] ) );
+		return el( 'div', { class: 'perfloom-votes' }, [ el( 'span', { class: 'perfloom-votes__question', text: S.voteQuestion } ) ].concat( buttons, [ thanks ] ) );
 	}
 
 	function recommendationCard( entry, recommendation, index ) {
+		const impact = [ 'high', 'medium', 'low' ].includes( recommendation.impact ) ? recommendation.impact : 'low';
 		const tags = [
-			el( 'span', {
-				class: 'perfloom-tag perfloom-impact--' + recommendation.impact,
-				text: S[ 'impact_' + recommendation.impact ] || recommendation.impact,
-			} ),
-			el( 'span', { class: 'perfloom-tag', text: S[ 'effort_' + recommendation.effort ] || recommendation.effort } ),
+			el( 'span', { class: 'perfloom-tag perfloom-impact--' + impact, text: S[ 'impact_' + recommendation.impact ] || recommendation.impact } ),
+			el( 'span', { class: 'perfloom-tag perfloom-tag--effort' }, [
+				el( 'span', { class: 'dashicons dashicons-clock', 'aria-hidden': 'true' } ),
+				S[ 'effort_' + recommendation.effort ] || recommendation.effort,
+			] ),
 			recommendation.component ? el( 'span', { class: 'perfloom-tag perfloom-tag--component', text: recommendation.component } ) : null,
 		];
 		const steps = ( recommendation.steps || [] ).map( ( step ) => el( 'li', { text: step } ) );
 		const caveats = ( recommendation.caveats || [] ).map( ( caveat ) => el( 'li', { text: caveat } ) );
-		return el( 'li', { class: 'perfloom-card perfloom-recommendation', 'data-id': recommendation.id }, [
-			el( 'h4', {}, [ el( 'span', { class: 'perfloom-number', text: index + 1 + '.' } ), ' ', recommendation.title ] ),
-			el( 'p', { class: 'perfloom-tags' }, tags ),
-			el( 'p', { class: 'perfloom-why', text: recommendation.why } ),
-			steps.length
-				? el( 'details', { open: index < 3 }, [ el( 'summary', { text: S.steps } ), el( 'ol', {}, steps ) ] )
-				: null,
-			caveats.length
-				? el( 'div', { class: 'perfloom-caveats' }, [ el( 'strong', { text: S.caveats } ), el( 'ul', {}, caveats ) ] )
-				: null,
+		return el( 'li', { class: 'perfloom-card perfloom-recommendation perfloom-recommendation--' + impact, 'data-id': recommendation.id }, [
+			el( 'div', { class: 'perfloom-recommendation__head' }, [
+				el( 'span', { class: 'perfloom-number', 'aria-hidden': 'true', text: String( index + 1 ) } ),
+				el( 'div', {}, [
+					el( 'h4', { text: recommendation.title } ),
+					el( 'p', { class: 'perfloom-tags' }, tags ),
+				] ),
+			] ),
+			el( 'div', { class: 'perfloom-recommendation__body' }, [
+				el( 'p', { class: 'perfloom-why', text: recommendation.why } ),
+				steps.length
+					? el( 'details', { class: 'perfloom-steps', open: index < 3 }, [ el( 'summary', { text: S.steps } ), el( 'ol', {}, steps ) ] )
+					: null,
+				caveats.length
+					? el( 'div', { class: 'perfloom-caveats' }, [
+							el( 'strong', {}, [ el( 'span', { class: 'dashicons dashicons-warning', 'aria-hidden': 'true' } ), S.caveats ] ),
+							el( 'ul', {}, caveats ),
+					  ] )
+					: null,
+			] ),
 			voteButtons( entry, recommendation ),
 		] );
 	}
@@ -382,7 +405,7 @@
 	function renderResult( entry ) {
 		shown = entry.audit_id;
 		resultArea.replaceChildren();
-		const heading = el( 'h2', {}, [
+		const heading = el( 'h2', { class: 'perfloom-result__title' }, [
 			format( S.resultTitle, when( entry.created_at ) ),
 			entry.fresh ? el( 'span', { class: 'perfloom-tag perfloom-tag--fresh', text: S.freshBadge } ) : null,
 		] );
@@ -402,12 +425,17 @@
 		if ( result.summary ) {
 			resultArea.append(
 				el( 'div', { class: 'perfloom-card perfloom-summary' }, [
-					el( 'h3', { text: S.summaryTitle } ),
-					el( 'p', { text: result.summary } ),
+					el( 'span', { class: 'dashicons dashicons-lightbulb', 'aria-hidden': 'true' } ),
+					el( 'div', {}, [ el( 'h3', { text: S.summaryTitle } ), el( 'p', { text: result.summary } ) ] ),
 				] )
 			);
 		}
-		resultArea.append( el( 'h3', { text: S.recommendations } ) );
+		resultArea.append(
+			el( 'h3', { class: 'perfloom-section-title' }, [
+				S.recommendations,
+				recommendations.length ? el( 'span', { class: 'perfloom-count', text: String( recommendations.length ) } ) : null,
+			] )
+		);
 		resultArea.append(
 			recommendations.length
 				? el(
@@ -434,24 +462,35 @@
 			return;
 		}
 		const rows = audits.map( ( entry ) => {
-			const button = el( 'button', { type: 'button', class: 'button button-small', text: S.show } );
-			button.disabled = entry.audit_id === shown || ! FINAL.includes( entry.status );
+			const current = entry.audit_id === shown;
+			const button = el( 'button', { type: 'button', class: 'button-link', text: S.show } );
+			button.disabled = ! FINAL.includes( entry.status );
 			button.addEventListener( 'click', () => {
 				renderResult( entry );
 				renderHistory();
+				resultArea.scrollIntoView( { behavior: 'smooth', block: 'start' } );
 			} );
-			return el( 'tr', {}, [
+			const status = FINAL.includes( entry.status ) ? entry.status : 'queued';
+			return el( 'tr', { class: current ? 'perfloom-history__current' : null }, [
 				el( 'td', { text: when( entry.created_at ) } ),
-				el( 'td', {}, [
-					statusLabel( entry.status ),
-					entry.fresh ? el( 'span', { class: 'perfloom-tag perfloom-tag--fresh', text: S.freshBadge } ) : null,
-				] ),
-				el( 'td', {}, [ button ] ),
+				el( 'td', { text: entry.fresh ? S.freshBadge : S.typeAudit } ),
+				el( 'td', {}, [ el( 'span', { class: 'perfloom-status-pill perfloom-status-pill--' + status, text: statusLabel( entry.status ) } ) ] ),
+				el( 'td', { class: 'perfloom-history__action' }, [ current ? el( 'span', { class: 'description', text: S.shown } ) : button ] ),
 			] );
 		} );
 		historyArea.append(
-			el( 'h3', { text: S.historyTitle } ),
-			el( 'table', { class: 'widefat striped perfloom-history-table' }, [ el( 'tbody', {}, rows ) ] )
+			el( 'h3', { class: 'perfloom-section-title', text: S.historyTitle } ),
+			el( 'table', { class: 'widefat perfloom-history-table' }, [
+				el( 'thead', {}, [
+					el( 'tr', {}, [
+						el( 'th', { scope: 'col', text: S.date } ),
+						el( 'th', { scope: 'col', text: S.type } ),
+						el( 'th', { scope: 'col', text: S.status } ),
+						el( 'th', { scope: 'col' }, [ el( 'span', { class: 'screen-reader-text', text: S.show } ) ] ),
+					] ),
+				] ),
+				el( 'tbody', {}, rows ),
+			] )
 		);
 	}
 

@@ -104,24 +104,27 @@ final class Page {
 		$consented = Runner::consented();
 		?>
 		<div class="wrap perfloom">
-			<h1><?php esc_html_e( 'Perfloom', 'perfloom' ); ?></h1>
-			<p class="perfloom-version">
-				<?php
-				echo esc_html(
-					sprintf(
-						/* translators: %s: plugin version number. */
-						__( 'Perfloom %s', 'perfloom' ),
-						VERSION
-					)
-				);
-				?>
-			</p>
+			<div class="perfloom-header">
+				<h1><?php esc_html_e( 'Perfloom', 'perfloom' ); ?></h1>
+				<span class="perfloom-version">
+					<?php
+					echo esc_html(
+						sprintf(
+							/* translators: %s: plugin version number. */
+							__( 'Version %s', 'perfloom' ),
+							VERSION
+						)
+					);
+					?>
+				</span>
+			</div>
+			<p class="perfloom-tagline"><?php esc_html_e( 'Speed audit and step-by-step advice for the theme, page builder and plugins this site actually uses.', 'perfloom' ); ?></p>
 			<noscript><div class="notice notice-error inline"><p><?php esc_html_e( 'Audits need JavaScript in this browser.', 'perfloom' ); ?></p></div></noscript>
 
 			<?php $this->render_opt_in( $consented ); ?>
 			<?php $this->render_audit_panel( $consented ); ?>
 
-			<details class="perfloom-stack">
+			<details class="perfloom-card perfloom-stack">
 				<summary><?php esc_html_e( 'What Perfloom detected on this site', 'perfloom' ); ?></summary>
 				<?php $this->render_snapshot( $snapshot ); ?>
 			</details>
@@ -174,14 +177,14 @@ final class Page {
 		<div class="perfloom-audit" <?php echo $consented ? '' : 'hidden'; ?>>
 			<div class="perfloom-card perfloom-actions">
 				<div class="perfloom-action">
-					<button type="button" class="button button-primary perfloom-run" data-fresh="0"><?php esc_html_e( 'Run audit', 'perfloom' ); ?></button>
+					<button type="button" class="button button-primary button-large perfloom-run" data-fresh="0"><?php esc_html_e( 'Run audit', 'perfloom' ); ?></button>
 					<p class="description"><?php esc_html_e( 'A full check of the site. If Google PageSpeed measured it in the last 24 hours, those numbers are reused.', 'perfloom' ); ?></p>
 				</div>
 				<div class="perfloom-action">
-					<button type="button" class="button perfloom-run" data-fresh="1"><?php esc_html_e( 'Re-check after a fix', 'perfloom' ); ?></button>
+					<button type="button" class="button button-large perfloom-run" data-fresh="1"><?php esc_html_e( 'Re-check after a fix', 'perfloom' ); ?></button>
 					<p class="description"><?php esc_html_e( 'Use it after you changed something from the recommendations: PageSpeed measures the site again, so you see whether the fix helped. Purge your page cache first.', 'perfloom' ); ?></p>
 				</div>
-				<p class="perfloom-limit description"><?php esc_html_e( 'Each site can run 3 audits in 24 hours, re-checks included.', 'perfloom' ); ?></p>
+				<p class="perfloom-limit"><span class="dashicons dashicons-info-outline" aria-hidden="true"></span> <?php esc_html_e( 'Each site can run 3 audits in 24 hours, re-checks included.', 'perfloom' ); ?></p>
 			</div>
 			<div class="perfloom-status" role="status" aria-live="polite"></div>
 			<div class="perfloom-result"></div>
