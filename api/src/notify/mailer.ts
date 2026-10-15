@@ -7,7 +7,12 @@ export interface MailAttachment {
 export interface Mail {
   subject: string;
   text: string;
+  /** Recipient; the owner when unset. */
+  to?: string;
+  /** Sender; the configured notification sender when unset. */
+  from?: string;
   replyTo?: string;
+  headers?: Record<string, string>;
   attachments?: MailAttachment[];
 }
 
@@ -31,7 +36,8 @@ export interface ResendMailerOptions {
 }
 
 /**
- * Sends mail to the owner through Resend's HTTP API. Errors carry only the
+ * Sends mail through Resend's HTTP API, to the owner unless the mail names
+ * another recipient. Errors carry only the
  * status code, so a response body can never leak into the logs.
  */
 export function createResendMailer({
@@ -47,11 +53,12 @@ export function createResendMailer({
         method: 'POST',
         headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
         body: JSON.stringify({
-          from,
-          to: [to],
+          from: mail.from ?? from,
+          to: [mail.to ?? to],
           subject: mail.subject,
           text: mail.text,
           ...(mail.replyTo ? { reply_to: mail.replyTo } : {}),
+          ...(mail.headers ? { headers: mail.headers } : {}),
           ...(mail.attachments
             ? {
                 attachments: mail.attachments.map((attachment) => ({

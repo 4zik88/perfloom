@@ -1,5 +1,5 @@
-import { randomUUID } from 'node:crypto';
-import { sql } from 'drizzle-orm';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { eq, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Config } from '../config.js';
@@ -64,6 +64,99 @@ const signupMail = (
   replyTo: email,
 });
 
+/** Matches the 32 random bytes, hex-encoded, of an unsubscribe token. */
+const TOKEN = /^[0-9a-f]{64}$/;
+
+const unsubscribeUrl = (config: Config, token: string) =>
+  `${config.PUBLIC_API_URL.replace(/\/+$/, '')}/v1/unsubscribe?t=${token}`;
+
+/**
+ * The welcome email to the person who signed up. Sent from the owner's address,
+ * so a reply is a conversation; one-click unsubscribe headers (RFC 8058) let
+ * mail clients show their own unsubscribe button.
+ */
+const welcomeMail = (
+  config: Config,
+  email: string,
+  interest: 'plugin' | 'agency',
+  bucket: string | undefined,
+  token: string,
+): Mail => {
+  const link = unsubscribeUrl(config, token);
+  const body =
+    interest === 'agency'
+      ? [
+          'Hi,',
+          '',
+          `Thanks for joining the Perfloom agency waitlist${bucket ? ` (you maintain ${bucket} WordPress sites)` : ''}.`,
+          '',
+          'Perfloom is a WordPress plugin that reads how a site is actually built (theme, page builder, cache plugin and its settings) and explains, step by step for those tools, what to change to make it faster.',
+          '',
+          'The free plugin goes to private beta in December 2026. The agency plan comes after it, and before I build it I will write to you to ask what it should include.',
+          '',
+          'One question, if you have a minute: when a client says their site is slow, what takes most of your time? Just reply to this email.',
+        ]
+      : [
+          'Hi,',
+          '',
+          'Thanks for signing up for early access to Perfloom.',
+          '',
+          'Perfloom is a WordPress plugin that reads how your site is actually built (theme, page builder, cache plugin and its settings) and explains, step by step for those tools, what to change to make it faster.',
+          '',
+          'The private beta opens in December 2026. You will get one email with the plugin when it does.',
+          '',
+          'One question, if you have a minute: which page builder and cache plugin do your sites use? It decides which ones Perfloom learns first. Just reply to this email.',
+        ];
+  return {
+    to: email,
+    from: config.WELCOME_FROM,
+    replyTo: config.NOTIFY_TO,
+    subject:
+      interest === 'agency'
+        ? "You're on the Perfloom agency waitlist"
+        : "You're on the Perfloom early-access list",
+    text: [
+      ...body,
+      '',
+      'Viacheslav',
+      'Perfloom, https://perfloom.com',
+      '',
+      '--',
+      'You get this because this address was entered at perfloom.com.',
+      `Not you, or changed your mind? Unsubscribe and delete your signup: ${link}`,
+    ].join('\n'),
+    headers: {
+      'List-Unsubscribe': `<${link}>`,
+      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+    },
+  };
+};
+
+/** Tells the owner to remove the address from the digest copies in the mailbox, as the privacy page promises. */
+const unsubscribedMail = (email: string): Mail => ({
+  subject: 'Waitlist unsubscribe',
+  text: [
+    `Unsubscribed and deleted: ${email}`,
+    '',
+    'Delete the waitlist digests in this mailbox that contain this address (privacy page, "How long we keep it").',
+  ].join('\n'),
+});
+
+/** A small self-contained page for the unsubscribe link; nothing loads from elsewhere. */
+const page = (title: string, body: string) =>
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${title} | Perfloom</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:32rem;margin:4rem auto;padding:0 1rem;color:#1d2327;background:#fff}button{font:inherit;padding:.5rem 1rem;border:0;border-radius:4px;background:#2c4bd6;color:#fff;cursor:pointer}a{color:#2c4bd6}</style></head><body><h1>${title}</h1>${body}<p><a href="https://perfloom.com">perfloom.com</a></p></body></html>`;
+
+const sendPage = (reply: FastifyReply, status: number, html: string) =>
+  reply
+    .code(status)
+    .header('content-type', 'text/html; charset=utf-8')
+    .header('cache-control', 'no-store')
+    .header(
+      'content-security-policy',
+      "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'",
+    )
+    .send(html);
+
 const tooMany = (reply: FastifyReply, retryAfterSeconds: number) =>
   reply
     .code(429)
@@ -92,10 +185,11 @@ export function landingRoutes(
     eventsLimiter = createRateLimiter({ limit: 120, windowMs: 10 * 60_000 }),
   }: LandingRouteOptions,
 ): void {
-  // Global caps on signup emails, so a flood of fake signups cannot use up the mail
-  // quota the daily digest (the list's off-site copy) depends on. The digest still lists everyone.
+  // Global caps on signup emails (the owner's notification and the welcome email, two per
+  // signup), so a flood of fake signups cannot use up the mail quota (100 a day on Resend's free
+  // plan) the daily digest, the list's off-site copy, depends on. The digest still lists everyone.
   const notifyHourly = createRateLimiter({ limit: 20, windowMs: 60 * 60_000 });
-  const notifyDaily = createRateLimiter({ limit: 50, windowMs: 24 * 60 * 60_000 });
+  const notifyDaily = createRateLimiter({ limit: 40, windowMs: 24 * 60 * 60_000 });
 
   const cors = landingCors(config.LANDING_ORIGINS);
   cors.preflight(app, '/v1/waitlist');
@@ -124,6 +218,7 @@ export function landingRoutes(
     }
 
     // A repeat signup gets the same answer as a new one, so the form never reveals who is on the list.
+    const token = randomBytes(32).toString('hex');
     const inserted = db
       .insert(waitlist)
       .values({
@@ -132,6 +227,7 @@ export function landingRoutes(
         interest: body.interest,
         sitesBucket: body.interest === 'agency' ? (body.sites_bucket ?? null) : null,
         source: body.source ?? 'landing',
+        unsubscribeToken: token,
       })
       .onConflictDoNothing()
       .run();
@@ -146,14 +242,18 @@ export function landingRoutes(
       }
       notifyHourly.hit('all');
       notifyDaily.hit('all');
+      const failed = (what: string) => (error: unknown) => {
+        request.log.error(
+          { err: { message: error instanceof Error ? error.message : String(error) } },
+          `${what} failed`,
+        );
+      };
       mailer
         .send(signupMail(body.email, body.interest, body.sites_bucket))
-        .catch((error: unknown) => {
-          request.log.error(
-            { err: { message: error instanceof Error ? error.message : String(error) } },
-            'signup notification failed',
-          );
-        });
+        .catch(failed('signup notification'));
+      mailer
+        .send(welcomeMail(config, body.email, body.interest, body.sites_bucket, token))
+        .catch(failed('welcome email'));
     }
     return reply.code(202).send({ ok: true });
   });
@@ -175,5 +275,79 @@ export function landingRoutes(
       })
       .run();
     return reply.code(204).send();
+  });
+
+  // The link in the welcome email. GET only asks, because mail scanners open links;
+  // POST, from the button or a mail client's one-click unsubscribe, deletes the signup.
+  // Registered in its own scope: the form body is ignored, so only this route accepts it.
+  app.register(async (scope) => {
+    scope.addContentTypeParser(
+      'application/x-www-form-urlencoded',
+      { parseAs: 'string', bodyLimit: 1024 },
+      (_request, _body, done) => done(null, {}),
+    );
+
+    const tokenOf = (request: FastifyRequest): string | null => {
+      const value = (request.query as Record<string, unknown>).t;
+      return typeof value === 'string' && TOKEN.test(value) ? value : null;
+    };
+    const gone = page(
+      'Unsubscribed',
+      '<p>This address is not on the Perfloom list (any more). Nothing else to do.</p>',
+    );
+
+    scope.get('/v1/unsubscribe', async (request, reply) => {
+      const token = tokenOf(request);
+      const row =
+        token === null
+          ? undefined
+          : db
+              .select({ id: waitlist.id })
+              .from(waitlist)
+              .where(eq(waitlist.unsubscribeToken, token))
+              .get();
+      if (!row || token === null) return sendPage(reply, 404, gone);
+      return sendPage(
+        reply,
+        200,
+        page(
+          'Unsubscribe from Perfloom',
+          `<p>This removes your address from the Perfloom list and deletes your signup.</p><form method="post" action="/v1/unsubscribe?t=${token}"><button type="submit">Unsubscribe</button></form>`,
+        ),
+      );
+    });
+
+    scope.post('/v1/unsubscribe', async (request, reply) => {
+      const token = tokenOf(request);
+      const row =
+        token === null
+          ? undefined
+          : db
+              .select({ email: waitlist.email })
+              .from(waitlist)
+              .where(eq(waitlist.unsubscribeToken, token))
+              .get();
+      if (!row) return sendPage(reply, 404, gone);
+
+      // Every list the address is on: the privacy page promises deletion, not a flag.
+      const deleted = db.delete(waitlist).where(eq(waitlist.email, row.email)).run();
+      request.log.info({ rows: deleted.changes }, 'waitlist unsubscribe');
+      if (mailer.enabled) {
+        mailer.send(unsubscribedMail(row.email)).catch((error: unknown) => {
+          request.log.error(
+            { err: { message: error instanceof Error ? error.message : String(error) } },
+            'unsubscribe notification failed',
+          );
+        });
+      }
+      return sendPage(
+        reply,
+        200,
+        page(
+          'Unsubscribed',
+          '<p>Your address is removed from the Perfloom list and your signup is deleted.</p>',
+        ),
+      );
+    });
   });
 }

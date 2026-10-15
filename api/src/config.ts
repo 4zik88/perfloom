@@ -51,6 +51,10 @@ const ConfigSchema = z.object({
   NOTIFY_FROM: z.string().min(3).default('Perfloom <notify@perfloom.com>'),
   /** Where signup notifications and the daily digest go. */
   NOTIFY_TO: z.email().default('hello@perfloom.com'),
+  /** Sender of the welcome email to people who sign up; replies reach the owner. */
+  WELCOME_FROM: z.string().min(3).default('Viacheslav from Perfloom <hello@perfloom.com>'),
+  /** This API's public address, for links in emails (unsubscribe). */
+  PUBLIC_API_URL: z.url().default('https://api.perfloom.com'),
   /** Google PageSpeed Insights API key; unset or empty means audits finish without metrics. */
   PSI_API_KEY: z
     .string()

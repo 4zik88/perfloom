@@ -48,7 +48,8 @@ export function buildApp({
       // Never log bodies, auth headers or client IPs (docs/CONTRIBUTING.md, privacy page).
       serializers: {
         req(request) {
-          return { method: request.method, url: request.url };
+          // Without the query string: the unsubscribe link carries its token there.
+          return { method: request.method, url: request.url.split('?', 1)[0] ?? '' };
         },
       },
       ...(logStream ? { stream: logStream } : {}),
