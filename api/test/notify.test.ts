@@ -70,12 +70,123 @@ describe('signup notifications and export', () => {
     await signup({ email: 'ann@example.com', interest: 'plugin' });
     await settle();
 
-    expect(sent.map((mail) => mail.subject)).toEqual([
+    const owner = sent.filter((mail) => mail.to === undefined);
+    expect(owner.map((mail) => mail.subject)).toEqual([
       'New agency signup (21-100 sites)',
       'New early-access signup',
     ]);
-    expect(sent[0]?.replyTo).toBe('anna@agency.example');
-    expect(sent[0]?.text).toContain('anna@agency.example');
+    expect(owner[0]?.replyTo).toBe('anna@agency.example');
+    expect(owner[0]?.text).toContain('anna@agency.example');
+  });
+
+  it('sends each new signup a welcome email from the owner, with a working unsubscribe link', async () => {
+    const { mailer, sent } = fakeMailer();
+    setup(mailer);
+
+    await signup({ email: 'Anna@Agency.example', interest: 'agency', sites_bucket: '21-100' });
+    await signup({ email: 'anna@agency.example', interest: 'agency', sites_bucket: '21-100' });
+    await signup({ email: 'ann@example.com', interest: 'plugin' });
+    await settle();
+
+    const welcome = sent.filter((mail) => mail.to !== undefined);
+    expect(welcome.map((mail) => [mail.to, mail.subject])).toEqual([
+      ['anna@agency.example', "You're on the Perfloom agency waitlist"],
+      ['ann@example.com', "You're on the Perfloom early-access list"],
+    ]);
+    const [agency, plugin] = welcome;
+    expect(agency?.from).toBe('Viacheslav from Perfloom <hello@perfloom.com>');
+    expect(agency?.replyTo).toBe('hello@perfloom.com');
+    expect(agency?.text).toContain('you maintain 21-100 WordPress sites');
+    expect(plugin?.text).toContain('which page builder and cache plugin');
+    expect(plugin?.text).not.toContain('maintain');
+
+    const { unsubscribe_token: token } = db.$client
+      .prepare("select unsubscribe_token from waitlist where email = 'ann@example.com'")
+      .get() as { unsubscribe_token: string };
+    expect(token).toMatch(/^[0-9a-f]{64}$/);
+    const link = `https://api.perfloom.com/v1/unsubscribe?t=${token}`;
+    expect(plugin?.text).toContain(link);
+    expect(plugin?.headers).toEqual({
+      'List-Unsubscribe': `<${link}>`,
+      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+    });
+  });
+
+  describe('/v1/unsubscribe', () => {
+    const tokenOf = (email: string, interest: string) =>
+      (
+        db.$client
+          .prepare('select unsubscribe_token as t from waitlist where email = ? and interest = ?')
+          .get(email, interest) as { t: string }
+      ).t;
+    const count = (email: string) =>
+      (
+        db.$client.prepare('select count(*) as n from waitlist where email = ?').get(email) as {
+          n: number;
+        }
+      ).n;
+
+    it('only asks on GET, since mail scanners open links', async () => {
+      setup(fakeMailer().mailer);
+      await signup({ email: 'ann@example.com', interest: 'plugin' });
+      const token = tokenOf('ann@example.com', 'plugin');
+
+      const response = await app.inject({ method: 'GET', url: `/v1/unsubscribe?t=${token}` });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.headers['content-type']).toContain('text/html');
+      expect(response.headers['cache-control']).toBe('no-store');
+      expect(response.body).toContain(`<form method="post" action="/v1/unsubscribe?t=${token}">`);
+      expect(count('ann@example.com')).toBe(1);
+    });
+
+    it('deletes every signup of the address on a one-click POST and tells the owner', async () => {
+      const { mailer, sent } = fakeMailer();
+      setup(mailer);
+      await signup({ email: 'ann@example.com', interest: 'plugin' });
+      await signup({ email: 'ann@example.com', interest: 'agency', sites_bucket: '5-20' });
+      await signup({ email: 'bob@example.com', interest: 'plugin' });
+      await settle();
+      const token = tokenOf('ann@example.com', 'plugin');
+      sent.length = 0;
+
+      const response = await app.inject({
+        method: 'POST',
+        url: `/v1/unsubscribe?t=${token}`,
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        payload: 'List-Unsubscribe=One-Click',
+      });
+      await settle();
+
+      expect(response.statusCode).toBe(200);
+      expect(response.body).toContain('signup is deleted');
+      expect(count('ann@example.com')).toBe(0);
+      expect(count('bob@example.com')).toBe(1);
+      expect(sent.map((mail) => [mail.to, mail.subject])).toEqual([
+        [undefined, 'Waitlist unsubscribe'],
+      ]);
+      expect(sent[0]?.text).toContain('ann@example.com');
+      const output = logs.join('\n');
+      expect(output).toContain('waitlist unsubscribe');
+      expect(output).not.toContain(token);
+      expect(output).not.toContain('ann@example.com');
+
+      const again = await app.inject({ method: 'POST', url: `/v1/unsubscribe?t=${token}` });
+      expect(again.statusCode).toBe(404);
+    });
+
+    it('answers unknown and malformed tokens with the same page', async () => {
+      setup(fakeMailer().mailer);
+      for (const url of [
+        `/v1/unsubscribe?t=${'a'.repeat(64)}`,
+        '/v1/unsubscribe?t=../../etc',
+        '/v1/unsubscribe',
+      ]) {
+        const response = await app.inject({ method: 'GET', url });
+        expect(response.statusCode).toBe(404);
+        expect(response.body).toContain('not on the Perfloom list');
+      }
+    });
   });
 
   it('still accepts the signup when the email fails, and logs the failure without the address', async () => {
@@ -92,7 +203,7 @@ describe('signup notifications and export', () => {
     expect(output).not.toContain('secret-person');
   });
 
-  it('caps signup emails at 20 an hour so a flood cannot use up the mail quota', async () => {
+  it('caps signup emails at 20 signups an hour so a flood cannot use up the mail quota', async () => {
     const { mailer, sent } = fakeMailer();
     setup(mailer);
     for (let i = 0; i < 21; i++) {
@@ -107,7 +218,8 @@ describe('signup notifications and export', () => {
     }
     await settle();
 
-    expect(sent).toHaveLength(20);
+    // The owner's notification and the welcome email for each of the first 20.
+    expect(sent).toHaveLength(40);
     expect(db.$client.prepare('select count(*) as n from waitlist').get()).toEqual({ n: 21 });
     expect(logs.join('\n')).toContain('signup notification suppressed');
   });
@@ -281,6 +393,13 @@ describe('createResendMailer', () => {
       replyTo: 'ann@example.com',
       attachments: [{ filename: 'a.csv', content: 'email\nann@example.com' }],
     });
+    await mailer.send({
+      subject: 'Welcome',
+      text: 'Body',
+      to: 'ann@example.com',
+      from: 'Viacheslav from Perfloom <hello@perfloom.com>',
+      headers: { 'List-Unsubscribe': '<https://api.perfloom.com/v1/unsubscribe?t=x>' },
+    });
 
     expect(calls[0]?.url).toBe('https://api.resend.com/emails');
     expect(new Headers(calls[0]?.init.headers).get('authorization')).toBe('Bearer re_test_key');
@@ -293,6 +412,13 @@ describe('createResendMailer', () => {
       attachments: [
         { filename: 'a.csv', content: Buffer.from('email\nann@example.com').toString('base64') },
       ],
+    });
+    expect(JSON.parse(String(calls[1]?.init.body))).toEqual({
+      from: 'Viacheslav from Perfloom <hello@perfloom.com>',
+      to: ['ann@example.com'],
+      subject: 'Welcome',
+      text: 'Body',
+      headers: { 'List-Unsubscribe': '<https://api.perfloom.com/v1/unsubscribe?t=x>' },
     });
   });
 

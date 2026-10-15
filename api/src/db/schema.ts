@@ -72,9 +72,14 @@ export const waitlist = sqliteTable(
     interest: text('interest', { enum: ['plugin', 'agency'] }).notNull(),
     sitesBucket: text('sites_bucket', { enum: ['0-4', '5-20', '21-100', '100+'] }),
     source: text('source').notNull().default('landing'),
+    /** Random secret in the welcome email's unsubscribe link; rows from before it have one backfilled. */
+    unsubscribeToken: text('unsubscribe_token'),
     createdAt: createdAt(),
   },
-  (table) => [uniqueIndex('waitlist_email_interest_unique').on(table.email, table.interest)],
+  (table) => [
+    uniqueIndex('waitlist_email_interest_unique').on(table.email, table.interest),
+    uniqueIndex('waitlist_unsubscribe_token_unique').on(table.unsubscribeToken),
+  ],
 );
 
 /** Anonymous daily counters for the landing page's fake-door test: no IP, no cookie. */

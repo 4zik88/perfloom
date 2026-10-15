@@ -95,6 +95,10 @@ tests pass on PHP 8.1 and 8.3 in CI.
       as CSV (also the off-site backup until week 7), password-protected CSV
       export. Resend domain verified (DKIM, `send.` subdomain, DMARC
       `p=none`). Done 2026-10-10.
+- [x] Welcome email to each new signup from `hello@perfloom.com` (replies
+      reach the owner), with a one-click unsubscribe link and RFC 8058
+      headers; unsubscribing deletes every signup of the address and tells
+      the owner to remove it from the digest copies. Done 2026-10-15.
 
 Validation: deliver concierge report #1 and #2; log notes.
 
