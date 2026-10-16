@@ -8,9 +8,15 @@
     "env:stop": "wp-env stop",
     "env:destroy": "wp-env destroy",
     "env:cli": "wp-env run cli",
-    "env:seed": "wp-env run cli wp plugin install elementor litespeed-cache woocommerce && wp-env run cli wp plugin activate woocommerce && wp-env run cli wp plugin activate elementor && wp-env run cli wp plugin activate litespeed-cache"
+    "env:seed": "wp-env run cli wp plugin install elementor litespeed-cache woocommerce && wp-env run cli wp plugin activate woocommerce && wp-env run cli wp plugin activate elementor && wp-env run cli wp plugin activate litespeed-cache",
+    "lint:js": "eslint assets",
+    "lint:css": "stylelint \"assets/**/*.css\""
   },
   "devDependencies": {
-    "@wordpress/env": "^11.16.0"
+    "@wordpress/env": "^11.16.0",
+    "@wordpress/eslint-plugin": "^27.1.0",
+    "@wordpress/stylelint-config": "^26.1.0",
+    "eslint": "^9.39.5",
+    "stylelint": "^17.16.0"
   }
 }
