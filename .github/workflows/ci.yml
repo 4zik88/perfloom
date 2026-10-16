@@ -34,6 +34,23 @@ jobs:
       - run: composer lint
       - run: composer analyze
 
+  plugin-assets:
+    name: Plugin JS + CSS lint (WordPress standards)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plugin
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: plugin/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint:js
+      - run: npm run lint:css
+
   plugin-tests:
     name: Plugin tests (wp-env, PHP ${{ matrix.php }} + WP 6.6)
     runs-on: ubuntu-latest

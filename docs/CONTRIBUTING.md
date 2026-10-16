@@ -25,8 +25,8 @@ perfloom/
 │  ├─ perfloom.php
 │  ├─ includes/ assets/ languages/ tests/
 │  ├─ composer.json           # dev-only tooling, never shipped
-│  ├─ package.json            # dev-only: @wordpress/env
-│  ├─ phpcs.xml.dist  phpstan.neon.dist  phpunit.xml.dist
+│  ├─ package.json            # dev-only: @wordpress/env, ESLint and stylelint with the WordPress configs
+│  ├─ phpcs.xml.dist  phpstan.neon.dist  phpunit.xml.dist  eslint.config.js  .stylelintrc.json
 │  └─ .wp-env.json
 ├─ api/                       # Node 24 LTS + TypeScript + Fastify + SQLite (Drizzle)
 │  ├─ src/{routes,llm,psi,knowledge,worker,db,schemas}/
@@ -53,6 +53,8 @@ npm run env:seed              # install + activate Elementor, LiteSpeed Cache, W
 composer install              # dev tooling only
 composer lint                 # phpcs (WordPress + PHPCompatibilityWP, testVersion 8.1-)
 composer lint:fix             # phpcbf
+npm run lint:js               # eslint, @wordpress/eslint-plugin (assets/*.js)
+npm run lint:css              # stylelint, @wordpress/stylelint-config (assets/*.css)
 composer analyze              # phpstan level 6 with phpstan-wordpress
 composer test                 # PHPUnit inside the wp-env tests container
 npx wp-env run cli wp plugin check perfloom   # Plugin Check (repo + security categories)
@@ -140,6 +142,10 @@ Inside wp-env the plugin reaches the host API at
   `esc_*` on every output, `sanitize_*`/`wp_unslash` on every input, nonces
   and `current_user_can( 'manage_options' )` on every admin action and REST
   route. PHPCS must pass with zero errors before a commit.
+- The admin script and styles follow the WordPress JavaScript and CSS
+  standards (`npm run lint:js`, `npm run lint:css`, both in CI): plain JS
+  without a build step (ADR-010), JSDoc on helpers, and class names in
+  lowercase with single hyphens (`perfloom-tile-title`, not BEM `__`/`--`).
 - No Composer autoloader at runtime: `includes/Autoloader.php` maps
   `Perfloom\Foo\Bar` to `includes/Foo/Bar.php`.
 - Use PHP 8.1 features freely (enums, readonly, `never`) but nothing from 8.2+,
