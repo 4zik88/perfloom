@@ -37,7 +37,7 @@ WordPress site                          Perfloom API (api.perfloom.com)
 ┌──────────────────────────┐            ┌───────────────────────────────┐
 │ Perfloom plugin          │  snapshot  │ registration + site keys      │
 │  • detects the stack     │ ─────────▶ │ audit queue (SQLite)          │
-│  • Tools › Perfloom page │            │ PageSpeed Insights + cache    │
+│  • Perfloom admin page   │            │ PageSpeed Insights + cache    │
 │  • answers verification  │ ◀───────── │ knowledge base → advice       │
 └──────────────────────────┘   result   └───────────────────────────────┘
 ```

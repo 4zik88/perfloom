@@ -1,6 +1,6 @@
 <?php
 /**
- * Admin page under Tools → Perfloom.
+ * The Perfloom admin page: its own top-level menu, content split into tabs.
  *
  * @package Perfloom
  */
@@ -28,16 +28,33 @@ final class Page {
 	public const CAPABILITY = 'manage_options';
 
 	/**
-	 * Hook suffix WordPress gives a Tools sub-page.
+	 * Hook suffix WordPress gives a top-level page.
 	 */
-	public const HOOK = 'tools_page_perfloom';
+	public const HOOK = 'toplevel_page_perfloom';
+
+	/**
+	 * Tab slugs in display order; the first one opens by default.
+	 */
+	public const TABS = array( 'audit', 'history', 'stack', 'privacy' );
 
 	/**
 	 * Hooks the page into the admin menu.
 	 */
 	public function register(): void {
 		add_action( 'admin_menu', array( $this, 'add_menu' ) );
+		add_action( 'admin_init', array( $this, 'redirect_old_address' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
+		add_filter( 'plugin_action_links_' . plugin_basename( PLUGIN_FILE ), array( $this, 'action_links' ) );
+	}
+
+	/**
+	 * The page's address, optionally on a given tab.
+	 *
+	 * @param string $tab Tab slug, or '' for the default tab.
+	 */
+	public static function url( string $tab = '' ): string {
+		$url = admin_url( 'admin.php?page=' . self::SLUG );
+		return '' === $tab ? $url : add_query_arg( 'tab', $tab, $url );
 	}
 
 	/**
@@ -80,16 +97,69 @@ final class Page {
 	}
 
 	/**
-	 * Adds the page under Tools.
+	 * Adds the page as its own top-level menu, so it can be found without
+	 * knowing it exists.
 	 */
 	public function add_menu(): void {
-		add_management_page(
+		add_menu_page(
 			__( 'Perfloom', 'perfloom' ),
 			__( 'Perfloom', 'perfloom' ),
 			self::CAPABILITY,
 			self::SLUG,
-			array( $this, 'render' )
+			array( $this, 'render' ),
+			'dashicons-performance'
 		);
+	}
+
+	/**
+	 * Sends the old Tools → Perfloom address (0.0.1 builds, bookmarks) to the
+	 * new page instead of WordPress's "not allowed" screen.
+	 */
+	public function redirect_old_address(): void {
+		global $pagenow;
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only redirect, nothing is changed.
+		if ( 'tools.php' === $pagenow && isset( $_GET['page'] ) && self::SLUG === $_GET['page'] ) {
+			wp_safe_redirect( self::url() );
+			exit;
+		}
+	}
+
+	/**
+	 * Adds an "Open" link to the plugin's row on the Plugins screen.
+	 *
+	 * @param array<int|string, string> $links Existing action links.
+	 * @return array<int|string, string>
+	 */
+	public function action_links( array $links ): array {
+		if ( current_user_can( self::CAPABILITY ) ) {
+			array_unshift( $links, '<a href="' . esc_url( self::url() ) . '">' . esc_html__( 'Open', 'perfloom' ) . '</a>' );
+		}
+		return $links;
+	}
+
+	/**
+	 * Tab labels by slug.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function tab_labels(): array {
+		return array(
+			'audit'   => __( 'Audit', 'perfloom' ),
+			'history' => __( 'History', 'perfloom' ),
+			'stack'   => __( 'Site stack', 'perfloom' ),
+			'privacy' => __( 'Data & privacy', 'perfloom' ),
+		);
+	}
+
+	/**
+	 * The tab named in the address, or the first one. The script switches
+	 * tabs without a reload; the address keeps a reload or a shared link on
+	 * the same tab.
+	 */
+	private static function current_tab(): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only: only picks the tab shown first.
+		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
+		return in_array( $tab, self::TABS, true ) ? $tab : self::TABS[0];
 	}
 
 	/**
@@ -102,6 +172,7 @@ final class Page {
 
 		$snapshot  = StackDetector::for_current_site()->snapshot();
 		$consented = Runner::consented();
+		$current   = self::current_tab();
 		?>
 		<div class="wrap perfloom">
 			<div class="perfloom-header">
@@ -121,15 +192,55 @@ final class Page {
 			<p class="perfloom-tagline"><?php esc_html_e( 'Speed audit and step-by-step advice for the theme, page builder and plugins this site actually uses.', 'perfloom' ); ?></p>
 			<noscript><div class="notice notice-error inline"><p><?php esc_html_e( 'Audits need JavaScript in this browser.', 'perfloom' ); ?></p></div></noscript>
 
-			<?php $this->render_opt_in( $consented ); ?>
-			<?php $this->render_audit_panel( $consented ); ?>
+			<nav class="nav-tab-wrapper perfloom-tabs" aria-label="<?php esc_attr_e( 'Perfloom sections', 'perfloom' ); ?>">
+				<?php foreach ( self::tab_labels() as $tab => $label ) : ?>
+					<a href="<?php echo esc_url( self::url( $tab ) ); ?>" class="nav-tab<?php echo $tab === $current ? ' nav-tab-active' : ''; ?>" data-tab="<?php echo esc_attr( $tab ); ?>"<?php echo $tab === $current ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a>
+				<?php endforeach; ?>
+			</nav>
 
-			<details class="perfloom-card perfloom-stack">
-				<summary><?php esc_html_e( 'What Perfloom detected on this site', 'perfloom' ); ?></summary>
-				<?php $this->render_snapshot( $snapshot ); ?>
-			</details>
+			<?php $this->open_panel( 'audit', $current ); ?>
+				<?php $this->render_opt_in( $consented ); ?>
+				<?php $this->render_audit_panel( $consented ); ?>
+			</div>
+
+			<?php $this->open_panel( 'history', $current ); ?>
+				<div class="perfloom-history"></div>
+			</div>
+
+			<?php $this->open_panel( 'stack', $current ); ?>
+				<div class="perfloom-card perfloom-stack">
+					<?php $this->render_snapshot( $snapshot ); ?>
+				</div>
+			</div>
+
+			<?php $this->open_panel( 'privacy', $current ); ?>
+				<div class="perfloom-card perfloom-privacy">
+					<h2><?php esc_html_e( 'What an audit sends', 'perfloom' ); ?></h2>
+					<p><?php esc_html_e( 'Each audit sends the same description of this site that you agreed to before the first audit. Nothing else leaves the site.', 'perfloom' ); ?></p>
+					<?php $this->render_disclosure( true ); ?>
+					<p>
+						<a href="https://perfloom.com/privacy" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Privacy policy', 'perfloom' ); ?><span class="screen-reader-text"> <?php esc_html_e( '(opens in a new tab)', 'perfloom' ); ?></span></a>
+					</p>
+				</div>
+			</div>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Opens a tab's panel; the template closes the div. Panels other than the
+	 * current one start hidden.
+	 *
+	 * @param string $tab     Tab slug.
+	 * @param string $current The tab shown first.
+	 */
+	private function open_panel( string $tab, string $current ): void {
+		printf(
+			'<div class="perfloom-panel" id="%s" data-tab="%s"%s>',
+			esc_attr( 'perfloom-panel-' . $tab ),
+			esc_attr( $tab ),
+			$tab === $current ? '' : ' hidden'
+		);
 	}
 
 	/**
@@ -144,26 +255,38 @@ final class Page {
 		<div class="perfloom-card perfloom-opt-in" <?php echo $consented ? 'hidden' : ''; ?>>
 			<h2><?php esc_html_e( 'Before the first audit', 'perfloom' ); ?></h2>
 			<p><?php esc_html_e( 'An audit sends a description of this site to the Perfloom service, which measures its speed and returns recommendations for the tools it uses. Nothing is sent until you agree below.', 'perfloom' ); ?></p>
-			<ul class="perfloom-recipients">
-				<li><strong><?php esc_html_e( 'Perfloom service (api.perfloom.com):', 'perfloom' ); ?></strong> <?php esc_html_e( 'this site\'s address and the technical list below.', 'perfloom' ); ?></li>
-				<li><strong><?php esc_html_e( 'Google PageSpeed Insights:', 'perfloom' ); ?></strong> <?php esc_html_e( 'only the site address, sent by the Perfloom service; Google loads the public home page to measure it.', 'perfloom' ); ?></li>
-				<li><strong><?php esc_html_e( 'The AI model that ranks the advice:', 'perfloom' ); ?></strong> <?php esc_html_e( 'the technical list without the site address, with versions shortened and speed numbers as ratings only.', 'perfloom' ); ?></li>
-				<li><strong><?php esc_html_e( 'Never sent:', 'perfloom' ); ?></strong> <?php esc_html_e( 'posts, pages, users, e-mail addresses, the site title, passwords, licence keys or visitor data. Custom theme and plugin names are hidden.', 'perfloom' ); ?></li>
-			</ul>
-			<details class="perfloom-fields">
-				<summary><?php esc_html_e( 'The technical list, field by field', 'perfloom' ); ?></summary>
-				<table class="widefat striped">
-					<tbody>
-						<?php foreach ( Payload::fields() as $path => $description ) : ?>
-							<tr><td><code><?php echo esc_html( $path ); ?></code></td><td><?php echo esc_html( $description ); ?></td></tr>
-						<?php endforeach; ?>
-					</tbody>
-				</table>
-			</details>
+			<?php $this->render_disclosure( false ); ?>
 			<p>
 				<button type="button" class="button button-primary perfloom-agree"><?php esc_html_e( 'Agree and run first audit', 'perfloom' ); ?></button>
 			</p>
 		</div>
+		<?php
+	}
+
+	/**
+	 * Who receives what, and the field-by-field list. The opt-in shows it
+	 * before the first audit, the Data & privacy tab at any time.
+	 *
+	 * @param bool $open Whether the field list starts expanded.
+	 */
+	private function render_disclosure( bool $open ): void {
+		?>
+		<ul class="perfloom-recipients">
+			<li><strong><?php esc_html_e( 'Perfloom service (api.perfloom.com):', 'perfloom' ); ?></strong> <?php esc_html_e( 'this site\'s address and the technical list below.', 'perfloom' ); ?></li>
+			<li><strong><?php esc_html_e( 'Google PageSpeed Insights:', 'perfloom' ); ?></strong> <?php esc_html_e( 'only the site address, sent by the Perfloom service; Google loads the public home page to measure it.', 'perfloom' ); ?></li>
+			<li><strong><?php esc_html_e( 'The AI model that ranks the advice:', 'perfloom' ); ?></strong> <?php esc_html_e( 'the technical list without the site address, with versions shortened and speed numbers as ratings only.', 'perfloom' ); ?></li>
+			<li><strong><?php esc_html_e( 'Never sent:', 'perfloom' ); ?></strong> <?php esc_html_e( 'posts, pages, users, e-mail addresses, the site title, passwords, licence keys or visitor data. Custom theme and plugin names are hidden.', 'perfloom' ); ?></li>
+		</ul>
+		<details class="perfloom-fields"<?php echo $open ? ' open' : ''; ?>>
+			<summary><?php esc_html_e( 'The technical list, field by field', 'perfloom' ); ?></summary>
+			<table class="widefat striped">
+				<tbody>
+					<?php foreach ( Payload::fields() as $path => $description ) : ?>
+						<tr><td><code><?php echo esc_html( $path ); ?></code></td><td><?php echo esc_html( $description ); ?></td></tr>
+					<?php endforeach; ?>
+				</tbody>
+			</table>
+		</details>
 		<?php
 	}
 
@@ -188,7 +311,6 @@ final class Page {
 			</div>
 			<div class="perfloom-status" role="status" aria-live="polite"></div>
 			<div class="perfloom-result"></div>
-			<div class="perfloom-history"></div>
 		</div>
 		<?php
 	}

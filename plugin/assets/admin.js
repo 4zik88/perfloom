@@ -1,5 +1,5 @@
 /**
- * Tools › Perfloom: opt-in, run, poll, render, vote (ADR-010: plain JS, no build).
+ * Perfloom admin page: tabs, opt-in, run, poll, render, vote (ADR-010: plain JS, no build).
  *
  * Talks only to the plugin's own REST routes (perfloom/v1), never to the
  * Perfloom API. Every text from the API is inserted with textContent.
@@ -24,6 +24,8 @@
 	const statusArea = wrap.querySelector( '.perfloom-status' );
 	const resultArea = wrap.querySelector( '.perfloom-result' );
 	const historyArea = wrap.querySelector( '.perfloom-history' );
+	const tabs = wrap.querySelectorAll( '.perfloom-tabs .nav-tab' );
+	const panels = wrap.querySelectorAll( '.perfloom-panel' );
 
 	let audits = config.state.audits || [];
 	let shown = null;
@@ -149,6 +151,30 @@
 
 	function remember( entry ) {
 		audits = [ entry ].concat( audits.filter( ( audit ) => audit.audit_id !== entry.audit_id ) ).slice( 0, 10 );
+	}
+
+	/* Tabs ----------------------------------------------------------------- */
+
+	/**
+	 * Shows one tab's panel and keeps its name in the address, so a reload
+	 * opens the same tab.
+	 *
+	 * @param {string} name Tab slug, e.g. `history`.
+	 */
+	function showTab( name ) {
+		tabs.forEach( ( tab ) => {
+			const active = tab.getAttribute( 'data-tab' ) === name;
+			tab.classList.toggle( 'nav-tab-active', active );
+			if ( active ) {
+				tab.setAttribute( 'aria-current', 'page' );
+				window.history.replaceState( null, '', tab.href );
+			} else {
+				tab.removeAttribute( 'aria-current' );
+			}
+		} );
+		panels.forEach( ( tabPanel ) => {
+			tabPanel.hidden = tabPanel.getAttribute( 'data-tab' ) !== name;
+		} );
 	}
 
 	/* Running and polling ----------------------------------------------- */
@@ -470,7 +496,8 @@
 
 	function renderHistory() {
 		historyArea.replaceChildren();
-		if ( audits.length < 2 ) {
+		if ( ! audits.length ) {
+			historyArea.append( el( 'p', { class: 'perfloom-history-empty', text: S.noAudits } ) );
 			return;
 		}
 		const rows = audits.map( ( entry ) => {
@@ -480,7 +507,8 @@
 			button.addEventListener( 'click', () => {
 				renderResult( entry );
 				renderHistory();
-				resultArea.scrollIntoView( { behavior: 'smooth', block: 'start' } );
+				showTab( 'audit' );
+				wrap.scrollIntoView( { block: 'start' } );
 			} );
 			const status = FINAL.includes( entry.status ) ? entry.status : 'queued';
 			return el( 'tr', { class: current ? 'perfloom-history-current' : null }, [
@@ -491,7 +519,6 @@
 			] );
 		} );
 		historyArea.append(
-			el( 'h3', { class: 'perfloom-section-title', text: S.historyTitle } ),
 			el( 'table', { class: 'widefat perfloom-history-table' }, [
 				el( 'thead', {}, [
 					el( 'tr', {}, [
@@ -507,6 +534,17 @@
 	}
 
 	/* Wiring --------------------------------------------------------------- */
+
+	tabs.forEach( ( tab ) => {
+		tab.addEventListener( 'click', ( event ) => {
+			// Ctrl/Cmd/Shift-click still opens the tab's address in a new browser tab.
+			if ( event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ) {
+				return;
+			}
+			event.preventDefault();
+			showTab( tab.getAttribute( 'data-tab' ) );
+		} );
+	} );
 
 	const agree = wrap.querySelector( '.perfloom-agree' );
 	if ( agree ) {

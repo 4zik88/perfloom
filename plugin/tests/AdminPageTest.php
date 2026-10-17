@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for the Tools → Perfloom admin page.
+ * Tests for the Perfloom admin page.
  *
  * @package Perfloom
  */
@@ -19,18 +19,120 @@ use WP_UnitTestCase;
 final class AdminPageTest extends WP_UnitTestCase {
 
 	/**
-	 * The page appears in the Tools submenu for administrators.
+	 * Clears the request state the tab and redirect tests set.
 	 */
-	public function test_page_is_registered_under_tools_for_admins(): void {
+	public function tear_down(): void {
+		unset( $_GET['tab'], $_GET['page'] );
+		self::open( 'index.php' );
+		parent::tear_down();
+	}
+
+	/**
+	 * The page is a top-level menu for administrators, no longer under Tools.
+	 */
+	public function test_page_is_a_top_level_menu_for_admins(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 
 		( new Page() )->register();
 		do_action( 'admin_menu' );
 
-		global $submenu;
-		$slugs = wp_list_pluck( $submenu['tools.php'] ?? array(), 2 );
+		global $menu, $submenu;
+		$this->assertContains( Page::SLUG, wp_list_pluck( $menu, 2 ) );
+		$this->assertNotContains( Page::SLUG, wp_list_pluck( $submenu['tools.php'] ?? array(), 2 ) );
+		$this->assertSame( Page::HOOK, get_plugin_page_hookname( Page::SLUG, '' ) );
+	}
 
-		$this->assertContains( Page::SLUG, $slugs );
+	/**
+	 * The old Tools → Perfloom address redirects to the new page.
+	 */
+	public function test_old_tools_address_redirects(): void {
+		self::open( 'tools.php' );
+		$_GET['page'] = Page::SLUG;
+		add_filter(
+			'wp_redirect',
+			static function ( string $location ): string {
+				throw new \RuntimeException( $location ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- test only.
+			}
+		);
+
+		try {
+			( new Page() )->redirect_old_address();
+			$this->fail( 'expected a redirect' );
+		} catch ( \RuntimeException $redirect ) {
+			$this->assertSame( admin_url( 'admin.php?page=perfloom' ), $redirect->getMessage() );
+		}
+	}
+
+	/**
+	 * Other Tools pages are left alone.
+	 */
+	public function test_other_tools_pages_do_not_redirect(): void {
+		self::open( 'tools.php' );
+		$_GET['page'] = 'something-else';
+
+		( new Page() )->redirect_old_address();
+
+		$this->assertTrue( true, 'no redirect, no exit' );
+	}
+
+	/**
+	 * The Plugins screen row links to the page.
+	 */
+	public function test_plugins_screen_links_to_the_page(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$links = ( new Page() )->action_links( array( 'deactivate' => '<a href="#">Deactivate</a>' ) );
+
+		$this->assertStringContainsString( 'admin.php?page=perfloom', $links[0] );
+		$this->assertArrayHasKey( 'deactivate', $links );
+	}
+
+	/**
+	 * Four tabs; the Audit tab opens by default and the other panels start hidden.
+	 */
+	public function test_tabs_open_on_audit_by_default(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$html = $this->render();
+
+		foreach ( Page::TABS as $tab ) {
+			$this->assertStringContainsString( 'data-tab="' . $tab . '"', $html );
+		}
+		$this->assertMatchesRegularExpression( '/class="nav-tab nav-tab-active" data-tab="audit" aria-current="page"/', $html );
+		$this->assertStringContainsString( 'id="perfloom-panel-audit" data-tab="audit">', $html );
+		$this->assertStringContainsString( 'id="perfloom-panel-history" data-tab="history" hidden>', $html );
+		$this->assertStringContainsString( 'id="perfloom-panel-stack" data-tab="stack" hidden>', $html );
+	}
+
+	/**
+	 * The tab in the address opens first; an unknown one falls back to Audit.
+	 */
+	public function test_tab_from_the_address(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$_GET['tab'] = 'stack';
+		$html        = $this->render();
+		$this->assertStringContainsString( 'id="perfloom-panel-stack" data-tab="stack">', $html );
+		$this->assertStringContainsString( 'id="perfloom-panel-audit" data-tab="audit" hidden>', $html );
+
+		$_GET['tab'] = 'nonsense';
+		$this->assertStringContainsString( 'id="perfloom-panel-audit" data-tab="audit">', $this->render() );
+	}
+
+	/**
+	 * After the opt-in, the Data & privacy tab still lists every field sent.
+	 */
+	public function test_privacy_tab_lists_the_fields_after_opt_in(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		Runner::consent();
+
+		$html    = $this->render();
+		$privacy = substr( $html, (int) strpos( $html, 'id="perfloom-panel-privacy"' ) );
+
+		foreach ( array_keys( Payload::fields() ) as $path ) {
+			$this->assertStringContainsString( '<code>' . esc_html( $path ) . '</code>', $privacy );
+		}
+		$this->assertStringContainsString( 'https://perfloom.com/privacy', $privacy );
 	}
 
 	/**
@@ -131,6 +233,15 @@ final class AdminPageTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'perfloom\/v1', $data );
 		$this->assertStringContainsString( '"nonce"', $data );
 		$this->assertStringContainsString( '"consented"', $data );
+	}
+
+	/**
+	 * Pretends the request is for the given admin screen.
+	 *
+	 * @param string $file Admin file, e.g. tools.php.
+	 */
+	private static function open( string $file ): void {
+		$GLOBALS['pagenow'] = $file; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the redirect reads it; tests set it.
 	}
 
 	/**
