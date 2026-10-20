@@ -745,6 +745,27 @@ main > .roadmap {
   color: var(--ink-soft);
 }
 
+.prose p + p,
+.prose p + ul,
+.prose ul + p {
+  margin-top: 0.75rem;
+}
+
+.prose h3 {
+  font-size: 0.9375rem;
+  margin: 1.5rem 0 0.375rem;
+}
+
+.prose > ul {
+  margin: 0;
+  padding-left: 1.125rem;
+  color: var(--ink-soft);
+}
+
+.prose > ul li {
+  margin: 0.375rem 0;
+}
+
 .summary {
   background: var(--surface);
   border: 1px solid var(--rule);

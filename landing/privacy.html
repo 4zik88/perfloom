@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Privacy | Perfloom</title>
-    <meta name="description" content="What Perfloom stores when you join the early-access list or the agency waitlist, and your rights." />
+    <meta name="description" content="What Perfloom stores when you join a waitlist or run an audit with the WordPress plugin, who receives it, and your rights." />
     <link rel="canonical" href="https://perfloom.com/privacy" />
     <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1319" media="(prefers-color-scheme: dark)" />
@@ -16,10 +16,10 @@
     <meta property="og:site_name" content="Perfloom" />
     <meta property="og:url" content="https://perfloom.com/privacy" />
     <meta property="og:title" content="Privacy | Perfloom" />
-    <meta property="og:description" content="What Perfloom stores when you join the early-access list or the agency waitlist, and your rights." />
+    <meta property="og:description" content="What Perfloom stores when you join a waitlist or run an audit with the WordPress plugin, who receives it, and your rights." />
     <meta property="og:image" content="https://perfloom.com/og-image.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="stylesheet" href="styles.css?v=7" />
+    <link rel="stylesheet" href="styles.css?v=8" />
   </head>
   <body>
     <div class="backdrop" aria-hidden="true"><div class="grid"></div><div class="bars"><span></span><span></span><span></span></div></div>
@@ -30,12 +30,14 @@
 
     <main class="prose">
       <h1>Privacy</h1>
-      <p class="meta">Last updated 10 October 2026</p>
+      <p class="meta">Last updated 20 October 2026</p>
 
       <aside class="summary" aria-label="In short">
         <h2>In short</h2>
         <ul>
           <li>We keep your email, which list you joined and, for the agency list, how many sites you maintain.</li>
+          <li>The WordPress plugin sends nothing until an administrator agrees. An audit sends the site address and a technical description of the site, never its content, users or visitors.</li>
+          <li>The AI that ranks the advice never receives the site address.</li>
           <li>No IP address is stored with your signup or written to our application's logs.</li>
           <li>No analytics scripts, no tracking cookies, nothing loaded from third parties.</li>
           <li>Unsubscribe with the link in our emails, which also deletes your signup, or write to <a href="mailto:hello@perfloom.com">hello@perfloom.com</a>.</li>
@@ -48,6 +50,10 @@
         <a href="mailto:hello@perfloom.com">hello@perfloom.com</a>.
       </p>
 
+      <p>
+        This page covers two things: the early-access and agency lists on this site, and
+        <a href="#plugin">audits run with the Perfloom WordPress plugin</a>.
+      </p>
       <h2>What we store when you sign up</h2>
       <p>
         Your email address, which list you joined (early access or the agency waitlist), how many sites you said you
@@ -79,9 +85,11 @@
       <h2>Who processes the data for us</h2>
       <p>
         Cloudflare serves this page and forwards our email, Railway hosts the server and the database that holds the
-        signups, and Resend delivers our emails: a welcome email to you when you sign up, a note to us about each new signup or
-        unsubscribe, and a daily summary to us with a copy of the whole list as a backup. Those emails arrive in our Google (Gmail) mailbox. All four act on our
-        behalf under their data-processing terms. They are US companies, so the data may be processed outside the
+        signups and audits, and Resend delivers our emails: a welcome email to you when you sign up, a note to us about each new signup or
+        unsubscribe, and a daily summary to us with a copy of the whole list as a backup. Those emails arrive in our Google (Gmail) mailbox. For audits, Cloudflare
+        Workers AI and, when it is unavailable, Groq rank the recommendations (see
+        <a href="#plugin-recipients">who receives audit data</a>). All of them act on our behalf under their
+        data-processing terms. They are US companies, so the data may be processed outside the
         European Union.
       </p>
 
@@ -93,9 +101,69 @@
         and are deleted by the hosting provider after a short period.
       </p>
 
+      <h2 id="plugin">Audits with the WordPress plugin</h2>
+      <p>
+        This part applies when an administrator of a WordPress site installs the Perfloom plugin and runs an audit.
+        The data describes the website, not the people who visit it.
+      </p>
+      <h3>Nothing is sent before you agree</h3>
+      <p>
+        Before the first audit, the plugin shows exactly what it will send, field by field, and sends nothing until an
+        administrator clicks <em>Agree and run first audit</em>. The same list stays on the plugin's
+        <em>Data &amp; privacy</em> tab afterwards.
+      </p>
+      <h3>What an audit sends to us</h3>
+      <ul>
+        <li>the site address;</li>
+        <li>the public names and versions of the active theme and plugins (custom theme and plugin names are replaced by "custom");</li>
+        <li>yes/no settings of supported cache and optimisation plugins, such as whether page caching or lazy loading is on;</li>
+        <li>PHP, WordPress and web server versions, whether a persistent object cache and multisite are in use, and the number of active plugins;</li>
+        <li>counts from the public home page: its size, number of elements, scripts and stylesheets;</li>
+        <li>your votes on recommendations (helpful or not).</li>
+      </ul>
+      <p>
+        Never sent: posts, pages, users, email addresses, the site title, passwords, licence keys or anything about
+        the site's visitors. When the plugin is first used, our server also opens a one-time verification address on
+        the site to confirm the plugin is installed there.
+      </p>
+      <h3 id="plugin-recipients">Who receives audit data</h3>
+      <ul>
+        <li>
+          <strong>Google PageSpeed Insights</strong> receives only the site address, sent by our server, and loads the
+          public home page to measure its speed, under
+          <a href="https://developers.google.com/terms">Google's terms</a> and
+          <a href="https://policies.google.com/privacy">privacy policy</a>.
+        </li>
+        <li>
+          <strong>Cloudflare Workers AI, or Groq as a fallback,</strong> receive the technical list
+          <em>without the site address</em>, with versions shortened to major.minor and speed numbers as ratings only
+          (good, needs improvement, poor), to rank the recommendations.
+        </li>
+        <li><strong>Railway</strong> hosts the server and database that store audits.</li>
+      </ul>
+      <h3>What we store, and why</h3>
+      <p>
+        For each site: its address, a scrambled (hashed) copy of the site's access key, and when it was last seen. For
+        each audit: the technical list, the speed measurements, the recommendations and your votes, with the date.
+        Speed measurements are reused for 24 hours so repeated audits do not measure the site again, and AI rankings
+        are reused for sites with the same setup; neither cache contains the site address.
+      </p>
+      <p>
+        We use this to run the audits you ask for, to keep each site's before-and-after history, to enforce the daily
+        audit limit, and to see which recommendations people find helpful so we can improve them. We rely on your
+        request when you run an audit and on the consent you give in the plugin. We do not sell audit data or use it
+        for advertising.
+      </p>
+      <h3>How long we keep it</h3>
+      <p>
+        Audit data is kept while the site uses Perfloom, so you can compare results over time. Deleting the plugin
+        removes its settings and audit history from your WordPress site, but not our copy. To have it deleted, email
+        <a href="mailto:hello@perfloom.com">hello@perfloom.com</a> with the site address: we delete the site with all
+        its audits and votes. We may ask you to confirm that you manage the site.
+      </p>
       <h2>Your rights</h2>
       <p>
-        You can ask what we hold about you, have it corrected or deleted, or receive a copy. Email
+        You can ask what we hold about you or your site, have it corrected or deleted, or receive a copy. Email
         <a href="mailto:hello@perfloom.com">hello@perfloom.com</a> and we will reply within a week. You can also
         complain to the data protection authority where you live.
       </p>
