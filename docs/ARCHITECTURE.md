@@ -14,7 +14,7 @@ room for later phases, it says so explicitly and keeps the reservation cheap.
 │                              │ ──────▶ │  one service, one Docker image  │
 │  perfloom plugin             │         │                                 │
 │   ├─ StackDetector           │ ◀────── │  ┌─ Railway edge (TLS)          │
-│   ├─ Admin page (Tools →)    │  JSON   │  ├─ api  (Node 24 LTS, Fastify) │
+│   ├─ Admin page (own menu)   │  JSON   │  ├─ api  (Node 24 LTS, Fastify) │
 │   ├─ API client              │         │  │   ├─ /v1 routes              │
 │   └─ local audit history     │         │  │   ├─ worker (in-process)     │
 └──────────────────────────────┘         │  │   ├─ PSI client + cache      │
@@ -53,7 +53,7 @@ is still the unit of deployment, so that move (with the repo's
 
 No user accounts. Each site gets one **site key**.
 
-1. First time the admin opens *Tools → Perfloom*, the plugin shows the opt-in
+1. First time the admin opens the *Perfloom* menu, the plugin shows the opt-in
    screen listing exactly what will be sent (§4). Nothing leaves the site
    before the admin clicks *Agree and run first audit*.
 2. Plugin stores a random `verify_token` (43 URL-safe characters, valid
@@ -255,7 +255,7 @@ perfloom/
 │  ├─ Settings.php               # get/set within perfloom_settings
 │  ├─ Autoloader.php             # PSR-4-ish spl_autoload_register, no Composer
 │  ├─ Admin/
-│  │  ├─ Page.php                # Tools → Perfloom, renders views
+│  │  ├─ Page.php                # Perfloom menu page and its tabs
 │  │  ├─ RestController.php      # perfloom/v1 routes
 │  │  └─ views/                  # PHP templates, core admin markup
 │  ├─ Detector/

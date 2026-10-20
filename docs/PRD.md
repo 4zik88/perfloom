@@ -86,7 +86,8 @@ plan the owner already pays for.)
 
 **Plugin (`perfloom`, free, GPL-2.0-or-later)**
 
-- One admin page under *Tools → Perfloom* (no custom top-level menu in MVP).
+- One admin page, *Perfloom* in the admin menu, with tabs: Audit, History,
+  Site stack, Data & privacy (ADR-021).
 - **StackDetector**: detects and reports
   - active theme (+ parent), page builder (Elementor, Divi, Beaver Builder,
     Bricks, WPBakery, Gutenberg-only, Oxygen),

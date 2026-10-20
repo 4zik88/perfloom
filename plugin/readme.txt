@@ -14,11 +14,11 @@ Stack-aware performance audits for WordPress: recommendations for the theme, pag
 
 Perfloom detects your theme, page builder, cache and optimisation plugins, CDN and image optimiser, and explains what to change in those exact tools to improve Core Web Vitals.
 
-This is an early development version. Audits run from Tools → Perfloom: the plugin measures the site with Google PageSpeed Insights through the Perfloom service and lists what to change, step by step, ranked by expected impact. Each recommendation can be rated as helpful or not.
+This is an early development version. Audits run from the Perfloom menu in wp-admin: the plugin measures the site with Google PageSpeed Insights through the Perfloom service and lists what to change, step by step, ranked by expected impact. Each recommendation can be rated as helpful or not.
 
 == External services ==
 
-Nothing is sent until an administrator clicks "Agree and run first audit" on Tools → Perfloom, which first shows the full list below, field by field.
+Nothing is sent until an administrator clicks "Agree and run first audit" on the Perfloom page, which first shows the full list below, field by field.
 
 = Perfloom API (api.perfloom.com) =
 

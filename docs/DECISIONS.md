@@ -278,7 +278,8 @@ challenge for test runs and concierge audits. Details in ARCHITECTURE.md §2.1.
 
 **Decision.** One admin page under *Tools*, PHP templates with core admin
 markup, ~200 lines of vanilla JS for run/poll/render/vote. No
-`@wordpress/scripts`, no bundler in the plugin.
+`@wordpress/scripts`, no bundler in the plugin. (The page moved out of
+*Tools* into its own menu in ADR-021.)
 
 **Alternatives.** React via `@wordpress/scripts` (nicer components, but a
 build pipeline, larger ZIP and review surface, and a second JS toolchain
@@ -564,3 +565,33 @@ people rarely type it, and buying it later stays an option. The
 `api.perfloom.com` DNS record must be DNS-only (not proxied by Cloudflare),
 or the API sits behind two proxies and `TRUST_PROXY_HOPS=1` picks the wrong
 client IP.
+
+---
+
+## ADR-021 · Admin page gets its own menu and tabs
+
+**Date:** 2026-10-17 · **Status:** accepted · Replaces "under *Tools*" in
+ADR-010 and PRD §4.1
+
+**Context.** On the first public test site the owner could not find the page
+under *Tools → Perfloom*, and once an audit had run the page was one long
+scroll: opt-in, buttons, scores, ten recommendation cards, history and the
+detected stack.
+
+**Decision.** A top-level *Perfloom* menu item (`add_menu_page`, the
+`dashicons-performance` icon, WordPress's default position) and an *Open*
+link on the Plugins screen. The page is split into core `nav-tab` tabs:
+*Audit* (opt-in, buttons, latest result), *History*, *Site stack* and
+*Data & privacy* (who receives what and the field list, also after the
+opt-in). All tabs are rendered at once and the script switches them without a
+reload, so a running audit keeps polling; `?tab=` in the address keeps a
+reload or a shared link on the same tab. The old `tools.php?page=perfloom`
+address redirects to the new one.
+
+**Alternatives.** Keep *Tools* and add a dashboard widget (still hidden, and
+one more surface). Separate admin pages per section (a reload per click stops
+the polling, and more menu entries for a one-screen tool).
+
+**Consequences.** One more top-level menu item in a crowded menu; acceptable
+for a tool the admin opens after every fix. Still no build step (ADR-010).
+

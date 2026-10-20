@@ -1,4 +1,4 @@
-/* Tools › Perfloom. Core admin look (colours, type, buttons, notices); only what core markup does not cover. */
+/* Perfloom admin page. Core admin look (colours, type, buttons, notices); only what core markup does not cover. */
 
 .perfloom {
 	--perfloom-width: 1040px;
@@ -11,6 +11,7 @@
 }
 
 .perfloom > *,
+.perfloom .perfloom-panel > *,
 .perfloom .perfloom-audit > *,
 .perfloom .perfloom-result > *,
 .perfloom .notice.inline {
@@ -39,6 +40,12 @@
 	margin: 4px 0 20px;
 	color: var(--perfloom-muted);
 	font-size: 14px;
+}
+
+/* Tabs -------------------------------------------------------------------- */
+
+.perfloom .perfloom-tabs {
+	margin-bottom: 20px;
 }
 
 /* Cards ------------------------------------------------------------------- */
@@ -579,15 +586,6 @@
 
 /* Detected stack ---------------------------------------------------------- */
 
-.perfloom .perfloom-stack {
-	margin-top: 32px;
-}
-
-.perfloom .perfloom-stack > summary {
-	cursor: pointer;
-	font-weight: 600;
-}
-
-.perfloom .perfloom-stack[open] > summary {
-	margin-bottom: 12px;
+.perfloom .perfloom-stack h2:not(:first-child) {
+	margin-top: 28px;
 }
