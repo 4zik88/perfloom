@@ -174,7 +174,7 @@ only KB entries; with `LLM_PROVIDER=none` the same request returns a
       recommendations with impact/effort/steps/caveats, degraded banner,
       cache notice, PSI attribution.
 - [x] Thumbs up/down → feedback endpoint. Local history (last 10).
-- [ ] Before the beta: a section on audit data in perfloom.com/privacy
+- [x] Before the beta: a section on audit data in perfloom.com/privacy
       (it covers the waitlist only); `readme.txt` links to it.
 
 Validation: send pricing-question emails to any qualifying signups so far.
