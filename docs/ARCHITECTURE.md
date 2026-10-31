@@ -471,10 +471,23 @@ landing_events   day + event (pk), count   — anonymous daily counters: view, c
 jobs             id, type, payload_json, status, attempts, run_after, locked_at
 ```
 
-SQLite, one file, WAL mode, on a Railway volume. Backed up nightly by a
-`sqlite3 .backup` to a second file on the volume and copied off-box (a free
-Backblaze B2 bucket or simply Slava's laptop), plus Railway's own volume
-backups if the plan offers them (ADR-018). Migration to Postgres is a Drizzle driver swap plus a
+SQLite, one file, WAL mode, on a Railway volume. Backed up nightly at
+03:00 UTC by the API itself (`src/backup/`): SQLite's online backup writes a
+consistent copy next to the database, which is gzipped and uploaded with one
+signed PUT to an S3-compatible bucket (Cloudflare R2, Backblaze B2, any
+host) as `daily/perfloom-DD.db.gz`. One object per day of the month means the
+last 31 nights rotate in place with no clean-up job, and data deleted on
+request is gone from every copy within 31 days. A failed run is logged and
+emailed to the owner; an optional heartbeat URL is pinged after each success,
+so a backup that stops running at all also raises an alert. Off unless
+`BACKUP_S3_ENDPOINT` is set. Railway's own volume backups come on top if the
+plan offers them (ADR-018).
+
+Restore: download the newest `daily/perfloom-DD.db.gz`, `gunzip` it, check
+it with `sqlite3 perfloom.db 'pragma integrity_check'`, stop the service,
+put the file at `DATABASE_PATH` on the volume (removing any `-wal`/`-shm`
+files beside the old one) and start the service again; migrations newer
+than the copy run on boot. Migration to Postgres is a Drizzle driver swap plus a
 data copy; nothing in the code depends on SQLite specifics.
 
 ## 6. LLM provider layer, caching, quota control
@@ -619,6 +632,8 @@ not given.
   cache hit rate, provider usage, failures) to the log and, optionally, to a
   Telegram bot. That is the "dashboard" in MVP.
 - UptimeRobot (free) on `/healthz`.
+- A heartbeat check (for example Healthchecks.io, free) that expects the
+  nightly backup's ping once a day (§5).
 
 ## 7. Knowledge layer
 

@@ -1,6 +1,7 @@
 import { withAdvice } from './advice/processor.js';
 import { loadKnowledge } from './advice/knowledge.js';
 import { buildApp } from './app.js';
+import { scheduleNightlyBackup } from './backup/backup.js';
 import { loadConfig } from './config.js';
 import { createAuditJobHandler } from './audits/process.js';
 import { openDb } from './db/client.js';
@@ -38,6 +39,7 @@ const worker = createWorker({
   jobTimeoutMs: 7 * 60_000,
 });
 scheduleDailyDigest(app, db, mailer);
+scheduleNightlyBackup(app, db, config, mailer);
 app.log.info(
   { kb_version: knowledge.version, rules: knowledge.rules.length },
   'knowledge base loaded',
