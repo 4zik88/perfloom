@@ -101,9 +101,24 @@ const ConfigSchema = z.object({
     .optional()
     .transform((value) => (value ? value : undefined))
     .pipe(z.string().min(16, 'ADMIN_PASSWORD must be at least 16 characters').optional()),
+  /**
+   * Nightly off-box copy of the database to an S3-compatible bucket (Cloudflare
+   * R2, Backblaze B2, ...). Unset endpoint: no backup. The key needs write
+   * access to that bucket only.
+   */
+  BACKUP_S3_ENDPOINT: optionalSecret.pipe(z.url().optional()),
+  BACKUP_S3_BUCKET: optionalSecret,
+  BACKUP_S3_ACCESS_KEY_ID: optionalSecret,
+  BACKUP_S3_SECRET_ACCESS_KEY: optionalSecret,
+  BACKUP_S3_REGION: z.string().min(1).default('auto'),
+  /** Pinged after each successful backup (a heartbeat monitor such as Healthchecks.io). */
+  BACKUP_HEARTBEAT_URL: optionalSecret.pipe(z.url().optional()),
 });
 
-/** A provider named in LLM_PROVIDER or LLM_FALLBACK_PROVIDER must have its credentials. */
+/**
+ * A provider named in LLM_PROVIDER or LLM_FALLBACK_PROVIDER must have its
+ * credentials, and a backup endpoint its bucket and key.
+ */
 const ConfigWithLlm = ConfigSchema.superRefine((config, ctx) => {
   for (const provider of new Set([config.LLM_PROVIDER, config.LLM_FALLBACK_PROVIDER])) {
     if (
@@ -118,6 +133,17 @@ const ConfigWithLlm = ConfigSchema.superRefine((config, ctx) => {
     }
     if (provider === 'groq' && config.GROQ_API_KEY === undefined) {
       ctx.addIssue({ code: 'custom', path: ['GROQ_API_KEY'], message: 'groq needs GROQ_API_KEY' });
+    }
+  }
+  if (config.BACKUP_S3_ENDPOINT !== undefined) {
+    for (const name of [
+      'BACKUP_S3_BUCKET',
+      'BACKUP_S3_ACCESS_KEY_ID',
+      'BACKUP_S3_SECRET_ACCESS_KEY',
+    ] as const) {
+      if (config[name] === undefined) {
+        ctx.addIssue({ code: 'custom', path: [name], message: `BACKUP_S3_ENDPOINT needs ${name}` });
+      }
     }
   }
 });
