@@ -37,7 +37,7 @@ perfloom/
 │  ├─ Caddyfile
 │  └─ package.json
 ├─ landing/                   # static HTML/CSS for perfloom.com (Cloudflare Pages)
-├─ .github/workflows/         # ci.yml (lint+test both halves); deploys are done by Railway and Pages
+├─ .github/workflows/         # ci.yml: lint+test both halves; on main, deploys what changed (ADR-022)
 └─ scripts/                   # build-plugin-zip.sh, backup-db.sh
 ```
 

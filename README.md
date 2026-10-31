@@ -101,7 +101,7 @@ Every command, the coding conventions and the pull-request rules are in
 - Landing page: Cloudflare Pages, project `perfloom` (`npx wrangler pages deploy landing --project-name perfloom --branch main`).
 - API: Railway, project `perfloom`, service `api` (`cd api && railway up`), SQLite on a volume at `/app/data`.
 
-Both deploy manually for now; deploy on push is planned for week 7.
+Both deploy from CI on every push to `main`, after all checks pass and only when their folder changed (ADR-022). The commands above are the manual fallback.
 
 ## Contact
 

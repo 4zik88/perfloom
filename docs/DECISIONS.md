@@ -595,3 +595,39 @@ the polling, and more menu entries for a one-screen tool).
 **Consequences.** One more top-level menu item in a crowded menu; acceptable
 for a tool the admin opens after every fix. Still no build step (ADR-010).
 
+## ADR-022 · Deploys run from CI, not from the hosts' Git integrations
+
+**Date:** 2026-10-31 · **Status:** accepted · Refines the week-7 deploy plan
+in ADR-018
+
+**Context.** Both halves were deployed by hand (`railway up`, `wrangler pages
+deploy`), so a merged fix could sit undeployed: the privacy-page update of
+2026-10-20 went live eleven days after its merge. The Pages project was
+created by direct upload, and Cloudflare does not let such a project switch
+to its Git integration later.
+
+**Decision.** Deploy jobs at the end of `ci.yml`, on pushes to `main` only.
+They wait for every check (plugin lint, analysis and tests, API tests, the
+Docker build), then deploy only the folder that changed since the previous
+push: the API with the Railway CLI and a project token for the production
+environment, the landing page with Wrangler and a Pages-only API token. The
+CLIs are pinned to exact versions. Without its secret a deploy step prints a
+notice and succeeds, so `main` never turns red over a missing secret. On
+`main`, CI runs queue instead of cancelling each other, so a deploy is never
+stopped halfway.
+
+**Alternatives.** Railway's GitHub integration with "wait for CI" (works, but
+it is a Railway-only feature, against the ADR-018 note to avoid those, and
+it cannot tell an API change from a plugin-only change, so every merge would
+redeploy and cost seconds of downtime). A new Pages project connected to Git
+(a second project and a domain move for the same result).
+
+**Why.** One place decides what is fit to ship (the same checks that gate a
+pull request), deploys follow the code that changed, and the commands are
+the ones already used by hand, so nothing new ties us to either host.
+
+**Consequences.** Two secrets in GitHub (`RAILWAY_TOKEN`,
+`CLOUDFLARE_API_TOKEN`) and one variable (`CLOUDFLARE_ACCOUNT_ID`), in the
+`production` environment. A merge that touches only the plugin or the docs
+deploys nothing. Moving the API to a VPS later replaces one job.
+
