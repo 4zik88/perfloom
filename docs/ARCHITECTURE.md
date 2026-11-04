@@ -777,9 +777,10 @@ Summarised here; exact commands in `CONTRIBUTING.md`.
   `http://host.docker.internal:3100`, configured through the plugin's
   `PERFLOOM_API_URL` constant in `wp-config` for dev.
 - **Deploy** (ADR-018): Railway builds `api/Dockerfile` and serves
-  `api.perfloom.com` with its own TLS. Week 3 deploys by hand with
-  `railway up`; from week 7 Railway builds from GitHub on every push to
-  `main`. The SQLite file sits on a Railway volume at `/app/data`. The
-  landing page (`landing/`) is deployed to Cloudflare Pages for
-  `perfloom.com`. `docker compose up` (api + Caddy) stays as the prod-like
+  `api.perfloom.com` with its own TLS. The SQLite file sits on a Railway
+  volume at `/app/data`. The landing page (`landing/`) is served by
+  Cloudflare Pages for `perfloom.com`. Both deploy from CI (ADR-022): on a
+  push to `main`, once every check has passed, `railway up` runs if `api/`
+  changed and `wrangler pages deploy` if `landing/` changed; the same two
+  commands run by hand are the fallback. `docker compose up` (api + Caddy) stays as the prod-like
   local run and the way back to a VPS.

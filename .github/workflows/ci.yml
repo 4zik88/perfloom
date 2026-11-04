@@ -7,7 +7,9 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push to a pull request makes the older run pointless; on main, runs
+  # queue instead, so a deploy is never stopped halfway.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -106,3 +108,67 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: docker build --tag perfloom-api:ci api
+
+  # --- Deploy: pushes to main only, after every check above has passed, and only
+  # the half that changed. Each deploy is skipped (with a notice) until its
+  # secrets exist, so main stays green before they are set.
+
+  changes:
+    name: What changed
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      api: ${{ steps.diff.outputs.api }}
+      landing: ${{ steps.diff.outputs.landing }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # A new branch or a force-push has no usable "before": deploy both.
+          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+          else
+            files=$'api/\nlanding/'
+          fi
+          echo "api=$(grep -q '^api/' <<<"$files" && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "landing=$(grep -q '^landing/' <<<"$files" && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  deploy-api:
+    name: Deploy API (Railway)
+    needs: [changes, plugin-static, plugin-assets, plugin-tests, api, api-image]
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      # A Railway project token for the production environment.
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v7
+      - if: env.RAILWAY_TOKEN == ''
+        run: echo "::notice::RAILWAY_TOKEN is not set; the API was not deployed."
+      - if: env.RAILWAY_TOKEN != ''
+        run: npx --yes @railway/cli@5.71.0 up --ci --service api
+
+  deploy-landing:
+    name: Deploy landing page (Cloudflare Pages)
+    needs: [changes, plugin-static, plugin-assets, plugin-tests, api, api-image]
+    if: needs.changes.outputs.landing == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      # An API token with Cloudflare Pages: Edit on the account that owns the project.
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - if: env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == ''
+        run: echo "::notice::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set; the landing page was not deployed."
+      - if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        run: npx --yes wrangler@4.156.0 pages deploy landing --project-name perfloom --branch main
