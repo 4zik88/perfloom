@@ -124,6 +124,10 @@
 		if ( data && data.code === 'perfloom_daily_limit' && retry ) {
 			message += ' ' + format( S.retryIn, duration( retry ) );
 		}
+		const detail = data && data.data && data.data.detail;
+		if ( detail ) {
+			message += ' ' + format( S.details, detail );
+		}
 		return { message, code: data && data.code };
 	}
 

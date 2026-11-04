@@ -30,6 +30,8 @@ final class Strings {
 			'requestFailed'     => __( 'The request failed. Reload the page and try again.', 'perfloom' ),
 			/* translators: %s: a duration such as "about 3 hours". */
 			'retryIn'           => __( 'The next audit is possible in %s.', 'perfloom' ),
+			/* translators: %s: the connection error, as WordPress or the service reported it. */
+			'details'           => __( 'Details: %s', 'perfloom' ),
 			/* translators: %d: number of hours. */
 			'hours'             => __( 'about %d h', 'perfloom' ),
 			/* translators: %d: number of minutes. */

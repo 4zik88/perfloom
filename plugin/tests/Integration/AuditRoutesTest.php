@@ -321,6 +321,57 @@ final class AuditRoutesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Connection failures WordPress reports, and the advice each one gets.
+	 *
+	 * @return array<string, array{0: WP_Error, 1: string}>
+	 */
+	public static function connection_failures(): array {
+		return array(
+			'blocked by wp-config' => array( new WP_Error( 'http_request_not_executed', 'User has blocked requests through HTTP.' ), 'WP_ACCESSIBLE_HOSTS' ),
+			'DNS lookup failed'    => array( new WP_Error( 'http_request_failed', 'cURL error 6: Could not resolve host: api.perfloom.com' ), 'DNS' ),
+			'firewall / time-out'  => array( new WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out after 20001 milliseconds' ), 'port 443' ),
+			'old SSL certificates' => array( new WP_Error( 'http_request_failed', 'cURL error 60: SSL certificate problem: unable to get local issuer certificate' ), 'SSL certificates' ),
+			'anything else'        => array( new WP_Error( 'http_request_failed', 'Something unexpected' ), 'outgoing HTTPS connections' ),
+		);
+	}
+
+	/**
+	 * When the site cannot connect, the admin is told the likely cause and what
+	 * to ask for, and sees WordPress's own error as the detail.
+	 *
+	 * @dataProvider connection_failures
+	 *
+	 * @param WP_Error $failure What WordPress reported.
+	 * @param string   $advice  Words the advice must contain.
+	 */
+	public function test_connection_failure_explains_the_cause( WP_Error $failure, string $advice ): void {
+		$this->answers['POST /v1/sites'][] = $failure;
+
+		$response = $this->call( 'POST', '/audits', array( 'consent' => true ) );
+
+		$this->assertSame( 503, $response->get_status() );
+		$this->assertStringStartsWith( 'This site could not connect to the Perfloom service.', $response->get_data()['message'] );
+		$this->assertStringContainsString( $advice, $response->get_data()['message'] );
+		if ( 'SSL certificates' !== $advice ) {
+			$this->assertStringContainsString( (string) wp_parse_url( Client::base_url(), PHP_URL_HOST ), $response->get_data()['message'], 'names the host the plugin really calls' );
+		}
+		$this->assertSame( $failure->get_error_message(), $response->get_data()['data']['detail'] );
+	}
+
+	/**
+	 * A server error on our side is not blamed on the site's connection.
+	 */
+	public function test_server_error_is_not_blamed_on_the_site(): void {
+		$this->answer( 'POST /v1/sites', 502, array() );
+
+		$response = $this->call( 'POST', '/audits', array( 'consent' => true ) );
+
+		$this->assertSame( 503, $response->get_status() );
+		$this->assertStringContainsString( 'The Perfloom service had a problem', $response->get_data()['message'] );
+		$this->assertSame( 'The service answered with HTTP 502.', $response->get_data()['data']['detail'] );
+	}
+
+	/**
 	 * With the API down, the error is readable and the last result is still listed.
 	 */
 	public function test_api_down_keeps_the_last_result(): void {
@@ -342,6 +393,7 @@ final class AuditRoutesTest extends WP_UnitTestCase {
 		$this->assertSame( 503, $down->get_status() );
 		$this->assertSame( 'perfloom_api_unreachable', $down->get_data()['code'] );
 		$this->assertStringNotContainsString( 'cURL', $down->get_data()['message'] );
+		$this->assertSame( 'cURL error 7: Failed to connect', $down->get_data()['data']['detail'], 'the admin sees why' );
 
 		$list = $this->call( 'GET', '/audits' )->get_data();
 		$this->assertTrue( $list['consented'] );
