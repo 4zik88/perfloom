@@ -1,11 +1,16 @@
 # Perfloom — Roadmap (MVP, weeks 1–12)
 
-Status: draft for approval · Last updated: 2026-10-10
+Status: draft for approval · Last updated: 2026-11-16
 
 Budget: 6–8 h/week, call it 7. Of those, ~5 h build and ~2 h validation
 from week 2 on. Total through week 10 ≈ 70 h. Weeks are calendar weeks
 starting Monday 2026-10-06; if a week is lost, everything shifts, nothing
 gets squeezed.
+
+**Schedule change, 2026-11-16.** Week 7 runs longer, through December 20,
+because the build hours fell behind plan. December 21 to January 10 is a
+holiday pause. Release 0.1.0 to testers moves to January 2027, and every
+week after it shifts by the same amount. The scope does not change.
 
 Each week has a **Done when** line that can be checked by someone else. If
 Friday arrives and it is not done, the next week starts with finishing it,
@@ -187,7 +192,7 @@ switching the API off produces a readable error, not a white screen.
 
 ## Phase 3 — Make it real
 
-### Week 7 (Nov 17–23) · Production, KB expansion, prompt tuning
+### Week 7 (Nov 17–Dec 20) · Production, KB expansion, prompt tuning
 
 - [ ] Deploy on push: connect the Railway service to GitHub so `main`
       deploys after CI; Cloudflare Pages deploys `landing/` the same way.
@@ -206,7 +211,7 @@ runs a production audit from its wp-admin against `api.perfloom.com`;
 backup file exists off-box; the golden-fixture comparison is recorded in
 `docs/validation/prompt-eval.md`.
 
-### Week 8 (Nov 24–30) · Release 0.1.0 to testers
+### Week 8 (Jan 11–17, 2027) · Release 0.1.0 to testers
 
 - [ ] `readme.txt` with *External services* (Perfloom API, PSI, LLM
       provider) and privacy text; `uninstall.php`; `languages/perfloom.pot`.
@@ -222,7 +227,7 @@ feedback.
 Check reports zero errors; the ZIP installs cleanly on a fresh WP 7.1 and on
 WP 6.6 / PHP 8.1 in wp-env.
 
-### Week 9 (Dec 1–7) · Buffer and feedback
+### Week 9 (Jan 18–24) · Buffer and feedback
 
 Reserved for whatever slipped, plus: detector gaps found by testers, KB
 rules from thumbs-down, first stability fixes. Community post #2
@@ -231,7 +236,7 @@ rules from thumbs-down, first stability fixes. Community post #2
 **Done when:** all week-1–8 boxes are ticked and the thumbs-down list has
 been triaged into KB issues.
 
-### Week 10 (Dec 8–14) · Validation gate
+### Week 10 (Jan 25–31) · Validation gate
 
 - [ ] Community post #3 (Elementor/LiteSpeed community).
 - [ ] Pricing emails to every qualifying signup; collect answers.
@@ -245,7 +250,7 @@ been triaged into KB issues.
 
 ## Phase 4 — Only if the gate says go
 
-### Weeks 11–12 (Dec 15–28) · WP.org submission + phase-2 plan
+### Weeks 11–12 (Feb 1–14) · WP.org submission + phase-2 plan
 
 - [ ] WP.org submission (expect ~1 week to first review; respond within a
       day; 6-hour AI cooldown per release).
