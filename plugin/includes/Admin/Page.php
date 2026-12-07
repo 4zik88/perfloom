@@ -156,10 +156,12 @@ final class Page {
 	/**
 	 * A link to the donation page that opens in a new tab.
 	 *
-	 * @param string $label Visible link text.
+	 * @param string $label     Visible link text.
+	 * @param string $css_class Optional class list for the link.
 	 */
-	private static function donate_link( string $label ): string {
-		return '<a href="' . esc_url( DONATE_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $label )
+	private static function donate_link( string $label, string $css_class = '' ): string {
+		$class_attr = '' === $css_class ? '' : ' class="' . esc_attr( $css_class ) . '"';
+		return '<a href="' . esc_url( DONATE_URL ) . '"' . $class_attr . ' target="_blank" rel="noopener noreferrer">' . esc_html( $label )
 			. '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'perfloom' ) . '</span></a>';
 	}
 
@@ -215,6 +217,7 @@ final class Page {
 					?>
 				</span>
 			</div>
+			<hr class="wp-header-end">
 			<p class="perfloom-tagline"><?php esc_html_e( 'Speed audit and step-by-step advice for the theme, page builder and plugins this site actually uses.', 'perfloom' ); ?></p>
 			<noscript><div class="notice notice-error inline"><p><?php esc_html_e( 'Audits need JavaScript in this browser.', 'perfloom' ); ?></p></div></noscript>
 
@@ -250,25 +253,14 @@ final class Page {
 				</div>
 			</div>
 
-			<p class="perfloom-donate">
-				<?php
-				echo wp_kses(
-					sprintf(
-						/* translators: %s: link to the donation page. */
-						__( 'Perfloom is free, with no paid version. If it saves you time, you can %s.', 'perfloom' ),
-						self::donate_link( __( 'support it on Ko-fi', 'perfloom' ) )
-					),
-					array(
-						'a'    => array(
-							'href'   => true,
-							'target' => true,
-							'rel'    => true,
-						),
-						'span' => array( 'class' => true ),
-					)
-				);
-				?>
-			</p>
+			<div class="perfloom-donate">
+				<span class="perfloom-donate-icon dashicons dashicons-coffee" aria-hidden="true"></span>
+				<div class="perfloom-donate-text">
+					<h2><?php esc_html_e( 'Perfloom is free, with no paid version', 'perfloom' ); ?></h2>
+					<p><?php esc_html_e( 'No locked features and no upsells. If the advice saved you time or a client invoice, a coffee on Ko-fi keeps the knowledge base growing.', 'perfloom' ); ?></p>
+				</div>
+				<?php echo self::donate_link( __( 'Support Perfloom on Ko-fi', 'perfloom' ), 'button button-primary perfloom-donate-button' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts in donate_link(). ?>
+			</div>
 		</div>
 		<?php
 	}

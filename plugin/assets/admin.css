@@ -42,10 +42,63 @@
 	font-size: 14px;
 }
 
+/* Donation card: warm, but in the same card language as the rest of the page. */
+
 .perfloom .perfloom-donate {
-	margin: 24px 0 0;
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	margin: 32px 0 0;
+	padding: 20px 24px;
+	background: #fff8ef;
+	border: 1px solid #f2d7b0;
+	border-radius: 8px;
+}
+
+.perfloom .perfloom-donate-icon {
+	flex: none;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	background: #fde7c8;
+	color: #a35a00;
+	font-size: 24px;
+	line-height: 44px;
+	text-align: center;
+}
+
+.perfloom .perfloom-donate-text {
+	flex: 1 1 auto;
+}
+
+.perfloom .perfloom-donate h2 {
+	margin: 0 0 4px;
+	font-size: 15px;
+}
+
+.perfloom .perfloom-donate p {
+	margin: 0;
 	color: var(--perfloom-muted);
-	font-size: 13px;
+}
+
+.perfloom .perfloom-donate .perfloom-donate-button {
+	flex: none;
+	min-height: 36px;
+	line-height: 34px;
+	padding: 0 16px;
+	font-weight: 600;
+}
+
+@media (max-width: 782px) {
+
+	.perfloom .perfloom-donate {
+		flex-wrap: wrap;
+	}
+
+	.perfloom .perfloom-donate .perfloom-donate-button {
+		width: 100%;
+		text-align: center;
+	}
 }
 
 /* Tabs -------------------------------------------------------------------- */
