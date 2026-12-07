@@ -102,7 +102,7 @@ final class AdminPageTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The page ends with one quiet line about donations, on every tab.
+	 * The page ends with one donation card, on every tab.
 	 */
 	public function test_page_mentions_donations_once(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
@@ -111,6 +111,7 @@ final class AdminPageTest extends WP_UnitTestCase {
 
 		$this->assertSame( 1, substr_count( $html, 'https://ko-fi.com/perfloom' ) );
 		$this->assertStringContainsString( 'no paid version', $html );
+		$this->assertStringContainsString( 'class="button button-primary perfloom-donate-button"', $html );
 	}
 
 	/**
