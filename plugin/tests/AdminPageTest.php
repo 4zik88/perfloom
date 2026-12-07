@@ -88,6 +88,32 @@ final class AdminPageTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The plugin's own row gets a donation link; other plugins' rows do not.
+	 */
+	public function test_plugins_screen_row_has_a_donate_link(): void {
+		$page = new Page();
+
+		$own = $page->row_meta( array( 'Version 1' ), plugin_basename( \Perfloom\PLUGIN_FILE ) );
+		$this->assertCount( 2, $own );
+		$this->assertStringContainsString( 'href="https://ko-fi.com/perfloom"', $own[1] );
+		$this->assertStringContainsString( 'rel="noopener noreferrer"', $own[1] );
+
+		$this->assertSame( array( 'Version 1' ), $page->row_meta( array( 'Version 1' ), 'akismet/akismet.php' ) );
+	}
+
+	/**
+	 * The page ends with one quiet line about donations, on every tab.
+	 */
+	public function test_page_mentions_donations_once(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$html = $this->render();
+
+		$this->assertSame( 1, substr_count( $html, 'https://ko-fi.com/perfloom' ) );
+		$this->assertStringContainsString( 'no paid version', $html );
+	}
+
+	/**
 	 * Four tabs; the Audit tab opens by default and the other panels start hidden.
 	 */
 	public function test_tabs_open_on_audit_by_default(): void {

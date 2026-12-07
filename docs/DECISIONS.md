@@ -324,7 +324,7 @@ removes ~⅓ of MVP effort and all "the plugin broke my site" support risk.
 
 ## ADR-013 · Distribute as ZIP during validation; submit to WordPress.org only after the gate
 
-**Date:** 2026-10-05 · **Status:** accepted
+**Date:** 2026-10-05 · **Status:** superseded by ADR-023
 
 **Context (verified 2026-10-05).** WP.org first review targets ≤ 1 week but
 the end-to-end time depends on author response; Plugin Check "Plugin Repo"
@@ -386,7 +386,8 @@ pinned PHP floor or compatibility tooling, which ADR-004/005 fix.
 
 ## ADR-016 · Assessment of the "agencies will pay" hypothesis
 
-**Date:** 2026-10-05 · **Status:** accepted as a *hypothesis*, not a fact
+**Date:** 2026-10-05 · **Status:** accepted as a *hypothesis*, not a fact ·
+superseded by ADR-023 (no paid plan)
 
 **Assessment.** Plausible but unproven, and the weakest link is
 *acquisition*, not willingness to pay. Agencies demonstrably pay for
@@ -630,4 +631,54 @@ the ones already used by hand, so nothing new ties us to either host.
 `CLOUDFLARE_API_TOKEN`) and one variable (`CLOUDFLARE_ACCOUNT_ID`), in the
 `production` environment. A merge that touches only the plugin or the docs
 deploys nothing. Moving the API to a VPS later replaces one job.
+
+---
+
+## ADR-023 · No paid plan: the plugin stays free and takes donations; submit to WordPress.org now
+
+**Date:** 2026-12-07 · **Status:** accepted · Supersedes ADR-013 and ADR-016;
+changes the consequences of ADR-002 and step 2 of ADR-014
+
+**Context.** The build runs behind plan (see the 2026-11-16 note in
+`ROADMAP.md`). A paid agency plan needs accounts, billing, monitoring and
+reports, which is months of work at 6–8 h/week, and the validation it
+depended on has not started. Meanwhile the free plugin is close to done.
+
+**Decision.** There will be no subscription or paid plan. Every feature is
+free for every site. Perfloom accepts donations through Ko-fi
+(`https://ko-fi.com/perfloom`): the `Donate link` in `readme.txt`, a
+*Donate* link in the plugin's row on the Plugins screen, and one line at the
+bottom of the Perfloom admin page. No notices, no pop-ups, no prompts after
+an audit, nothing that nags. The agency waitlist on perfloom.com closes; the
+early-access list becomes "tell me when it is on WordPress.org". The plugin
+goes to WordPress.org as soon as the release checklist in `ROADMAP.md` is
+done, without a separate tester beta.
+
+**Alternatives.** Keep the paid-plan path behind the validation gate (keeps
+months of unbuilt scope on the plan for an unproven hypothesis). Freemium
+with a Pro add-on (the same billing work, and WP.org guideline #5 forbids
+locking features in the free plugin). GitHub Sponsors (donors need a GitHub
+account and the repository is private). Buy Me a Coffee (takes a fee that
+Ko-fi does not on one-off donations).
+
+**Why.** Shipping the free plugin is the part that is almost done and the
+part users can judge. Donations need no code beyond a link, keep the plugin
+inside the WordPress.org rules on upselling, and match what the product is:
+advice, not a service with tiers.
+
+**Consequences.**
+- `CONTRIBUTING.md`'s "no billing" stays true; donations are an outside
+  link, never code that takes payments.
+- Running costs (Railway Hobby, later Cloudflare Workers Paid) are paid by
+  the owner and, if they come, by donations. ADR-014 step 2's "paying
+  customers / MRR" trigger reads as "donations cover the paid model's cost".
+- Existing agency-waitlist signups stay until they unsubscribe; the API
+  still accepts the `agency` interest so old data keeps its meaning, but no
+  page sends it.
+- The validation-gate week in `ROADMAP.md` is dropped; feedback after
+  release comes from WordPress.org reviews, support threads and thumbs-down
+  votes.
+- The owner creates the Ko-fi page; until it exists the links point to a
+  page that does not resolve, so the landing page is deployed only after it
+  does.
 

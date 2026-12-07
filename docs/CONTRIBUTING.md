@@ -9,7 +9,8 @@ one is marked *superseded*.
 
 A free WordPress plugin (`plugin/`) plus a thin Node API (`api/`) that
 together produce stack-aware WordPress performance audits. No dashboard, no
-billing, no one-click fixes in MVP. Solo developer, 6–8 h/week, no new
+billing (the plugin is free and takes donations through an outside Ko-fi
+page, ADR-023), no one-click fixes in MVP. Solo developer, 6–8 h/week, no new
 infrastructure spend (the API runs on the Railway Hobby plan the owner already
 pays for, ADR-018). The owner is a WordPress/CWV expert, not a Node specialist:
 prefer boring, well-documented choices over clever ones.
@@ -205,9 +206,10 @@ Inside wp-env the plugin reaches the host API at
 4. Browser checks of the admin UI use the wp-env site on `:8890`.
 5. When a decision is made that is not derivable from the code, append an
    ADR to `DECISIONS.md` in the same PR.
-6. Do not introduce: a web dashboard, user accounts, billing, one-click fix
-   implementations, paid LLM usage, or translations, unless `ROADMAP.md`
-   has reached the phase that unlocks them.
+6. Do not introduce billing or paid features (ADR-023), nor a web
+   dashboard, user accounts, one-click fix implementations, paid LLM usage,
+   or translations, unless `ROADMAP.md` has reached the phase that unlocks
+   them.
 
 ## Known traps
 

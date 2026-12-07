@@ -50,10 +50,8 @@
 
   // Signup forms.
   const MESSAGES = {
-    plugin: 'You are on the early-access list. We will email you when the beta opens.',
-    agency: 'You are on the agency waitlist. We will be in touch before anything goes on sale.',
+    plugin: 'You are on the list. We will email you when the plugin is on WordPress.org.',
     email: 'Enter a valid email address.',
-    sites_bucket: 'Choose how many sites you maintain.',
     rate_limited: 'Too many attempts from your network. Try again in a few minutes.',
     network: 'The server could not be reached. Check your connection and try again, or email hello@perfloom.com.',
   };
@@ -82,15 +80,13 @@
       // One click per form per visit, so retries after a typo do not inflate the fake-door ratio.
       if (!counted) {
         counted = true;
-        count(interest === 'agency' ? 'cta_agency' : 'cta_plugin');
+        count('cta_plugin');
       }
 
       const data = new FormData(form);
       const body = { email: String(data.get('email') || '').trim(), interest, hp_ref: String(data.get('hp_ref') || '') };
-      if (interest === 'agency') body.sites_bucket = String(data.get('sites_bucket') || '');
 
       const invalid = [];
-      if (interest === 'agency' && !body.sites_bucket) invalid.push('sites_bucket');
       if (!form.querySelector('input[type="email"]').checkValidity() || body.email === '') invalid.push('email');
       if (invalid.length) {
         // Message first, so the field's description is filled in when focus lands on it.
@@ -98,7 +94,6 @@
         markInvalid(invalid);
         return;
       }
-      if (body.sites_bucket === '') delete body.sites_bucket;
 
       button.disabled = true;
       show('pending', 'Sending…');

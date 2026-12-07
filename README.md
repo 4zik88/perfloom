@@ -10,25 +10,26 @@ steps for the exact plugins on the site, such as
 *LiteSpeed Cache › Page Optimization › CSS Settings › Generate UCSS: On*,
 instead of generic advice.
 
-The plugin is free for any site. Agencies get a paid plan on top: monitoring
-for all their client sites and white-label reports they can send to clients.
+The plugin is free for every site, with no paid plan. It is supported by
+donations on [Ko-fi](https://ko-fi.com/perfloom).
 
-Website and early access: **[perfloom.com](https://perfloom.com)**
+Website: **[perfloom.com](https://perfloom.com)**
 
 ## Status
 
-Updated 2026-10-12. The full plan is in [docs/ROADMAP.md](docs/ROADMAP.md);
+Updated 2026-12-07. The full plan is in [docs/ROADMAP.md](docs/ROADMAP.md);
 the public version is on [perfloom.com](https://perfloom.com/#roadmap-title).
 
 | | Milestone |
 |---|---|
 | ✅ | Stack detection in the plugin: theme, page builder, cache plugin settings, image optimiser, CDN, key plugins, home-page asset counts |
-| ✅ | Landing page with early-access and agency waitlists, signup emails and a daily digest |
+| ✅ | Landing page with an email list, signup emails and a daily digest |
 | ✅ | API: site registration with plugin verification, audits on a job queue, PageSpeed Insights metrics with a 24-hour cache |
-| 🔄 | Advice engine: knowledge base of fixes per plugin, rule-based results, AI prioritisation with fallbacks |
-| ⏭ | Audits in wp-admin: opt-in screen, *Run audit*, results, feedback on each tip |
-| 🎯 | Private beta for the early-access list, then release on WordPress.org |
-| 💡 | Agency plan: monitoring for many client sites, white-label reports |
+| ✅ | Advice engine: knowledge base of fixes per plugin, rule-based results, AI prioritisation with fallbacks |
+| ✅ | Audits in wp-admin: opt-in screen, *Run audit*, results, feedback on each tip |
+| ✅ | Production: deploys from CI, nightly off-site database backup |
+| 🎯 | Release 0.1.0 on WordPress.org, submitted in December 2026 |
+| ⏭ | More stacks in the knowledge base, led by user feedback |
 
 ## How it works
 

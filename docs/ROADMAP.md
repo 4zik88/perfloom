@@ -1,6 +1,6 @@
 # Perfloom — Roadmap (MVP, weeks 1–12)
 
-Status: draft for approval · Last updated: 2026-11-16
+Status: draft for approval · Last updated: 2026-12-07
 
 Budget: 6–8 h/week, call it 7. Of those, ~5 h build and ~2 h validation
 from week 2 on. Total through week 10 ≈ 70 h. Weeks are calendar weeks
@@ -12,12 +12,18 @@ because the build hours fell behind plan. December 21 to January 10 is a
 holiday pause. Release 0.1.0 to testers moves to January 2027, and every
 week after it shifts by the same amount. The scope does not change.
 
+**Plan change, 2026-12-07 (ADR-023).** No paid plan: the plugin stays free
+and takes donations through Ko-fi. The tester beta, the pricing emails and
+the validation gate are dropped. Week 7 now ends with the WordPress.org
+submission; the knowledge-base work and prompt tuning continue while the
+review runs and after the holiday pause.
+
 Each week has a **Done when** line that can be checked by someone else. If
 Friday arrives and it is not done, the next week starts with finishing it,
-not with the next item. Week 9 is a deliberate buffer.
+not with the next item. Week 10 is a deliberate buffer.
 
-Phase 2 (after week 12) is sketched only; its content is decided by the
-validation gate, not by this file.
+What comes after week 10 is a list of ideas, not a plan; there is no paid
+phase (ADR-023).
 
 ---
 
@@ -192,72 +198,82 @@ switching the API off produces a readable error, not a white screen.
 
 ## Phase 3 — Make it real
 
-### Week 7 (Nov 17–Dec 20) · Production, KB expansion, prompt tuning
+### Week 7 (Nov 17–Dec 20) · Production and the WordPress.org release
 
+Production:
 - [ ] Deploy on push: connect the Railway service to GitHub so `main`
       deploys after CI; Cloudflare Pages deploys `landing/` the same way.
-- [ ] Nightly SQLite backup + off-box copy (plus Railway volume backups if
-      the plan has them); UptimeRobot; daily summary log.
+      (Jobs are in CI, ADR-022; they run once the `production` secrets are
+      set.)
+- [x] Nightly SQLite backup + off-box copy (Cloudflare R2, 31 nights).
+- [ ] UptimeRobot on `api.perfloom.com/health`.
+- [ ] A real site runs a production audit from its wp-admin against
+      `api.perfloom.com` (the connection-error fix must be merged first).
+
+Donations (ADR-023):
+- [x] *Donate* link on the Plugins screen and one line on the admin page;
+      `Donate link` in `readme.txt`; agency plan removed from perfloom.com.
+- [ ] Ko-fi page at `ko-fi.com/perfloom` exists (owner); then deploy the
+      landing page.
+
+Release 0.1.0:
+- [ ] `readme.txt` complete: description, installation, FAQ, screenshots,
+      changelog, *External services*; `Stable tag` and the plugin header
+      at 0.1.0.
+- [ ] `languages/perfloom.pot` generated with `wp i18n make-pot`.
+- [ ] `scripts/build-plugin-zip.sh`: production ZIP without tests, dev
+      tooling or `vendor` dev packages.
+- [ ] Plugin Check (repo + security) reports zero errors on the ZIP; the ZIP
+      installs cleanly on a fresh WP 7.1 and on WP 6.6 / PHP 8.1.
+- [ ] Directory assets: icon (256 and 128 px), banner (1544×500 and
+      772×250), 3–4 screenshots of the admin page.
+- [ ] Tag `plugin-v0.1.0` and `api-v0.1.0`; the owner submits the ZIP at
+      wordpress.org/plugins/developers/add (2FA on the account).
+
+**Done when:** the plugin is submitted to WordPress.org, Plugin Check is
+clean, and one real site has run a production audit.
+
+Holiday pause Dec 21–Jan 10. If the review team writes during the pause,
+answer within a day; fixes go out as 0.1.x.
+
+### Week 8 (Jan 11–17, 2027) · Live on WordPress.org
+
+- [ ] Review feedback addressed; plugin approved; first release committed
+      to the WordPress.org SVN with the assets.
+- [ ] Email the early-access list once, with the directory link.
+- [ ] Community post #1 (r/Wordpress) with the directory link.
+
+**Done when:** the plugin installs from *Plugins › Add New* and the
+early-access email is sent.
+
+### Week 9 (Jan 18–24) · KB expansion
+
 - [ ] KB: remaining cache plugins (W3TC, WP Super Cache, WP Fastest Cache,
       Autoptimize, Perfmatters, FlyingPress), image optimisers, Divi/Bricks/
       WPBakery basics.
+- [ ] Rules from the first thumbs-down votes and support threads.
+
+**Done when:** every cache plugin the detector recognises has at least one
+KB rule with steps.
+
+### Week 10 (Jan 25–31) · Prompt tuning and buffer
+
 - [ ] Prompt tuning against the concierge reports as golden fixtures (does
-      the LLM reach the same top-3 as the human?).
+      the LLM reach the same top-3 as the human?); the comparison recorded
+      in `private/`.
+- [ ] Whatever slipped, plus stability fixes. Community post #2 (Facebook
+      speed group). No new features.
 
-Validation: concierge reports #3–#5 delivered.
-
-**Done when:** a real site (one of the concierge targets, with permission)
-runs a production audit from its wp-admin against `api.perfloom.com`;
-backup file exists off-box; the golden-fixture comparison is recorded in
-`docs/validation/prompt-eval.md`.
-
-### Week 8 (Jan 11–17, 2027) · Release 0.1.0 to testers
-
-- [ ] `readme.txt` with *External services* (Perfloom API, PSI, LLM
-      provider) and privacy text; `uninstall.php`; `languages/perfloom.pot`.
-- [ ] Plugin Check (repo + security) and WPCS clean; CI matrix 8.1/8.3/8.4.
-- [ ] `scripts/build-plugin-zip.sh`; tag `plugin-v0.1.0`, `api-v0.1.0`.
-- [ ] "Maintain client sites?" prompt after the 2nd audit → waitlist.
-- [ ] Hand the ZIP to the concierge contacts and 2 own clients.
-
-Validation: community post #1 (r/Wordpress) with the free ZIP + ask for
-feedback.
-
-**Done when:** ≥ 5 external sites have run an audit on production; Plugin
-Check reports zero errors; the ZIP installs cleanly on a fresh WP 7.1 and on
-WP 6.6 / PHP 8.1 in wp-env.
-
-### Week 9 (Jan 18–24) · Buffer and feedback
-
-Reserved for whatever slipped, plus: detector gaps found by testers, KB
-rules from thumbs-down, first stability fixes. Community post #2
-(Facebook speed group). No new features.
-
-**Done when:** all week-1–8 boxes are ticked and the thumbs-down list has
-been triaged into KB issues.
-
-### Week 10 (Jan 25–31) · Validation gate
-
-- [ ] Community post #3 (Elementor/LiteSpeed community).
-- [ ] Pricing emails to every qualifying signup; collect answers.
-- [ ] Fill in the `private/VALIDATION.md` §3 tables with real numbers.
-- [ ] Decision meeting with yourself, written as the next ADR: **go / pivot /
-      stop**, and if go, which phase-2 feature first.
-
-**Done when:** the validation-gate ADR exists with the numbers and a decision.
+**Done when:** all boxes above are ticked or moved, with a reason, to the
+list below.
 
 ---
 
-## Phase 4 — Only if the gate says go
+## After week 10
 
-### Weeks 11–12 (Feb 1–14) · WP.org submission + phase-2 plan
-
-- [ ] WP.org submission (expect ~1 week to first review; respond within a
-      day; 6-hour AI cooldown per release).
-- [ ] Phase-2 PRD addendum for the first paid feature chosen in the validation-gate ADR
-      (most likely white-label PDF, because it is a renderer over existing
-      data, or multi-site monitoring via the CrUX API).
-- [ ] Accounts/billing design note (Auth choice, Paddle re-evaluation).
+Ideas, not commitments, in the order users ask for them: more stacks in
+the knowledge base, auditing pages other than the home page, a printable
+report. None of them becomes paid (ADR-023).
 
 ---
 
@@ -266,7 +282,7 @@ been triaged into KB issues.
 | Step | Trigger | Action | Cost |
 |---|---|---|---|
 | 1 | Uncached LLM demand > 80 % of free budget on 3 of 7 days, or rules-fallback > 10 % of audits in a week | Enable Cloudflare Workers Paid; raise `limits` in config | ~$5/month + fractions of a cent per audit |
-| 2 | ≥ 3 paying customers or ≥ $50 MRR, **or** phase-2 white-label reports start, **or** model-quality thumbs-down > 20 % for 2 weeks | Add the `anthropic` provider, set as primary, keep Cloudflare as fallback; check current pricing and prompt caching at that time | covered by revenue |
+| 2 | Donations cover the paid model's monthly cost, **or** model-quality thumbs-down > 20 % for 2 weeks (ADR-023) | Add the `anthropic` provider, set as primary, keep Cloudflare as fallback; check current pricing and prompt caching at that time | covered by donations |
 
 Monthly chore, every first Monday: re-check the free limits and training
 policies of Cloudflare, Groq and whatever else is in config; update
