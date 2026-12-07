@@ -184,7 +184,7 @@ final class Client {
 			)
 		);
 		if ( is_wp_error( $result ) ) {
-			return new Response( 0 );
+			return new Response( 0, array(), null, $result->get_error_message(), (string) $result->get_error_code() );
 		}
 
 		$decoded     = json_decode( wp_remote_retrieve_body( $result ), true );

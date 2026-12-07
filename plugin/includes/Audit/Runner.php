@@ -132,13 +132,65 @@ final class Runner {
 	}
 
 	/**
+	 * What the admin can do about a connection that never got an answer, from
+	 * WordPress's error code or the cURL error number in its message (the
+	 * number is not translated, the text around it may be).
+	 *
+	 * @param Response $response API answer without a status.
+	 */
+	private static function connection_hint( Response $response ): string {
+		$host = (string) wp_parse_url( Client::base_url(), PHP_URL_HOST );
+		if ( 'http_request_not_executed' === $response->transport_code ) {
+			/* translators: %s: the Perfloom service host name. */
+			return sprintf( __( 'WordPress on this site is set to block outgoing requests (WP_HTTP_BLOCK_EXTERNAL in wp-config.php). Add %s to WP_ACCESSIBLE_HOSTS to allow it.', 'perfloom' ), $host );
+		}
+		$curl = preg_match( '/cURL error (\d+)/', $response->transport ?? '', $match ) ? (int) $match[1] : 0;
+		switch ( $curl ) {
+			case 6:
+				/* translators: %s: the Perfloom service host name. */
+				return sprintf( __( 'The server could not look up the address %s (DNS). Ask your hosting provider to check the server\'s DNS settings.', 'perfloom' ), $host );
+			case 7:
+			case 28:
+				/* translators: %s: the Perfloom service host name. */
+				return sprintf( __( 'The connection was blocked or timed out. Hosting firewalls often block outgoing connections: ask your hosting provider to allow HTTPS (port 443) to %s.', 'perfloom' ), $host );
+			case 35:
+			case 51:
+			case 58:
+			case 60:
+			case 77:
+				return __( 'The secure (HTTPS) connection failed, usually because the server\'s SSL certificates or software are out of date. Ask your hosting provider to update them.', 'perfloom' );
+			default:
+				/* translators: %s: the Perfloom service host name. */
+				return sprintf( __( 'Ask your hosting provider whether this server may make outgoing HTTPS connections to %s.', 'perfloom' ), $host );
+		}
+	}
+
+	/**
 	 * Turns a failed API call into an error the page can show.
 	 *
 	 * @param Response $response API answer.
 	 */
 	private static function failure( Response $response ): WP_Error {
-		if ( $response->unreachable() || $response->status >= 500 ) {
-			return new WP_Error( 'perfloom_api_unreachable', __( 'The Perfloom service could not be reached. Try again in a few minutes.', 'perfloom' ), array( 'status' => 503 ) );
+		if ( $response->unreachable() ) {
+			return new WP_Error(
+				'perfloom_api_unreachable',
+				__( 'This site could not connect to the Perfloom service.', 'perfloom' ) . ' ' . self::connection_hint( $response ),
+				array(
+					'status' => 503,
+					'detail' => $response->transport ?? '',
+				)
+			);
+		}
+		if ( $response->status >= 500 ) {
+			return new WP_Error(
+				'perfloom_api_unreachable',
+				__( 'The Perfloom service had a problem with this request. Try again in a few minutes.', 'perfloom' ),
+				array(
+					'status' => 503,
+					/* translators: %d: HTTP status code. */
+					'detail' => sprintf( __( 'The service answered with HTTP %d.', 'perfloom' ), $response->status ),
+				)
+			);
 		}
 
 		switch ( $response->error() ) {
