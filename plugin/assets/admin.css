@@ -42,6 +42,12 @@
 	font-size: 14px;
 }
 
+.perfloom .perfloom-donate {
+	margin: 24px 0 0;
+	color: var(--perfloom-muted);
+	font-size: 13px;
+}
+
 /* Tabs -------------------------------------------------------------------- */
 
 .perfloom .perfloom-tabs {

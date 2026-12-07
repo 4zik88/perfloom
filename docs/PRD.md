@@ -1,9 +1,10 @@
 # Perfloom — Product Requirements (MVP)
 
-Status: draft for approval · Owner: Slava · Last updated: 2026-10-09
+Status: draft for approval · Owner: Slava · Last updated: 2026-12-07
 
 This document is the source of truth for *what* we build first and, just as
-important, what we refuse to build until there is evidence someone will pay.
+important, what we refuse to build. Perfloom has no paid plan: the plugin is
+free for every site and takes donations (ADR-023).
 Architecture lives in `ARCHITECTURE.md`, the reasoning behind each choice in
 `DECISIONS.md`, the schedule in `ROADMAP.md`.
 
@@ -30,22 +31,21 @@ a repeatable report the maintainer can hand to whoever pays the invoice.*
 
 ## 2. Target users
 
-### Primary (the ones we believe will pay)
+### Primary
 
 **Freelancers and small agencies (1–10 people) maintaining 5–100 WordPress
 sites for clients.** They sell "care plans" and performance work. They need
 (a) fast triage of a new client site, (b) something to show the client that
 justifies the invoice, (c) early warning when a site regresses.
 
-Whether they will pay, and for what, is a hypothesis still being tested; the
-hypothesis and the test plan live in `private/` (not in git, ADR-019).
+Until 2026-12-07 the plan was to sell them a paid agency plan; ADR-023
+dropped it. They get the same free plugin as everyone else.
 
-### Secondary (free users, acquisition channel)
+### Secondary
 
 **Site owners / in-house marketers** who install a free plugin because their
-PageSpeed score is red. They almost never pay for tooling, but they generate
-installs, reviews, and word of mouth on WordPress.org. We serve them with the
-free tier and do not design paid features for them in MVP.
+PageSpeed score is red. They generate installs, reviews and word of mouth on
+WordPress.org, and get exactly the same plugin.
 
 ### Explicitly not targeted in MVP
 
@@ -138,19 +138,22 @@ plan the owner already pays for.)
 - Feedback endpoint for thumbs up/down.
 - Minimal ops: health endpoint, structured logs, daily backup of the DB.
 
-**Go-to-market minimum**: a landing page with a waitlist and a ZIP download
-during validation; details in `private/MARKET.md` (not in git).
+**Go-to-market minimum**: the plugin in the WordPress.org directory, a
+landing page with an email list for the release announcement, and a Ko-fi
+page for donations, linked from `readme.txt`, the Plugins screen and the
+admin page (ADR-023).
 
 ### 4.2 Explicitly out of scope for MVP
 
-These are not "later if time permits". They are not built until the
-validation gate is met (`private/VALIDATION.md`, not in git).
+These are not "later if time permits". After the release they are ideas,
+picked by what users ask for; none of them becomes a paid feature.
 
 - Web dashboard, user accounts, login (no Next.js, no Clerk).
-- Billing of any kind (no Paddle). Nobody can pay in MVP; we collect intent.
+- Billing of any kind. There is no paid plan (ADR-023); donations go through
+  an outside Ko-fi page, never through code in the plugin or the API.
 - One-click fixes, dry-run, rollback. The *architecture* reserves a place for
   them (see `ARCHITECTURE.md` §Future: fixes) but no code.
-- White-label PDF reports (we validate demand with the waitlist first).
+- White-label PDF reports.
 - Scheduled monitoring / alerts / email digests.
 - Multi-site management from one place.
 - Auditing pages other than the home page.
@@ -167,10 +170,6 @@ validation gate is met (`private/VALIDATION.md`, not in git).
   gets a smoke test only.
 
 ## 5. Success metrics
-
-### Validation gate (decides whether we build beyond MVP)
-
-Defined in `private/VALIDATION.md` (not in git, ADR-019).
 
 ### Product health (tracked from day one, anonymised, opt-in)
 

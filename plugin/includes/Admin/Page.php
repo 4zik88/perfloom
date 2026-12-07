@@ -14,6 +14,7 @@ use Perfloom\Detector\HomePage;
 use Perfloom\Detector\Snapshot;
 use Perfloom\Detector\StackDetector;
 
+use const Perfloom\DONATE_URL;
 use const Perfloom\PLUGIN_FILE;
 use const Perfloom\VERSION;
 
@@ -45,6 +46,7 @@ final class Page {
 		add_action( 'admin_init', array( $this, 'redirect_old_address' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( PLUGIN_FILE ), array( $this, 'action_links' ) );
+		add_filter( 'plugin_row_meta', array( $this, 'row_meta' ), 10, 2 );
 	}
 
 	/**
@@ -138,6 +140,30 @@ final class Page {
 	}
 
 	/**
+	 * Adds a donation link under the plugin's description on the Plugins screen.
+	 *
+	 * @param array<int|string, string> $meta Existing row meta links.
+	 * @param string                    $file Plugin file of the row being rendered.
+	 * @return array<int|string, string>
+	 */
+	public function row_meta( array $meta, string $file ): array {
+		if ( plugin_basename( PLUGIN_FILE ) === $file ) {
+			$meta[] = self::donate_link( __( 'Donate', 'perfloom' ) );
+		}
+		return $meta;
+	}
+
+	/**
+	 * A link to the donation page that opens in a new tab.
+	 *
+	 * @param string $label Visible link text.
+	 */
+	private static function donate_link( string $label ): string {
+		return '<a href="' . esc_url( DONATE_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $label )
+			. '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'perfloom' ) . '</span></a>';
+	}
+
+	/**
 	 * Tab labels by slug.
 	 *
 	 * @return array<string, string>
@@ -223,6 +249,26 @@ final class Page {
 					</p>
 				</div>
 			</div>
+
+			<p class="perfloom-donate">
+				<?php
+				echo wp_kses(
+					sprintf(
+						/* translators: %s: link to the donation page. */
+						__( 'Perfloom is free, with no paid version. If it saves you time, you can %s.', 'perfloom' ),
+						self::donate_link( __( 'support it on Ko-fi', 'perfloom' ) )
+					),
+					array(
+						'a'    => array(
+							'href'   => true,
+							'target' => true,
+							'rel'    => true,
+						),
+						'span' => array( 'class' => true ),
+					)
+				);
+				?>
+			</p>
 		</div>
 		<?php
 	}

@@ -37,8 +37,8 @@
     <meta name="twitter:card" content="summary_large_image" />
 
     <meta name="perfloom-api" content="https://api.perfloom.com" />
-    <link rel="stylesheet" href="styles.css?v=8" />
-    <script src="app.js?v=4" defer></script>
+    <link rel="stylesheet" href="styles.css?v=9" />
+    <script src="app.js?v=5" defer></script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -77,7 +77,7 @@
     <div class="backdrop" aria-hidden="true"><div class="grid"></div><div class="bars"><span></span><span></span><span></span></div></div>
     <header class="site-header">
       <a class="wordmark" href="/">Perfloom</a>
-      <a class="header-cta" href="#early-access">Get early access</a>
+      <a class="header-cta" href="#early-access">Get notified</a>
     </header>
 
     <main>
@@ -164,7 +164,7 @@
       <section class="roadmap" aria-labelledby="roadmap-title">
         <div class="roadmap-head">
           <h2 id="roadmap-title">Roadmap</h2>
-          <p class="roadmap-updated">Updated <time datetime="2026-11-16">16 November 2026</time></p>
+          <p class="roadmap-updated">Updated <time datetime="2026-12-07">7 December 2026</time></p>
         </div>
         <ol class="milestones">
           <li data-status="done">
@@ -188,34 +188,29 @@
             <p>Run an audit from the Perfloom menu in wp-admin, get the steps for your stack and rate each tip.</p>
           </li>
           <li data-status="goal">
-            <span class="milestone-status">January 2027</span>
-            <h3>Private beta</h3>
-            <p>The plugin goes to the early-access list first. <a href="#early-access">Join it</a> to be among the first testers.</p>
-          </li>
-          <li data-status="planned">
-            <span class="milestone-status">After the beta</span>
+            <span class="milestone-status">December 2026</span>
             <h3>Release on WordPress.org</h3>
-            <p>Free in the plugin directory once the beta feedback is in.</p>
+            <p>Submitted to the plugin directory in December, live once the WordPress.org review passes. <a href="#early-access">Leave your email</a> to hear the day it is out.</p>
           </li>
           <li data-status="planned">
-            <span class="milestone-status">Later</span>
-            <h3>Agency plan</h3>
-            <p>Monitoring for many client sites and white-label reports, shaped by what the waitlist asks for.</p>
+            <span class="milestone-status">After the release</span>
+            <h3>More stacks</h3>
+            <p>More cache plugins, page builders and themes in the knowledge base, led by what users ask for and by the tips they rate down.</p>
           </li>
         </ol>
       </section>
 
       <section class="signup" aria-label="Sign up">
         <form class="signup-form" id="early-access" data-interest="plugin" novalidate>
-          <h2>Get early access</h2>
+          <h2>Hear when it is out</h2>
           <p>
-            The plugin is free. Leave your email and we will send it when the beta opens, plus occasional updates about
-            Perfloom. Unsubscribe any time.
+            Leave your email and we will write once when the plugin is in the WordPress.org directory, plus occasional
+            updates about Perfloom. Unsubscribe any time.
           </p>
           <label for="plugin-email">Email</label>
           <div class="field-row">
             <input id="plugin-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" aria-describedby="plugin-status" required />
-            <button type="submit">Get early access</button>
+            <button type="submit">Notify me</button>
           </div>
           <div class="trap" aria-hidden="true">
             <label for="plugin-hp">Leave this empty</label>
@@ -224,32 +219,14 @@
           <p class="status" id="plugin-status" role="status" aria-live="polite"></p>
         </form>
 
-        <form class="signup-form agency" id="agency" data-interest="agency" novalidate>
-          <h2>Agency plan</h2>
-          <p class="price"><strong>$29</strong> per month for 10 sites, planned</p>
+        <div class="support" id="support">
+          <h2>Free, with no paid plan</h2>
           <p>
-            Monitoring for every client site and white-label reports you can send to clients. It is not on sale yet: join
-            the waitlist and we will ask you what it should do first.
+            Every feature is free for every site, and there is no paid version coming. Perfloom runs on donations: if it
+            saves you time, you can support it on Ko-fi.
           </p>
-          <label for="agency-sites">How many WordPress sites do you maintain?</label>
-          <select id="agency-sites" name="sites_bucket" aria-describedby="agency-status" required>
-            <option value="">Choose one</option>
-            <option value="0-4">0 to 4</option>
-            <option value="5-20">5 to 20</option>
-            <option value="21-100">21 to 100</option>
-            <option value="100+">More than 100</option>
-          </select>
-          <label for="agency-email">Work email</label>
-          <div class="field-row">
-            <input id="agency-email" name="email" type="email" autocomplete="email" placeholder="you@agency.com" aria-describedby="agency-status" required />
-            <button type="submit">Join the waitlist</button>
-          </div>
-          <div class="trap" aria-hidden="true">
-            <label for="agency-hp">Leave this empty</label>
-            <input id="agency-hp" name="hp_ref" type="text" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore />
-          </div>
-          <p class="status" id="agency-status" role="status" aria-live="polite"></p>
-        </form>
+          <a class="support-link" href="https://ko-fi.com/perfloom" rel="noopener">Support Perfloom on Ko-fi</a>
+        </div>
         <noscript>
           <p class="noscript">The forms need JavaScript. You can also email <a href="mailto:hello@perfloom.com">hello@perfloom.com</a>.</p>
         </noscript>

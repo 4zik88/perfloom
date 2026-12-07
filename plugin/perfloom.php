@@ -22,6 +22,7 @@ defined( 'ABSPATH' ) || exit;
 
 const VERSION     = '0.0.1';
 const PLUGIN_FILE = __FILE__;
+const DONATE_URL  = 'https://ko-fi.com/perfloom';
 
 require_once __DIR__ . '/includes/Autoloader.php';
 Autoloader::register( __DIR__ . '/includes' );

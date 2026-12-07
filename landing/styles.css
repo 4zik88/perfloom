@@ -561,9 +561,40 @@ main > .roadmap {
   padding: 1.5rem;
 }
 
-.signup-form.agency {
-  border-color: var(--action);
-  box-shadow: 0 0 0 1px var(--action);
+.support {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  padding: 1.5rem;
+}
+
+.support h2 {
+  font-size: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.support p {
+  margin: 0 0 1.25rem;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.support-link {
+  display: inline-flex;
+  align-items: center;
+  height: var(--control);
+  padding: 0 1rem;
+  border: 1px solid var(--action);
+  border-radius: var(--radius);
+  color: var(--action);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 120ms;
+}
+
+.support-link:hover {
+  background: color-mix(in srgb, var(--action) 10%, transparent);
 }
 
 .signup-form h2 {
@@ -575,17 +606,6 @@ main > .roadmap {
   margin: 0 0 1.25rem;
   color: var(--ink-soft);
   font-size: 0.9375rem;
-}
-
-.signup-form .price {
-  margin-bottom: 0.75rem;
-  color: var(--ink);
-}
-
-.price strong {
-  font-size: 1.75rem;
-  letter-spacing: -0.03em;
-  margin-right: 0.125rem;
 }
 
 .signup-form label {
