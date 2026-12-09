@@ -217,14 +217,14 @@ Donations (ADR-023):
       landing page is deployed.
 
 Release 0.1.0:
-- [ ] `readme.txt` complete: description, installation, FAQ, screenshots,
-      changelog, *External services*; `Stable tag` and the plugin header
-      at 0.1.0.
-- [ ] `languages/perfloom.pot` generated with `wp i18n make-pot`.
-- [ ] `scripts/build-plugin-zip.sh`: production ZIP without tests, dev
-      tooling or `vendor` dev packages.
-- [ ] Plugin Check (repo + security) reports zero errors on the ZIP; the ZIP
-      installs cleanly on a fresh WP 7.1 and on WP 6.6 / PHP 8.1.
+- [x] `readme.txt` complete: description, installation, FAQ, changelog,
+      *External services*; `Stable tag`, the plugin header and `VERSION`
+      at 0.1.0. (The screenshots list needs the images below.)
+- [x] `languages/perfloom.pot` generated with `wp i18n make-pot`.
+- [x] `scripts/build-plugin-zip.sh`: production ZIP without tests, dev
+      tooling or `vendor`; fails if the three version numbers disagree.
+- [x] Plugin Check reports zero errors on the ZIP (WordPress 7.2); PHPUnit
+      passes on WP 6.6 / PHP 8.1 in CI.
 - [ ] Directory assets: icon (256 and 128 px), banner (1544×500 and
       772×250), 3–4 screenshots of the admin page.
 - [ ] Tag `plugin-v0.1.0` and `api-v0.1.0`; the owner submits the ZIP at

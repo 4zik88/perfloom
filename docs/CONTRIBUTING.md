@@ -59,7 +59,7 @@ npm run lint:css              # stylelint, @wordpress/stylelint-config (assets/*
 composer analyze              # phpstan level 6 with phpstan-wordpress
 composer test                 # PHPUnit inside the wp-env tests container
 npx wp-env run cli wp plugin check perfloom   # Plugin Check (repo + security categories)
-npx wp-env run cli wp i18n make-pot . languages/perfloom.pot
+npx wp-env run cli wp i18n make-pot . languages/perfloom.pot --slug=perfloom --domain=perfloom --exclude=tests,vendor,node_modules,languages
 WP_ENV_PHP_VERSION=8.1 npx wp-env start        # floor-version run for compatibility
 ```
 
