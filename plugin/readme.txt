@@ -1,5 +1,5 @@
 === Perfloom ===
-Contributors: 4zik88
+Contributors: 4zik
 Donate link: https://send.monobank.ua/jar/6TzE22DVW1
 Tags: performance, core web vitals, pagespeed, audit, speed
 Requires at least: 6.6
