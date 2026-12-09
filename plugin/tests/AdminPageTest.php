@@ -95,7 +95,7 @@ final class AdminPageTest extends WP_UnitTestCase {
 
 		$own = $page->row_meta( array( 'Version 1' ), plugin_basename( \Perfloom\PLUGIN_FILE ) );
 		$this->assertCount( 2, $own );
-		$this->assertStringContainsString( 'href="https://ko-fi.com/perfloom"', $own[1] );
+		$this->assertStringContainsString( 'href="https://send.monobank.ua/jar/6TzE22DVW1"', $own[1] );
 		$this->assertStringContainsString( 'rel="noopener noreferrer"', $own[1] );
 
 		$this->assertSame( array( 'Version 1' ), $page->row_meta( array( 'Version 1' ), 'akismet/akismet.php' ) );
@@ -109,7 +109,7 @@ final class AdminPageTest extends WP_UnitTestCase {
 
 		$html = $this->render();
 
-		$this->assertSame( 1, substr_count( $html, 'https://ko-fi.com/perfloom' ) );
+		$this->assertSame( 1, substr_count( $html, 'https://send.monobank.ua/jar/6TzE22DVW1' ) );
 		$this->assertStringContainsString( 'no paid version', $html );
 		$this->assertStringContainsString( 'class="button button-primary perfloom-donate-button"', $html );
 	}
