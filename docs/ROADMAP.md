@@ -232,11 +232,11 @@ Release 0.1.0:
       code with the WordPress Coding Standards (PHPCS, ESLint, Stylelint):
       no errors.
 - [x] Tags `plugin-v0.1.0` and `api-v0.1.0`.
-- [ ] The owner submits the ZIP at wordpress.org/plugins/developers/add
-      (2FA on the account).
+- [x] Submitted at wordpress.org/plugins/developers/add on 2026-12-09; the
+      automated scan passed, status *Awaiting Review* (slug `perfloom`).
 
 **Done when:** the plugin is submitted to WordPress.org, Plugin Check is
-clean, and one real site has run a production audit.
+clean, and one real site has run a production audit. (Met on 2026-12-09.)
 
 Holiday pause Dec 21–Jan 10. If the review team writes during the pause,
 answer within a day; fixes go out as 0.1.x.
