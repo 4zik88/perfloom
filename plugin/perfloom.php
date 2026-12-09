@@ -3,7 +3,7 @@
  * Plugin Name:       Perfloom
  * Plugin URI:        https://perfloom.com
  * Description:       Stack-aware WordPress performance audits: detects your theme, page builder, cache and optimisation plugins and explains what to change.
- * Version:           0.0.1
+ * Version:           0.1.0
  * Requires at least: 6.6
  * Requires PHP:      8.1
  * Author:            Viacheslav Tykhenkyi
@@ -20,7 +20,7 @@ namespace Perfloom;
 
 defined( 'ABSPATH' ) || exit;
 
-const VERSION     = '0.0.1';
+const VERSION     = '0.1.0';
 const PLUGIN_FILE = __FILE__;
 const DONATE_URL  = 'https://send.monobank.ua/jar/6TzE22DVW1';
 
