@@ -9,8 +9,8 @@ one is marked *superseded*.
 
 A free WordPress plugin (`plugin/`) plus a thin Node API (`api/`) that
 together produce stack-aware WordPress performance audits. No dashboard, no
-billing (the plugin is free and takes donations through an outside Ko-fi
-page, ADR-023), no one-click fixes in MVP. Solo developer, 6–8 h/week, no new
+billing (the plugin is free and takes donations through an outside monobank
+jar, ADR-024), no one-click fixes in MVP. Solo developer, 6–8 h/week, no new
 infrastructure spend (the API runs on the Railway Hobby plan the owner already
 pays for, ADR-018). The owner is a WordPress/CWV expert, not a Node specialist:
 prefer boring, well-documented choices over clever ones.

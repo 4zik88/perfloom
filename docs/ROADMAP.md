@@ -13,7 +13,7 @@ holiday pause. Release 0.1.0 to testers moves to January 2027, and every
 week after it shifts by the same amount. The scope does not change.
 
 **Plan change, 2026-12-07 (ADR-023).** No paid plan: the plugin stays free
-and takes donations through Ko-fi. The tester beta, the pricing emails and
+and takes donations through a monobank jar. The tester beta, the pricing emails and
 the validation gate are dropped. Week 7 now ends with the WordPress.org
 submission; the knowledge-base work and prompt tuning continue while the
 review runs and after the holiday pause.
@@ -213,8 +213,8 @@ Production:
 Donations (ADR-023):
 - [x] *Donate* link on the Plugins screen and one line on the admin page;
       `Donate link` in `readme.txt`; agency plan removed from perfloom.com.
-- [ ] Ko-fi page at `ko-fi.com/perfloom` exists (owner); then deploy the
-      landing page.
+- [x] Donation jar created (owner); links switched to it (ADR-024); the
+      landing page is deployed.
 
 Release 0.1.0:
 - [ ] `readme.txt` complete: description, installation, FAQ, screenshots,

@@ -1,6 +1,6 @@
 === Perfloom ===
 Contributors: 4zik88
-Donate link: https://ko-fi.com/perfloom
+Donate link: https://send.monobank.ua/jar/6TzE22DVW1
 Tags: performance, core web vitals, pagespeed, audit, speed
 Requires at least: 6.6
 Tested up to: 7.1
@@ -17,7 +17,7 @@ Perfloom detects your theme, page builder, cache and optimisation plugins, CDN a
 
 This is an early development version. Audits run from the Perfloom menu in wp-admin: the plugin measures the site with Google PageSpeed Insights through the Perfloom service and lists what to change, step by step, ranked by expected impact. Each recommendation can be rated as helpful or not.
 
-Perfloom is free for every site, with no paid version and no locked features. If it saves you time, you can support it on Ko-fi: https://ko-fi.com/perfloom
+Perfloom is free for every site, with no paid version and no locked features. If it saves you time, you can chip in for the server costs: https://send.monobank.ua/jar/6TzE22DVW1
 
 == External services ==
 

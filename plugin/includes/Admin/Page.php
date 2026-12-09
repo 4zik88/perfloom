@@ -257,9 +257,9 @@ final class Page {
 				<span class="perfloom-donate-icon dashicons dashicons-coffee" aria-hidden="true"></span>
 				<div class="perfloom-donate-text">
 					<h2><?php esc_html_e( 'Perfloom is free, with no paid version', 'perfloom' ); ?></h2>
-					<p><?php esc_html_e( 'No locked features and no upsells. If the advice saved you time or a client invoice, a coffee on Ko-fi keeps the knowledge base growing.', 'perfloom' ); ?></p>
+					<p><?php esc_html_e( 'No locked features and no upsells. If the advice saved you time or a client invoice, a donation towards the server keeps the knowledge base growing.', 'perfloom' ); ?></p>
 				</div>
-				<?php echo self::donate_link( __( 'Support Perfloom on Ko-fi', 'perfloom' ), 'button button-primary perfloom-donate-button' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts in donate_link(). ?>
+				<?php echo self::donate_link( __( 'Support Perfloom', 'perfloom' ), 'button button-primary perfloom-donate-button' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts in donate_link(). ?>
 			</div>
 		</div>
 		<?php

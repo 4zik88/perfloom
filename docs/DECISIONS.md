@@ -636,7 +636,8 @@ deploys nothing. Moving the API to a VPS later replaces one job.
 
 ## ADR-023 · No paid plan: the plugin stays free and takes donations; submit to WordPress.org now
 
-**Date:** 2026-12-07 · **Status:** accepted · Supersedes ADR-013 and ADR-016;
+**Date:** 2026-12-07 · **Status:** accepted; the donation channel (Ko-fi)
+was replaced by ADR-024 · Supersedes ADR-013 and ADR-016;
 changes the consequences of ADR-002 and step 2 of ADR-014
 
 **Context.** The build runs behind plan (see the 2026-11-16 note in
@@ -681,4 +682,32 @@ advice, not a service with tiers.
 - The owner creates the Ko-fi page; until it exists the links point to a
   page that does not resolve, so the landing page is deployed only after it
   does.
+
+---
+
+## ADR-024 · Donations go to a monobank jar, not Ko-fi
+
+**Date:** 2026-12-09 · **Status:** accepted · Replaces the channel named in
+ADR-023
+
+**Context.** ADR-023 chose Ko-fi. Stripe does not pay out in the owner's
+country, and PayPal would not link the owner's bank card.
+
+**Decision.** The single donation link, `Perfloom\DONATE_URL` in the plugin,
+points to a hryvnia monobank jar. The same link is used for the
+`Donate link` in `readme.txt`, the Plugins screen, the admin page card and
+perfloom.com. The jar is named "Perfloom hosting" and its payout is protected
+with a Diia signature. Nothing else in ADR-023 changes.
+
+**Alternatives.** Ko-fi with PayPal (card linking failed); Ko-fi with Stripe
+(not available); a dollar jar (monobank gives no shareable link for it);
+Patreon (a membership product, and a payout through Payoneer).
+
+**Consequences.**
+- Foreign supporters pay by card in hryvnia and their bank converts; the page
+  is Ukrainian-first.
+- The privacy page names the jar and what the bank statement shows.
+- No supporter list or messages like Ko-fi had. If the volume grows, or the
+  owner registers a business, the channel is a one-constant change.
+- Tax treatment of donations is the owner's to settle with an accountant.
 

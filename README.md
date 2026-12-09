@@ -11,7 +11,7 @@ steps for the exact plugins on the site, such as
 instead of generic advice.
 
 The plugin is free for every site, with no paid plan. It is supported by
-donations on [Ko-fi](https://ko-fi.com/perfloom).
+donations through a [monobank jar](https://send.monobank.ua/jar/6TzE22DVW1).
 
 Website: **[perfloom.com](https://perfloom.com)**
 

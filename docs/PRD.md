@@ -139,8 +139,8 @@ plan the owner already pays for.)
 - Minimal ops: health endpoint, structured logs, daily backup of the DB.
 
 **Go-to-market minimum**: the plugin in the WordPress.org directory, a
-landing page with an email list for the release announcement, and a Ko-fi
-page for donations, linked from `readme.txt`, the Plugins screen and the
+landing page with an email list for the release announcement, and a monobank
+jar for donations, linked from `readme.txt`, the Plugins screen and the
 admin page (ADR-023).
 
 ### 4.2 Explicitly out of scope for MVP
@@ -150,7 +150,7 @@ picked by what users ask for; none of them becomes a paid feature.
 
 - Web dashboard, user accounts, login (no Next.js, no Clerk).
 - Billing of any kind. There is no paid plan (ADR-023); donations go through
-  an outside Ko-fi page, never through code in the plugin or the API.
+  an outside monobank jar, never through code in the plugin or the API.
 - One-click fixes, dry-run, rollback. The *architecture* reserves a place for
   them (see `ARCHITECTURE.md` §Future: fixes) but no code.
 - White-label PDF reports.
