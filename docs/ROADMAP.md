@@ -201,14 +201,15 @@ switching the API off produces a readable error, not a white screen.
 ### Week 7 (Nov 17–Dec 20) · Production and the WordPress.org release
 
 Production:
-- [ ] Deploy on push: connect the Railway service to GitHub so `main`
-      deploys after CI; Cloudflare Pages deploys `landing/` the same way.
-      (Jobs are in CI, ADR-022; they run once the `production` secrets are
-      set.)
+- [ ] Deploy on push: the CI jobs (ADR-022) now have the `production`
+      secrets (`RAILWAY_TOKEN`, `CLOUDFLARE_API_TOKEN`) and variable
+      (`CLOUDFLARE_ACCOUNT_ID`); tick this after the first merge that
+      touches `api/` or `landing/` deploys by itself.
 - [x] Nightly SQLite backup + off-box copy (Cloudflare R2, 31 nights).
 - [ ] UptimeRobot on `api.perfloom.com/health`.
-- [ ] A real site runs a production audit from its wp-admin against
-      `api.perfloom.com` (the connection-error fix must be merged first).
+- [x] A real site runs a production audit from its wp-admin against
+      `api.perfloom.com`: plugin 0.1.0 on a live Elementor / LiteSpeed
+      site, advice text free of code identifiers.
 
 Donations (ADR-023):
 - [x] *Donate* link on the Plugins screen and one line on the admin page;
@@ -225,10 +226,14 @@ Release 0.1.0:
       tooling or `vendor`; fails if the three version numbers disagree.
 - [x] Plugin Check reports zero errors on the ZIP (WordPress 7.2); PHPUnit
       passes on WP 6.6 / PHP 8.1 in CI.
-- [ ] Directory assets: icon (256 and 128 px), banner (1544×500 and
-      772×250), 3–4 screenshots of the admin page.
-- [ ] Tag `plugin-v0.1.0` and `api-v0.1.0`; the owner submits the ZIP at
-      wordpress.org/plugins/developers/add (2FA on the account).
+- [x] Directory assets in `directory-assets/`: icon (256 and 128 px),
+      banner (1544×500 and 772×250), four screenshots of the admin page.
+- [x] `readme.txt` checked with the WordPress.org readme parser and the
+      code with the WordPress Coding Standards (PHPCS, ESLint, Stylelint):
+      no errors.
+- [x] Tags `plugin-v0.1.0` and `api-v0.1.0`.
+- [ ] The owner submits the ZIP at wordpress.org/plugins/developers/add
+      (2FA on the account).
 
 **Done when:** the plugin is submitted to WordPress.org, Plugin Check is
 clean, and one real site has run a production audit.
