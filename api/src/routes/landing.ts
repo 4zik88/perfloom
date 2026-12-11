@@ -92,7 +92,7 @@ const welcomeMail = (
           '',
           'Perfloom is a WordPress plugin that reads how a site is actually built (theme, page builder, cache plugin and its settings) and explains, step by step for those tools, what to change to make it faster.',
           '',
-          'There will be no paid agency plan after all: Perfloom stays free for every site, and the plugin is on its way to the WordPress.org plugin directory. You will get one email when it is there.',
+          'There will be no paid agency plan after all: Perfloom stays free for every site, and the plugin is live in the WordPress.org plugin directory: https://wordpress.org/plugins/perfloom/ You will only get an occasional email about new releases.',
           '',
           'One question, if you have a minute: when a client says their site is slow, what takes most of your time? Just reply to this email.',
         ]
@@ -103,7 +103,7 @@ const welcomeMail = (
           '',
           'Perfloom is a WordPress plugin that reads how your site is actually built (theme, page builder, cache plugin and its settings) and explains, step by step for those tools, what to change to make it faster.',
           '',
-          'The free plugin is on its way to the WordPress.org plugin directory. You will get one email when it is there.',
+          'The free plugin is live in the WordPress.org plugin directory: https://wordpress.org/plugins/perfloom/ You will only get an occasional email about new releases.',
           '',
           'One question, if you have a minute: which page builder and cache plugin do your sites use? It decides which ones Perfloom learns first. Just reply to this email.',
         ];
