@@ -28,7 +28,7 @@ the public version is on [perfloom.com](https://perfloom.com/#roadmap-title).
 | ✅ | Advice engine: knowledge base of fixes per plugin, rule-based results, AI prioritisation with fallbacks |
 | ✅ | Audits in wp-admin: opt-in screen, *Run audit*, results, feedback on each tip |
 | ✅ | Production: deploys from CI, nightly off-site database backup |
-| 🎯 | Release 0.1.0 on WordPress.org, submitted in December 2026 |
+| 🎯 | Release 0.1.0 live on WordPress.org since December 2026 |
 | ⏭ | More stacks in the knowledge base, led by user feedback |
 
 ## How it works

@@ -243,8 +243,9 @@ answer within a day; fixes go out as 0.1.x.
 
 ### Week 8 (Jan 11–17, 2027) · Live on WordPress.org
 
-- [ ] Review feedback addressed; plugin approved; first release committed
-      to the WordPress.org SVN with the assets.
+- [x] Plugin approved 2026-12-11 (ownership verified by a DNS record);
+      first release and assets committed to the WordPress.org SVN, tag
+      0.1.0; the public page and *Plugins › Add New* show it.
 - [ ] Email the early-access list once, with the directory link.
 - [ ] Community post #1 (r/Wordpress) with the directory link.
 

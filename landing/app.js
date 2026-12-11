@@ -50,7 +50,7 @@
 
   // Signup forms.
   const MESSAGES = {
-    plugin: 'You are on the list. We will email you when the plugin is on WordPress.org.',
+    plugin: 'You are on the list. We will email you now and then about Perfloom updates.',
     email: 'Enter a valid email address.',
     rate_limited: 'Too many attempts from your network. Try again in a few minutes.',
     network: 'The server could not be reached. Check your connection and try again, or email hello@perfloom.com.',
