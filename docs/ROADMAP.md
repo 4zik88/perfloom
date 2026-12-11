@@ -201,10 +201,9 @@ switching the API off produces a readable error, not a white screen.
 ### Week 7 (Nov 17–Dec 20) · Production and the WordPress.org release
 
 Production:
-- [ ] Deploy on push: the CI jobs (ADR-022) now have the `production`
-      secrets (`RAILWAY_TOKEN`, `CLOUDFLARE_API_TOKEN`) and variable
-      (`CLOUDFLARE_ACCOUNT_ID`); tick this after the first merge that
-      touches `api/` or `landing/` deploys by itself.
+- [x] Deploy on push: the CI jobs (ADR-022) have the `production` secrets
+      and variable; a merge touching `api/` or `landing/` deploys by itself
+      (checked 2026-12-11).
 - [x] Nightly SQLite backup + off-box copy (Cloudflare R2, 31 nights).
 - [ ] UptimeRobot on `api.perfloom.com/health`.
 - [x] A real site runs a production audit from its wp-admin against
@@ -246,7 +245,8 @@ answer within a day; fixes go out as 0.1.x.
 - [x] Plugin approved 2026-12-11 (ownership verified by a DNS record);
       first release and assets committed to the WordPress.org SVN, tag
       0.1.0; the public page and *Plugins › Add New* show it.
-- [ ] Email the early-access list once, with the directory link.
+- [x] Email the early-access list once, with the directory link (sent
+      2026-12-11 to the 3 addresses on it, `announce-cli`).
 - [ ] Community post #1 (r/Wordpress) with the directory link.
 
 **Done when:** the plugin installs from *Plugins › Add New* and the
