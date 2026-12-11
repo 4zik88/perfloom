@@ -215,6 +215,14 @@ calls the plugin's own REST namespace (`perfloom/v1/...`, nonce-protected,
 | `GET` | `/v1/admin/waitlist.csv` | owner-only CSV of the waitlist (HTTP Basic, `ADMIN_PASSWORD`; 10 failed attempts per IP per 10 min) |
 | `GET` | `/healthz` | uptime check |
 
+**Release announcement to the waitlist.** `node dist/waitlist/announce-cli.js`
+inside the running container is a dry run: it counts the recipients (each
+address once, rows without an unsubscribe token left out) and prints the text,
+never an address. `--send` sends one mail per recipient, 0.7 s apart, each with
+the one-click unsubscribe link, and stops at the first failure;
+`--offset=N` resumes from recipient N. There is no sent marker, so run `--send`
+once.
+
 All request/response schemas are defined once in TypeScript (zod) and
 exported as JSON Schema into `docs/api/openapi.json` so the PHP side has
 something exact to code against.

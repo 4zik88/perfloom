@@ -67,7 +67,7 @@ const signupMail = (
 /** Matches the 32 random bytes, hex-encoded, of an unsubscribe token. */
 const TOKEN = /^[0-9a-f]{64}$/;
 
-const unsubscribeUrl = (config: Config, token: string) =>
+export const unsubscribeUrl = (config: Config, token: string) =>
   `${config.PUBLIC_API_URL.replace(/\/+$/, '')}/v1/unsubscribe?t=${token}`;
 
 /**
