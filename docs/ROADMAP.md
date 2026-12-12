@@ -205,7 +205,7 @@ Production:
       and variable; a merge touching `api/` or `landing/` deploys by itself
       (checked 2026-12-11).
 - [x] Nightly SQLite backup + off-box copy (Cloudflare R2, 31 nights).
-- [ ] UptimeRobot on `api.perfloom.com/health`.
+- [ ] UptimeRobot on `api.perfloom.com/healthz`.
 - [x] A real site runs a production audit from its wp-admin against
       `api.perfloom.com`: plugin 0.1.0 on a live Elementor / LiteSpeed
       site, advice text free of code identifiers.
@@ -247,7 +247,10 @@ answer within a day; fixes go out as 0.1.x.
       0.1.0; the public page and *Plugins › Add New* show it.
 - [x] Email the early-access list once, with the directory link (sent
       2026-12-11 to the 3 addresses on it, `announce-cli`).
-- [ ] Community post #1 (r/Wordpress) with the directory link.
+- [x] Community post #1 in r/WordPressPlugins with the directory link
+      (2026-12-12).
+- [ ] r/Wordpress allows one post about a free plugin, titled `[PROMO]`:
+      keep it for when a real site has given feedback.
 
 **Done when:** the plugin installs from *Plugins › Add New* and the
 early-access email is sent.
@@ -257,6 +260,9 @@ early-access email is sent.
 - [ ] KB: remaining cache plugins (W3TC, WP Super Cache, WP Fastest Cache,
       Autoptimize, Perfmatters, FlyingPress), image optimisers, Divi/Bricks/
       WPBakery basics.
+- [x] LiteSpeed Cache rule that names the JS delay setting for slow
+      interactions; the advice wording no longer reads "INP is needs
+      improvement" (prompt audit.v1.2).
 - [ ] Rules from the first thumbs-down votes and support threads.
 
 **Done when:** every cache plugin the detector recognises has at least one
