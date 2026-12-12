@@ -197,6 +197,29 @@ Inside wp-env the plugin reaches the host API at
   The previous codebase was lost; the remote is the backup.
 - Tag plugin releases `plugin-vX.Y.Z` and API releases `api-vX.Y.Z`.
 
+### Releasing the plugin (WordPress.org)
+
+The directory serves what is in its SVN repository, not this one. A release is:
+
+1. Merge the fix to `main` (CI green). Bump the version in three places: the
+   plugin header, `const VERSION` and `Stable tag` in `readme.txt`; add a
+   `= X.Y.Z =` entry to the changelog (and to the upgrade notice if users must
+   act). `scripts/build-plugin-zip.sh` fails when the three numbers differ.
+2. Run `scripts/svn-release.sh`. It builds the ZIP, updates a local SVN copy in
+   `dist/svn` (trunk from the ZIP, `assets/` from `directory-assets/`, removed
+   files scheduled for deletion) and prints what changed. It refuses a version
+   whose `tags/<version>` already exists, because releases are never rewritten.
+3. Commit as the script prints, or run it again with `--commit`. SVN asks for
+   the SVN password (WordPress.org profile › Account & Security), which is not
+   the login password and is never read by the script.
+4. Tag the same commit in git: `git tag -a plugin-vX.Y.Z -m "..." && git push origin plugin-vX.Y.Z`.
+5. A new version reaches sites after a delay of about six hours. Check the
+   plugin page, then *Plugins › Add New* on a test site.
+
+`scripts/svn-release.sh --assets-only` updates icons, banners and screenshots
+without a new version (re-render the banners with
+`scripts/render-directory-assets.sh` first).
+
 ## How to work
 
 1. Pick the next unchecked item in `ROADMAP.md`; do not skip ahead.
