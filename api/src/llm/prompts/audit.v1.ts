@@ -11,7 +11,7 @@ import type { Snapshot } from '../../audits/snapshot.js';
 import type { Message } from '../provider.js';
 
 /** Part of the cache key: a prompt change must not serve advice written for the old one. */
-export const PROMPT_VERSION = 'audit.v1.1';
+export const PROMPT_VERSION = 'audit.v1.2';
 
 /**
  * Everything the model sees about a site, and nothing else (ARCHITECTURE.md
@@ -206,7 +206,7 @@ const SYSTEM = `You are a WordPress performance consultant. You receive an anony
 
 Your job is to prioritise and explain these candidates for this site:
 - Return every candidate exactly once, ordered by the improvement you expect on this site, biggest first. Weigh poor real-user metrics above lab-only problems, and quick fixes above long ones when the gain is similar.
-- For each, write "why": one or two plain-English sentences on why it matters for this site, naming the plugins and the metrics involved. State only facts that are in the input: keep each rating as given but write it as plain words (good, needs improvement or poor), refer to metrics by their usual names (LCP, INP, CLS, FCP, TTFB) and never by identifiers such as inp_ms or fcp_ms, a metric applies to the strategy (mobile or desktop) the input names, and nothing is known about file formats, sizes, specific page elements or numbers that are not given.
+- For each, write "why": one or two plain-English sentences on why it matters for this site, naming the plugins and the metrics involved. State only facts that are in the input: keep each rating as given but write it as plain words (good, needs improvement or poor) in a sentence that reads naturally, for example "mobile INP needs improvement" or "LCP is poor", never "INP is needs improvement", refer to metrics by their usual names (LCP, INP, CLS, FCP, TTFB) and never by identifiers such as inp_ms or fcp_ms, a metric applies to the strategy (mobile or desktop) the input names, and nothing is known about file formats, sizes, specific page elements or numbers that are not given.
 - Do not add recommendations, steps or plugins that are not in the input.
 - Write "summary": two or three sentences on the site's main performance problem and where to start.
 Answer with JSON only, following the schema.`;

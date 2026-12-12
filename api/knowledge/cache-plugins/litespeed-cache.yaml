@@ -78,6 +78,28 @@ rules:
       caveats:
         - Scripts that must run before interaction (consent banners, above-the-fold sliders) belong in Page Optimization › Tuning › JS Deferred / Delayed Excludes.
 
+  - id: lscache-js-delay-inp
+    when:
+      settings.js_delay: false
+      metrics.mobile.inp_ms: [needs_improvement, poor]
+    supersedes: [slow-interactions, lscache-js-defer-off]
+    recommendation:
+      title: Delay JavaScript until the visitor interacts, in LiteSpeed Cache
+      why: >-
+        Visitors wait too long after they tap or click (Interaction to Next
+        Paint) because scripts keep the browser busy. LiteSpeed Cache can hold
+        non-essential scripts back until the first tap, scroll or key press,
+        and that setting is off.
+      impact: high
+      effort: minutes
+      steps:
+        - LiteSpeed Cache › Page Optimization › JS Settings › Load JS Deferred › Delayed, then Save Changes.
+        - Purge All and test the page on a phone (menus, sliders, forms, the consent banner).
+        - If something breaks, add that script to Page Optimization › Tuning › JS Deferred / Delayed Excludes instead of switching the setting off.
+      caveats:
+        - INP comes from real users over 28 days, so the improvement shows up in this number slowly.
+        - Scripts that must run before interaction (consent banners, above-the-fold sliders) belong in the excludes list.
+
   - id: lscache-ucss-off
     when:
       settings.unused_css_removal: false

@@ -11,6 +11,12 @@ describe('audit prompt wording', () => {
     expect(system).not.toContain('exactly as given');
   });
 
+  it('shows how to write a rating inside a sentence', () => {
+    const system = buildMessages(input)[0]?.content ?? '';
+    expect(system).toContain('mobile INP needs improvement');
+    expect(system).toContain('never "INP is needs improvement"');
+  });
+
   it('has a version that changed with the wording, so old cached answers are not reused', () => {
     expect(PROMPT_VERSION).not.toBe('audit.v1');
   });

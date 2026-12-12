@@ -52,7 +52,7 @@ describe('loadKnowledge', () => {
     ]);
     for (const count of perFile.values()) {
       expect(count).toBeGreaterThanOrEqual(3);
-      expect(count).toBeLessThanOrEqual(8);
+      expect(count).toBeLessThanOrEqual(12);
     }
   });
 

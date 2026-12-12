@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { evaluateRules, MAX_RECOMMENDATIONS, type AuditMetrics } from '../src/advice/evaluate.js';
 import { loadKnowledge, type KnowledgeBase } from '../src/advice/knowledge.js';
-import { Snapshot } from '../src/audits/snapshot.js';
+import { Snapshot, SETTINGS_KEYS } from '../src/audits/snapshot.js';
 import { extractMetrics, type StrategyMetrics } from '../src/psi/extract.js';
 import type { StrategyResult } from '../src/psi/processor.js';
 
@@ -328,6 +328,33 @@ describe('the real knowledge base', () => {
 
   it('without metrics (local mode), gives only the advice the stack alone supports', () => {
     expect(ids(kb, shop, null)).toEqual(['elementor-large-dom']);
+  });
+
+  it('names the LiteSpeed Cache delay setting when interactions are slow and JS delay is off', () => {
+    const settings = Object.fromEntries(SETTINGS_KEYS.map((key) => [key, true]));
+    const litespeed = (jsDelay: boolean) =>
+      snapshot({
+        components: [
+          component('cache_plugin', 'litespeed-cache', {
+            settings: { ...settings, js_delay: jsDelay } as never,
+          }),
+        ],
+        environment: { ...snapshot().environment, server_software: 'LiteSpeed' },
+      });
+    const slow: AuditMetrics = {
+      mobile: measured('mobile', {
+        field: { scope: 'page', inp_ms: { value: 250, rating: 'needs_improvement' } },
+      }),
+      desktop: undefined,
+    };
+
+    const off = ids(kb, litespeed(false), slow);
+    expect(off).toContain('lscache-js-delay-inp');
+    expect(off).not.toContain('slow-interactions');
+    // With the setting already on, the generic advice stays.
+    const on = ids(kb, litespeed(true), slow);
+    expect(on).not.toContain('lscache-js-delay-inp');
+    expect(on).toContain('slow-interactions');
   });
 
   it('tells a LiteSpeed Cache site on Apache that its page cache does nothing', () => {
