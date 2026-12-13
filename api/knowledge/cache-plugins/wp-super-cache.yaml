@@ -1,0 +1,62 @@
+# WP Super Cache 3.x (checked against 3.1). Menu paths start at
+# Settings › WP Super Cache. The plugin only caches pages: it has no minify,
+# defer or lazy-load options. Its settings live in a PHP config file, so the
+# settings reader reports only `page_cache` (whether caching is on).
+component: wp-super-cache
+rules:
+  - id: wpsc-caching-off
+    when:
+      settings.page_cache: false
+    recommendation:
+      title: Turn caching on in WP Super Cache
+      why: >-
+        WP Super Cache is installed, but caching is switched off, which is how
+        it starts after installation, so every visit builds the page from
+        scratch.
+      impact: high
+      effort: minutes
+      steps:
+        - Settings › WP Super Cache › Easy › Caching On (Recommended), then Update Status.
+        - Visit the home page logged out twice and check that the page source ends with a WP Super Cache comment.
+      caveats:
+        - Caching for logged-in visitors stays off, which is the safe setting for shops and membership sites.
+
+  - id: wpsc-preload
+    when:
+      settings.page_cache: true
+      metrics.any.ttfb_ms: [needs_improvement, poor]
+    recommendation:
+      title: Preload the cache in WP Super Cache
+      why: >-
+        The server is slow to answer (Time to First Byte), even with the page
+        cache on. Pages that were never cached, or whose cache has expired, are
+        still built from scratch for the first visitor, and search engine bots
+        hit those pages most.
+      impact: medium
+      effort: minutes
+      steps:
+        - Settings › WP Super Cache › Preload › set a refresh interval in minutes (the page shows the minimum), then Update Settings.
+        - Tick "Preload mode" on the same tab so cached files are not deleted by garbage collection, then press Preload Cache Now.
+      caveats:
+        - Preloading creates one file per post, so on a shared host with several thousand posts, preload only the newest ones.
+        - Preload only helps if the cache is being used; if the server stays slow, ask the host about the response time.
+
+  - id: wpsc-no-file-optimisation
+    supersedes: [render-blocking-resources]
+    when:
+      opportunities: [render-blocking-insight]
+      metrics.mobile.fcp_ms: [needs_improvement, poor]
+    recommendation:
+      title: Add file optimisation next to WP Super Cache
+      why: >-
+        Scripts and stylesheets block the first paint. WP Super Cache only
+        caches pages and has no option to minify, combine or defer files, so
+        another plugin has to do it.
+      impact: high
+      effort: hours
+      steps:
+        - Add one plugin that minifies and defers CSS and JavaScript, and keep WP Super Cache as the page cache.
+        - Turn on minify first, then deferring scripts, and test menus, sliders and forms on a phone after each change.
+        - Clear the cache (Settings › WP Super Cache › Contents › Delete Cache) after every change.
+      caveats:
+        - Use only one plugin for file optimisation, and do not turn on a second page cache.

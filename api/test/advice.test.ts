@@ -418,6 +418,36 @@ describe('the real knowledge base', () => {
     expect(unknown.filter((id) => id.startsWith('wpfc-'))).toEqual([]);
   });
 
+  it('tells a WP Super Cache site that caching is off, or how to speed up a slow one', () => {
+    const wpsc = (settings: Record<string, boolean> | null) =>
+      snapshot({ components: [component('cache_plugin', 'wp-super-cache', { settings })] });
+    const slow: AuditMetrics = {
+      mobile: measured('mobile', {
+        field: {
+          scope: 'page',
+          ttfb_ms: { value: 1900, rating: 'poor' },
+          fcp_ms: { value: 3200, rating: 'poor' },
+        },
+        opportunities: [{ id: 'render-blocking-insight', score: 0, savings_ms: 800 }],
+      }),
+      desktop: undefined,
+    };
+
+    const off = ids(kb, wpsc({ page_cache: false }), slow);
+    expect(off).toContain('wpsc-caching-off');
+    expect(off).not.toContain('wpsc-preload');
+
+    const on = ids(kb, wpsc({ page_cache: true }), slow);
+    expect(on).toContain('wpsc-preload');
+    expect(on).not.toContain('wpsc-caching-off');
+    // Its own advice replaces the generic one, which says "add a plugin".
+    expect(on).toContain('wpsc-no-file-optimisation');
+    expect(on).not.toContain('render-blocking-resources');
+
+    // Not loaded: no claim about the page cache.
+    expect(ids(kb, wpsc(null), slow)).not.toContain('wpsc-caching-off');
+  });
+
   it('tells a LiteSpeed Cache site on Apache that its page cache does nothing', () => {
     const apache = {
       ...shop,

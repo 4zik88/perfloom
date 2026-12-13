@@ -200,6 +200,38 @@ final class CacheSettingsTest extends TestCase {
 	}
 
 	/**
+	 * WP Super Cache only reports whether caching is on; its config file also
+	 * holds paths and e-mail addresses that are never read.
+	 */
+	public function test_wp_super_cache(): void {
+		$base = FixtureSiteState::load( 'classic-editor-astra' );
+
+		$this->assertSame(
+			array( 'page_cache' => true ),
+			CacheSettings::read( 'wp-super-cache', $base->with( array( 'wpsc' => array( 'cache_enabled' => true ) ) ) )
+		);
+		$this->assertSame(
+			array( 'page_cache' => false ),
+			CacheSettings::read( 'wp-super-cache', $base->with( array( 'wpsc' => array( 'cache_enabled' => false ) ) ) )
+		);
+		$this->assertSame(
+			array( 'page_cache' => false ),
+			CacheSettings::read( 'wp-super-cache', $base->with( array( 'wpsc' => array( 'cache_enabled' => 0 ) ) ) ),
+			'a numeric zero is off'
+		);
+		$this->assertSame(
+			array(),
+			CacheSettings::read( 'wp-super-cache', $base ),
+			'a plugin that is not loaded says nothing'
+		);
+		$this->assertSame(
+			array(),
+			CacheSettings::read( 'wp-super-cache', $base->with( array( 'wpsc' => array( 'cache_enabled' => array( 'x' ) ) ) ) ),
+			'a non-scalar value is ignored'
+		);
+	}
+
+	/**
 	 * Every reader returns only whitelisted keys with boolean values.
 	 */
 	public function test_readers_stay_inside_the_whitelist(): void {

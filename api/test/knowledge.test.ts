@@ -47,6 +47,7 @@ describe('loadKnowledge', () => {
       'cache-plugins/w3-total-cache.yaml',
       'cache-plugins/wp-fastest-cache.yaml',
       'cache-plugins/wp-rocket.yaml',
+      'cache-plugins/wp-super-cache.yaml',
       'generic/core-web-vitals.yaml',
       'generic/site.yaml',
       'key-plugins/woocommerce.yaml',

@@ -42,6 +42,7 @@ final class CacheSettings {
 		'wp-rocket'        => WpRocketReader::class,
 		'w3-total-cache'   => W3TotalCacheReader::class,
 		'wp-fastest-cache' => WpFastestCacheReader::class,
+		'wp-super-cache'   => WpSuperCacheReader::class,
 	);
 
 	/**

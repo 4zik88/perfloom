@@ -26,6 +26,7 @@ use Perfloom\Detector\ThemeInfo;
  *         'multisite'    => false,
  *         'options'      => [ 'option_name' => value, … ],
  *         'w3tc'         => [ 'pgcache.enabled' => true, … ],
+ *         'wpsc'         => [ 'cache_enabled' => true ],
  *         'home_page'    => HomePage (default: a failed fetch),
  *     ]
  */
@@ -54,6 +55,7 @@ final class FixtureSiteState implements SiteState {
 			'multisite'    => false,
 			'options'      => array(),
 			'w3tc'         => array(),
+			'wpsc'         => array(),
 			'home_page'    => HomePage::failed( 'http_error' ),
 			'directory'    => array(
 				'plugins' => array(),
@@ -157,6 +159,15 @@ final class FixtureSiteState implements SiteState {
 	 */
 	public function w3tc_config( string $key ): mixed {
 		return $this->data['w3tc'][ $key ] ?? null;
+	}
+
+	/**
+	 * WP Super Cache config value from the fixture, null when absent.
+	 *
+	 * @param string $name Config variable name.
+	 */
+	public function wpsc_config( string $name ): mixed {
+		return $this->data['wpsc'][ $name ] ?? null;
 	}
 
 	/**

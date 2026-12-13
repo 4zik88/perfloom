@@ -131,6 +131,16 @@ final class WordPressSiteStateTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Without WP Super Cache loaded there is no config, and only the whitelisted
+	 * variable can ever be read.
+	 */
+	public function test_wpsc_config_is_null_without_wp_super_cache(): void {
+		$state = new WordPressSiteState();
+		$this->assertNull( $state->wpsc_config( 'cache_enabled' ) );
+		$this->assertNull( $state->wpsc_config( 'cache_path' ) );
+	}
+
+	/**
 	 * Theme facts match WordPress.
 	 */
 	public function test_reads_theme(): void {
