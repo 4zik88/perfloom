@@ -5,7 +5,7 @@ Tags: performance, core web vitals, pagespeed, audit, speed
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.1.0
+Stable tag: 0.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -114,6 +114,9 @@ To rank the recommendations, the Perfloom service sends the technical list above
 4. The consent screen, with everything an audit sends.
 
 == Changelog ==
+
+= 0.1.1 =
+* Reads the settings of WP Fastest Cache and WP Super Cache, so the advice for them says what is already switched on or off.
 
 = 0.1.0 =
 * First public release: stack detection, audits with Google PageSpeed Insights data, ranked recommendations with steps, re-check after a fix, audit history, thumbs up or down on each recommendation, and a data and privacy tab.
