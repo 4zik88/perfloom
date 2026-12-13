@@ -706,6 +706,9 @@ LiteSpeed Cache, WP Rocket, Elementor and WooCommerce. It is Slava's domain
 expertise made executable and grows from concierge audits and thumbs-down
 feedback. It is the moat; the model is replaceable.
 
+Since v1, W3 Total Cache has its own file (`cache-plugins/w3-total-cache.yaml`)
+and LiteSpeed Cache a rule for slow interactions when its JS delay is off.
+
 ## 8. Security
 
 - Plugin: all admin actions behind `manage_options` + nonce; REST routes

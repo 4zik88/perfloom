@@ -1,0 +1,59 @@
+# W3 Total Cache 2.x (checked against 2.11). Menu paths start at the
+# Performance menu in the admin sidebar. The settings reader reports
+# `page_cache`, `lazy_load_images`, and `css_minify` / `js_minify` (which count
+# as on only when the Minify module itself is enabled).
+component: w3-total-cache
+rules:
+  - id: w3tc-page-cache-off
+    when:
+      settings.page_cache: false
+    recommendation:
+      title: Turn on the page cache in W3 Total Cache
+      why: >-
+        W3 Total Cache is installed, but its page cache is switched off, so
+        every visit builds the page from scratch.
+      impact: high
+      effort: minutes
+      steps:
+        - Performance › General Settings › Page Cache › Enable, then Save Settings & Purge Caches.
+        - 'Choose "Disk: Enhanced" as the method unless the host offers Redis or Memcached.'
+        - Visit the home page logged out twice and check the page source ends with a W3 Total Cache comment that says the page was served from cache.
+      caveats:
+        - Shops and membership sites need the cart, checkout and account pages excluded; the plugin does this for common shop plugins, but check them logged in and logged out.
+
+  - id: w3tc-minify-off
+    when:
+      settings.css_minify: false
+      opportunities: [unminified-css]
+    recommendation:
+      title: Turn on minification in W3 Total Cache
+      why: >-
+        Stylesheets and scripts are sent with whitespace and comments.
+        Minification is a small saving on every page, and W3 Total Cache's
+        Minify module is switched off.
+      impact: low
+      effort: minutes
+      steps:
+        - Performance › General Settings › Minify › Enable, and choose Auto mode, then Save Settings & Purge Caches.
+        - Open Performance › Minify and check that CSS minify and JS minify are enabled.
+        - Purge all caches and check menus, sliders and forms on a phone.
+      caveats:
+        - Minifying scripts can break a few themes or plugins; if something fails, add that file to the exclude list under Performance › Minify instead of turning Minify off.
+
+  - id: w3tc-lazy-load-off
+    when:
+      settings.lazy_load_images: false
+    recommendation:
+      title: Lazy-load images below the fold in W3 Total Cache
+      why: >-
+        Every image on the page is downloaded straight away, including those
+        the visitor may never scroll to, which competes with the images at the
+        top.
+      impact: low
+      effort: minutes
+      steps:
+        - Performance › General Settings › User Experience › Lazy Load Images › on, then Save Settings & Purge Caches.
+        - Open Performance › User Experience and add a word from the main top image's tag (its file name or class) to Exclude words.
+        - Purge all caches and test again.
+      caveats:
+        - Do not lazy-load the main image at the top of the page; that makes the Largest Contentful Paint slower.
