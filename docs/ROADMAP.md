@@ -258,9 +258,10 @@ early-access email is sent.
 ### Week 9 (Jan 18–24) · KB expansion
 
 - [x] KB: W3 Total Cache rules (its settings reader already existed).
-- [x] KB: WP Fastest Cache settings reader and rules (the reader ships in 0.1.1).
-- [x] KB: WP Super Cache settings reader (caching on or off) and rules (the reader
-      ships in 0.1.1).
+- [x] KB: WP Fastest Cache settings reader and rules.
+- [x] KB: WP Super Cache settings reader (caching on or off) and rules.
+- [x] Plugin 0.1.1 released 2026-12-13: trunk and tag in SVN, the directory ZIP
+      is identical to the built one, tag `plugin-v0.1.1`.
 - [ ] KB: remaining cache plugins (Autoptimize, Perfmatters, FlyingPress), image optimisers, Divi/Bricks/
       WPBakery basics.
 - [x] LiteSpeed Cache rule that names the JS delay setting for slow
