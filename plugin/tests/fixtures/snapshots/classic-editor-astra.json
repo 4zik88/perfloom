@@ -18,7 +18,7 @@
             "slug": "wp-super-cache",
             "version": "3.0.1",
             "meta": {},
-            "settings": null
+            "settings": {}
         },
         {
             "family": "page_builder",
