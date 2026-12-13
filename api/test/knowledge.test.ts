@@ -39,11 +39,12 @@ describe('loadKnowledge', () => {
     expect(kb.rules.length).toBeGreaterThanOrEqual(30);
     expect(kb.version).toMatch(/^[0-9a-f]{12}$/);
     expect(new Set(kb.rules.map((entry) => entry.id)).size).toBe(kb.rules.length);
-    // Every file from the week-5 list is there, with 3 to 8 rules each.
+    // Every file from the week-5 list is there, with 3 to 12 rules each.
     const perFile = new Map<string, number>();
     for (const entry of kb.rules) perFile.set(entry.file, (perFile.get(entry.file) ?? 0) + 1);
     expect([...perFile.keys()].sort()).toEqual([
       'cache-plugins/litespeed-cache.yaml',
+      'cache-plugins/w3-total-cache.yaml',
       'cache-plugins/wp-rocket.yaml',
       'generic/core-web-vitals.yaml',
       'generic/site.yaml',

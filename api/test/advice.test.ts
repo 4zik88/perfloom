@@ -357,6 +357,24 @@ describe('the real knowledge base', () => {
     expect(on).toContain('slow-interactions');
   });
 
+  it('names the W3 Total Cache switches that are off, and stays quiet when they are on', () => {
+    const w3tc = (settings: Record<string, boolean>) =>
+      snapshot({ components: [component('cache_plugin', 'w3-total-cache', { settings })] });
+    const off = ids(kb, w3tc({ page_cache: false, css_minify: false, lazy_load_images: false }), {
+      mobile: measured('mobile', {
+        opportunities: [{ id: 'unminified-css', score: 0.4, savings_ms: 120 }],
+      }),
+      desktop: undefined,
+    });
+    expect(off).toEqual(
+      expect.arrayContaining(['w3tc-page-cache-off', 'w3tc-minify-off', 'w3tc-lazy-load-off']),
+    );
+    const on = ids(kb, w3tc({ page_cache: true, css_minify: true, lazy_load_images: true }), null);
+    expect(on.filter((id) => id.startsWith('w3tc-'))).toEqual([]);
+    // Without a reading (an old or broken install) nothing is claimed.
+    expect(ids(kb, w3tc({}), null).filter((id) => id.startsWith('w3tc-'))).toEqual([]);
+  });
+
   it('tells a LiteSpeed Cache site on Apache that its page cache does nothing', () => {
     const apache = {
       ...shop,

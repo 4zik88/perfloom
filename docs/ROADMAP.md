@@ -257,7 +257,8 @@ early-access email is sent.
 
 ### Week 9 (Jan 18–24) · KB expansion
 
-- [ ] KB: remaining cache plugins (W3TC, WP Super Cache, WP Fastest Cache,
+- [x] KB: W3 Total Cache rules (its settings reader already existed).
+- [ ] KB: remaining cache plugins (WP Super Cache, WP Fastest Cache,
       Autoptimize, Perfmatters, FlyingPress), image optimisers, Divi/Bricks/
       WPBakery basics.
 - [x] LiteSpeed Cache rule that names the JS delay setting for slow
