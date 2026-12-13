@@ -379,11 +379,13 @@ Served by `GET /wp-json/perfloom/v1/stack` and, from week 6, sent to the API.
   `cdn` (`cloudflare`, `bunnycdn`, `quic-cloud`, `jetpack-cdn`; `meta`
   says whether response headers, a plugin/setting, or both gave it away).
 - `settings` is `null` unless a settings reader exists for the component
-  (LiteSpeed Cache, WP Rocket, W3 Total Cache). Then it is an object of
+  (LiteSpeed Cache, WP Rocket, W3 Total Cache, WP Fastest Cache). Then it is an object of
   booleans whose keys come only from the whitelist in `CacheSettings::KEYS`:
   `page_cache`, `css_minify`, `css_combine`, `js_minify`, `js_combine`,
   `js_defer`, `js_delay`, `unused_css_removal`, `lazy_load_images`. A key
-  the plugin has no answer for is absent, not `false`. Values are what the
+  the plugin has no answer for is absent, not `false`; that includes a
+  premium-only switch when the premium add-on is not active (WP Fastest
+  Cache), because the user could not act on advice about it. Values are what the
   plugin is *configured* to do: LiteSpeed's `page_cache: true` on a server
   that is not LiteSpeed (and without QUIC.cloud) caches nothing, so the
   knowledge layer reads it together with `environment.server_software`.

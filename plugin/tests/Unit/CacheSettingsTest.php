@@ -129,6 +129,77 @@ final class CacheSettingsTest extends TestCase {
 	}
 
 	/**
+	 * WP Fastest Cache keeps one JSON option and stores only the boxes that are
+	 * ticked. Without the premium add-on, its premium-only switches are unknown
+	 * (the user cannot turn them on), so they are left out.
+	 */
+	public function test_wp_fastest_cache_free(): void {
+		$state = FixtureSiteState::load( 'classic-editor-astra' )->with(
+			array(
+				'options' => array(
+					'WpFastestCache' => '{"wpFastestCacheStatus":"on","wpFastestCacheMinifyCss":"on","wpFastestCacheCombineJs":"on","wpFastestCacheGzip":"on","wpFastestCacheLanguage":"eng"}',
+				),
+			)
+		);
+
+		$this->assertSame(
+			array(
+				'page_cache'  => true,
+				'css_minify'  => true,
+				'css_combine' => false,
+				'js_combine'  => true,
+			),
+			CacheSettings::read( 'wp-fastest-cache', $state )
+		);
+	}
+
+	/**
+	 * With the premium add-on active, its switches are read too.
+	 */
+	public function test_wp_fastest_cache_premium(): void {
+		$base  = FixtureSiteState::load( 'classic-editor-astra' );
+		$state = $base->with(
+			array(
+				'plugins' => array(
+					array( 'wp-fastest-cache/wpFastestCache.php', 'WP Fastest Cache', '1.5.7' ),
+					array( 'wp-fastest-cache-premium/wpFastestCachePremium.php', 'WP Fastest Cache Premium', '1.7' ),
+				),
+				'options' => array(
+					'WpFastestCache' => '{"wpFastestCacheStatus":"on","wpFastestCacheLazyLoad":"on","wpFastestCacheDelayJS":"on"}',
+				),
+			)
+		);
+
+		$this->assertSame(
+			array(
+				'page_cache'       => true,
+				'css_minify'       => false,
+				'css_combine'      => false,
+				'js_minify'        => false,
+				'js_combine'       => false,
+				'js_delay'         => true,
+				'lazy_load_images' => true,
+			),
+			CacheSettings::read( 'wp-fastest-cache', $state )
+		);
+	}
+
+	/**
+	 * A missing or unreadable WP Fastest Cache option says nothing.
+	 */
+	public function test_wp_fastest_cache_without_usable_settings(): void {
+		$base = FixtureSiteState::load( 'classic-editor-astra' );
+		foreach ( array( null, '', 'corrupted', '"text"', '[]' ) as $stored ) {
+			$options = null === $stored ? array() : array( 'WpFastestCache' => $stored );
+			$this->assertSame(
+				array(),
+				CacheSettings::read( 'wp-fastest-cache', $base->with( array( 'options' => $options ) ) ),
+				(string) wp_json_encode( $stored )
+			);
+		}
+	}
+
+	/**
 	 * Every reader returns only whitelisted keys with boolean values.
 	 */
 	public function test_readers_stay_inside_the_whitelist(): void {
