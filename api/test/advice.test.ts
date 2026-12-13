@@ -375,6 +375,49 @@ describe('the real knowledge base', () => {
     expect(ids(kb, w3tc({}), null).filter((id) => id.startsWith('w3tc-'))).toEqual([]);
   });
 
+  it('names the WP Fastest Cache switches, and never offers a premium switch it did not report', () => {
+    const wpfc = (settings: Record<string, boolean> | null) =>
+      snapshot({ components: [component('cache_plugin', 'wp-fastest-cache', { settings })] });
+    const slowTaps: AuditMetrics = {
+      mobile: measured('mobile', {
+        field: { scope: 'page', inp_ms: { value: 250, rating: 'needs_improvement' } },
+        opportunities: [
+          { id: 'unminified-css', score: 0.4, savings_ms: 100 },
+          { id: 'cache-insight', score: 0.3, savings_ms: 50 },
+        ],
+      }),
+      desktop: undefined,
+    };
+
+    // Free plugin: only the free switches are read.
+    const free = ids(kb, wpfc({ page_cache: false, css_minify: false }), slowTaps);
+    expect(free).toEqual(
+      expect.arrayContaining([
+        'wpfc-page-cache-off',
+        'wpfc-minify-css-off',
+        'wpfc-browser-caching',
+      ]),
+    );
+    expect(free).not.toContain('static-cache-lifetime');
+    expect(free).toContain('slow-interactions');
+    expect(free.filter((id) => id.startsWith('wpfc-premium-'))).toEqual([]);
+
+    // Premium active: the delay switch replaces the generic slow-interactions advice.
+    const premium = ids(
+      kb,
+      wpfc({ page_cache: true, js_delay: false, lazy_load_images: false }),
+      slowTaps,
+    );
+    expect(premium).toEqual(
+      expect.arrayContaining(['wpfc-premium-delay-js', 'wpfc-premium-lazy-load-off']),
+    );
+    expect(premium).not.toContain('slow-interactions');
+
+    // Nothing read at all: no setting-based claims.
+    const unknown = ids(kb, wpfc(null), null);
+    expect(unknown.filter((id) => id.startsWith('wpfc-'))).toEqual([]);
+  });
+
   it('tells a LiteSpeed Cache site on Apache that its page cache does nothing', () => {
     const apache = {
       ...shop,

@@ -1,0 +1,97 @@
+# WP Fastest Cache 1.x (checked against 1.5). Menu paths start at the
+# "WP Fastest Cache" item in the admin sidebar, Settings tab. The settings
+# reader reports `page_cache`, `css_minify`, `css_combine`, `js_combine`, and,
+# only when the premium add-on is active, `js_minify`, `js_delay` and
+# `lazy_load_images`. So a rule on a premium setting never fires for a site
+# that cannot turn it on.
+component: wp-fastest-cache
+rules:
+  - id: wpfc-page-cache-off
+    when:
+      settings.page_cache: false
+    recommendation:
+      title: Turn on the page cache in WP Fastest Cache
+      why: >-
+        WP Fastest Cache is installed, but its Cache System switch is off, so
+        every visit builds the page from scratch.
+      impact: high
+      effort: minutes
+      steps:
+        - WP Fastest Cache › Settings › Cache System › Enable, then Submit.
+        - Visit the home page logged out twice and check that the page source ends with a WP Fastest Cache comment.
+      caveats:
+        - Pages for logged-in users are not cached by default, which is the safe setting for shops and membership sites.
+
+  - id: wpfc-minify-css-off
+    when:
+      settings.css_minify: false
+      opportunities: [unminified-css]
+    recommendation:
+      title: Minify CSS in WP Fastest Cache
+      why: >-
+        Stylesheets are sent with whitespace and comments, and WP Fastest
+        Cache's Minify Css switch is off.
+      impact: low
+      effort: minutes
+      steps:
+        - WP Fastest Cache › Settings › Minify Css › on, then Submit.
+        - Delete the cache (WP Fastest Cache › Delete Cache) and check the layout.
+      caveats:
+        - If the layout breaks, turn it off again and ask the theme or plugin author which stylesheet conflicts.
+
+  - id: wpfc-browser-caching
+    supersedes: [static-cache-lifetime]
+    when:
+      opportunities: [cache-insight]
+    recommendation:
+      title: Turn on Browser Caching in WP Fastest Cache
+      why: >-
+        Static files are served with short cache lifetimes, so returning
+        visitors download them again. WP Fastest Cache can set long lifetimes
+        for images, CSS and scripts.
+      impact: low
+      effort: minutes
+      steps:
+        - WP Fastest Cache › Settings › Browser Caching › on, and Gzip › on, then Submit.
+        - Delete the cache and run the audit again.
+      caveats:
+        - The plugin's Browser Caching setting is not read, so if both are already on, the lifetimes are being overridden elsewhere (a CDN, a proxy or the host's own rules).
+        - The plugin writes these rules to the .htaccess file, so they only work on Apache or LiteSpeed. On Nginx ask the host to add them.
+        - Files from other services (analytics, chat widgets) cannot be changed from WordPress.
+
+  - id: wpfc-premium-delay-js
+    supersedes: [slow-interactions, main-thread-javascript]
+    when:
+      settings.js_delay: false
+      metrics.mobile.inp_ms: [needs_improvement, poor]
+    recommendation:
+      title: Delay JavaScript until the visitor interacts, in WP Fastest Cache Premium
+      why: >-
+        Visitors wait too long after they tap or click (Interaction to Next
+        Paint) because scripts keep the browser busy. The premium add-on can
+        hold scripts back until the first tap or scroll, and that switch is off.
+      impact: high
+      effort: minutes
+      steps:
+        - WP Fastest Cache › Settings › Delay Js › on, then Submit.
+        - Delete the cache and test the page on a phone (menus, sliders, forms, the consent banner).
+      caveats:
+        - Scripts that must run before interaction (consent banners, above-the-fold sliders) can be excluded in the Delay Js options.
+
+  - id: wpfc-premium-lazy-load-off
+    when:
+      settings.lazy_load_images: false
+    recommendation:
+      title: Lazy-load images below the fold in WP Fastest Cache Premium
+      why: >-
+        Every image on the page is downloaded straight away, including those
+        the visitor may never scroll to, which competes with the images at the
+        top.
+      impact: low
+      effort: minutes
+      steps:
+        - WP Fastest Cache › Settings › Lazy Load › on, then Submit.
+        - Open its options and exclude the main image at the top of the page.
+        - Delete the cache and test again.
+      caveats:
+        - Do not lazy-load the main image at the top of the page; that makes the Largest Contentful Paint slower.
