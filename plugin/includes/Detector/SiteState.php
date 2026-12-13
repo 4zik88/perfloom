@@ -74,6 +74,15 @@ interface SiteState {
 	public function w3tc_config( string $key ): mixed;
 
 	/**
+	 * One WP Super Cache setting, or null when it is not loaded. WP Super Cache
+	 * keeps its settings in a PHP config file that defines globals, not in
+	 * wp_options. Only the names its reader asks for are exposed.
+	 *
+	 * @param string $name Config variable name without the dollar sign, e.g. "cache_enabled".
+	 */
+	public function wpsc_config( string $name ): mixed;
+
+	/**
 	 * The result of one server-side fetch of the home page. Never throws: a
 	 * failed fetch is a HomePage with fetched = false.
 	 */

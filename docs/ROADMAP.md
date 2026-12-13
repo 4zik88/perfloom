@@ -259,8 +259,9 @@ early-access email is sent.
 
 - [x] KB: W3 Total Cache rules (its settings reader already existed).
 - [x] KB: WP Fastest Cache settings reader and rules (the reader ships in 0.1.1).
-- [ ] KB: remaining cache plugins (WP Super Cache,
-      Autoptimize, Perfmatters, FlyingPress), image optimisers, Divi/Bricks/
+- [x] KB: WP Super Cache settings reader (caching on or off) and rules (the reader
+      ships in 0.1.1).
+- [ ] KB: remaining cache plugins (Autoptimize, Perfmatters, FlyingPress), image optimisers, Divi/Bricks/
       WPBakery basics.
 - [x] LiteSpeed Cache rule that names the JS delay setting for slow
       interactions; the advice wording no longer reads "INP is needs

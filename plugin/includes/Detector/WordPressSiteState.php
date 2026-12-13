@@ -157,6 +157,24 @@ final class WordPressSiteState implements SiteState {
 	}
 
 	/**
+	 * WP Super Cache config variables Perfloom may read; the globals also hold
+	 * paths, e-mail addresses and debug settings that must stay on the site.
+	 */
+	private const WPSC_VARIABLES = array( 'cache_enabled' );
+
+	/**
+	 * {@inheritDoc}
+	 *
+	 * @param string $name Config variable name.
+	 */
+	public function wpsc_config( string $name ): mixed {
+		if ( ! in_array( $name, self::WPSC_VARIABLES, true ) || ! function_exists( 'wpsc_init' ) ) {
+			return null;
+		}
+		return $GLOBALS[ $name ] ?? null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- read only, whitelisted name.
+	}
+
+	/**
 	 * {@inheritDoc}
 	 *
 	 * One request to home_url( '/' ) at most per hour (R-13): 10 s timeout, a
