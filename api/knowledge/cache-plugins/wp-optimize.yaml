@@ -1,0 +1,63 @@
+# WP-Optimize 4.x (checked against 4.7). Menu paths start at WP-Optimize in the
+# admin sidebar, with the tabs Cache and Minify (Minify has its own Status,
+# JavaScript and CSS tabs). The settings reader reports `page_cache`,
+# css_minify, css_combine, js_minify, js_combine and js_defer (only "Defer all
+# the JavaScript files" counts). File settings read as off while the Minify
+# module itself is off. Lazy-loading is a premium feature and is not read.
+component: wp-optimize
+rules:
+  - id: wpo-page-cache-off
+    when:
+      settings.page_cache: false
+    recommendation:
+      title: Turn on page caching in WP-Optimize
+      why: >-
+        WP-Optimize is installed, but page caching is switched off, so every
+        visit builds the page from scratch.
+      impact: high
+      effort: minutes
+      steps:
+        - WP-Optimize › Cache › Page cache › Enable page caching, then Save changes.
+        - Visit the home page logged out twice and check that the page source ends with a WP-Optimize comment about the cached page.
+      caveats:
+        - Shops and membership sites need the cart, checkout and account pages left out of the cache; WP-Optimize excludes the common shop pages, but check them logged in and logged out.
+
+  - id: wpo-minify-off
+    when:
+      settings.css_minify: false
+      opportunities: [unminified-css]
+    recommendation:
+      title: Turn on minification in WP-Optimize
+      why: >-
+        Stylesheets and scripts are sent with whitespace and comments. WP-Optimize
+        can minify them, but its Minify module or the CSS option is switched off.
+      impact: low
+      effort: minutes
+      steps:
+        - WP-Optimize › Minify › Status › Enable Minify.
+        - WP-Optimize › Minify › CSS › Enable minification of CSS files, and the same for JavaScript under the JavaScript tab.
+        - Press Save changes, then check menus, sliders and forms on a phone.
+      caveats:
+        - If something breaks, add the file that fails to the exclude list of the same tab instead of turning minification off.
+
+  - id: wpo-defer-js-off
+    supersedes: [render-blocking-resources]
+    when:
+      settings.js_defer: false
+      opportunities: [render-blocking-insight]
+      metrics.mobile.fcp_ms: [needs_improvement, poor]
+    recommendation:
+      title: Defer JavaScript in WP-Optimize
+      why: >-
+        Scripts in the page head hold back the first paint. WP-Optimize can
+        load them after the page has been drawn, but it is not set to defer
+        all scripts: the Minify module is off, or only a hand-picked list of
+        files is deferred.
+      impact: high
+      effort: minutes
+      steps:
+        - WP-Optimize › Minify › Status › Enable Minify, and keep "Process JavaScript files" on.
+        - WP-Optimize › Minify › JavaScript › Defer JavaScript › Defer all the JavaScript files, with the "defer" method, then Save changes.
+        - Check menus, sliders and forms on a phone.
+      caveats:
+        - Some themes and plugins need a script to run before the page is shown; if one breaks, add it to the exclude list on the same tab instead of turning deferral off.
