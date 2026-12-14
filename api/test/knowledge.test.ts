@@ -43,6 +43,7 @@ describe('loadKnowledge', () => {
     const perFile = new Map<string, number>();
     for (const entry of kb.rules) perFile.set(entry.file, (perFile.get(entry.file) ?? 0) + 1);
     expect([...perFile.keys()].sort()).toEqual([
+      'cache-plugins/autoptimize.yaml',
       'cache-plugins/litespeed-cache.yaml',
       'cache-plugins/w3-total-cache.yaml',
       'cache-plugins/wp-fastest-cache.yaml',
