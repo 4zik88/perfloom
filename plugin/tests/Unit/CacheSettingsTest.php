@@ -82,7 +82,7 @@ final class CacheSettingsTest extends TestCase {
 	public function test_unsupported_and_unconfigured(): void {
 		$empty = FixtureSiteState::load( 'block-theme-vanilla' );
 
-		$this->assertNull( CacheSettings::read( 'autoptimize', $empty ) );
+		$this->assertNull( CacheSettings::read( 'perfmatters', $empty ) );
 		$this->assertSame( array(), CacheSettings::read( 'litespeed-cache', $empty ) );
 		$this->assertSame( array(), CacheSettings::read( 'wp-rocket', $empty ) );
 		$this->assertSame( array(), CacheSettings::read( 'w3-total-cache', $empty ) );
@@ -251,6 +251,115 @@ final class CacheSettingsTest extends TestCase {
 	}
 
 	/**
+	 * Autoptimize falls back to its own defaults for options that were never saved:
+	 * minify on, merging and lazy-load off, separate scripts deferred.
+	 */
+	public function test_autoptimize_defaults(): void {
+		$this->assertSame(
+			array(
+				'css_minify'       => true,
+				'css_combine'      => false,
+				'js_minify'        => true,
+				'js_combine'       => false,
+				'js_defer'         => true,
+				'lazy_load_images' => false,
+			),
+			CacheSettings::read( 'autoptimize', FixtureSiteState::load( 'block-theme-vanilla' ) )
+		);
+	}
+
+	/**
+	 * Saved switches win over the defaults, and JavaScript and CSS switches only
+	 * count while their main switch is on.
+	 */
+	public function test_autoptimize_saved_options(): void {
+		$base = FixtureSiteState::load( 'block-theme-vanilla' );
+
+		$all_off = $base->with(
+			array(
+				'options' => array(
+					'autoptimize_css'                    => '',
+					'autoptimize_css_aggregate'          => 'on',
+					'autoptimize_js'                     => '',
+					'autoptimize_js_aggregate'           => 'on',
+					'autoptimize_js_defer_not_aggregate' => 'on',
+				),
+			)
+		);
+		$this->assertSame(
+			array(
+				'css_minify'       => false,
+				'css_combine'      => false,
+				'js_minify'        => false,
+				'js_combine'       => false,
+				'js_defer'         => false,
+				'lazy_load_images' => false,
+			),
+			CacheSettings::read( 'autoptimize', $all_off )
+		);
+
+		$merged = $base->with(
+			array(
+				'options' => array(
+					'autoptimize_css_aggregate'          => 'on',
+					'autoptimize_js_aggregate'           => 'on',
+					'autoptimize_js_defer_not_aggregate' => '',
+					'autoptimize_imgopt_settings'        => array( 'autoptimize_imgopt_checkbox_field_3' => '1' ),
+				),
+			)
+		);
+		$this->assertSame(
+			array(
+				'css_minify'       => true,
+				'css_combine'      => true,
+				'js_minify'        => true,
+				'js_combine'       => true,
+				'js_defer'         => true,
+				'lazy_load_images' => true,
+			),
+			CacheSettings::read( 'autoptimize', $merged )
+		);
+
+		$forced_head = $base->with(
+			array(
+				'options' => array(
+					'autoptimize_js_aggregate' => 'on',
+					'autoptimize_js_forcehead' => 'on',
+				),
+			)
+		);
+		$this->assertFalse( CacheSettings::read( 'autoptimize', $forced_head )['js_defer'] );
+
+		$not_merged = $base->with( array( 'options' => array( 'autoptimize_js_defer_not_aggregate' => '' ) ) );
+		$this->assertFalse( CacheSettings::read( 'autoptimize', $not_merged )['js_defer'] );
+	}
+
+	/**
+	 * Odd stored types fall back to the defaults, and a network install reports nothing.
+	 */
+	public function test_autoptimize_odd_types_and_multisite(): void {
+		$base = FixtureSiteState::load( 'block-theme-vanilla' );
+
+		$odd = CacheSettings::read(
+			'autoptimize',
+			$base->with(
+				array(
+					'options' => array(
+						'autoptimize_css'             => array( 'x' ),
+						'autoptimize_js'              => new \stdClass(),
+						'autoptimize_imgopt_settings' => 'text',
+					),
+				)
+			)
+		);
+		$this->assertTrue( $odd['css_minify'] );
+		$this->assertTrue( $odd['js_minify'] );
+		$this->assertFalse( $odd['lazy_load_images'] );
+
+		$this->assertSame( array(), CacheSettings::read( 'autoptimize', $base->with( array( 'multisite' => true ) ) ) );
+	}
+
+	/**
 	 * The detector attaches settings to supported plugins and null to the rest.
 	 */
 	public function test_detector_attaches_settings(): void {
@@ -260,6 +369,6 @@ final class CacheSettingsTest extends TestCase {
 		}
 
 		$this->assertTrue( $by_slug['wp-rocket']->settings['lazy_load_images'] ?? null );
-		$this->assertNull( $by_slug['autoptimize']->settings );
+		$this->assertSame( true, $by_slug['autoptimize']->settings['css_minify'] ?? null );
 	}
 }

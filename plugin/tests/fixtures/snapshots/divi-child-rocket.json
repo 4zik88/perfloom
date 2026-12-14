@@ -6,7 +6,14 @@
             "slug": "autoptimize",
             "version": "3.1.13",
             "meta": {},
-            "settings": null
+            "settings": {
+                "css_minify": true,
+                "css_combine": false,
+                "js_minify": true,
+                "js_combine": false,
+                "js_defer": true,
+                "lazy_load_images": false
+            }
         },
         {
             "family": "cache_plugin",

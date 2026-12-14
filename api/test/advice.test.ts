@@ -357,6 +357,47 @@ describe('the real knowledge base', () => {
     expect(on).toContain('slow-interactions');
   });
 
+  it('tells Autoptimize users which switch to use, and asks for a page cache only when none is active', () => {
+    const ao = (settings: Record<string, boolean> | null, extra: string[] = []) =>
+      snapshot({
+        components: [
+          component('cache_plugin', 'autoptimize', { settings }),
+          ...extra.map((slug) => component('cache_plugin', slug, { settings: null })),
+        ],
+      });
+    const blocking: AuditMetrics = {
+      mobile: measured('mobile', {
+        field: {
+          scope: 'page',
+          ttfb_ms: { value: 1900, rating: 'poor' },
+          fcp_ms: { value: 3200, rating: 'poor' },
+        },
+        opportunities: [{ id: 'render-blocking-insight', score: 0.2, savings_ms: 900 }],
+      }),
+      desktop: undefined,
+    };
+
+    // Scripts not deferred: the JavaScript rule replaces the generic advice.
+    const notDeferred = ids(kb, ao({ js_minify: true, js_defer: false }), blocking);
+    expect(notDeferred).toContain('ao-js-defer-off');
+    expect(notDeferred).not.toContain('ao-css-render-blocking');
+    expect(notDeferred).not.toContain('render-blocking-resources');
+    // Scripts deferred: what is left is CSS.
+    const deferred = ids(kb, ao({ js_minify: true, js_defer: true }), blocking);
+    expect(deferred).toContain('ao-css-render-blocking');
+    expect(deferred).not.toContain('ao-js-defer-off');
+    // Without a reading nothing about settings is claimed.
+    const unknown = ids(kb, ao(null), blocking);
+    expect(unknown).not.toContain('ao-js-defer-off');
+    expect(unknown).not.toContain('ao-css-render-blocking');
+
+    // Autoptimize is not a page cache; another cache plugin silences the hint.
+    expect(notDeferred).toContain('ao-no-page-cache');
+    expect(ids(kb, ao({ js_defer: true }, ['wp-super-cache']), blocking)).not.toContain(
+      'ao-no-page-cache',
+    );
+  });
+
   it('names the W3 Total Cache switches that are off, and stays quiet when they are on', () => {
     const w3tc = (settings: Record<string, boolean>) =>
       snapshot({ components: [component('cache_plugin', 'w3-total-cache', { settings })] });

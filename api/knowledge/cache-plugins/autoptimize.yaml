@@ -1,0 +1,104 @@
+# Autoptimize 3.1 (checked against 3.1.18). Menu paths start at
+# Settings › Autoptimize, tab "JS, CSS & HTML". Autoptimize optimises files
+# only: it is not a page cache and has no delay-JS or unused-CSS switch. The
+# settings reader reports css_minify, css_combine, js_minify, js_combine and
+# js_defer (a JavaScript switch counts only while "Optimize JavaScript Code?"
+# is on) and lazy_load_images; options that were never saved count as the
+# plugin's defaults.
+component: autoptimize
+rules:
+  - id: ao-js-defer-off
+    supersedes: [render-blocking-resources]
+    when:
+      settings.js_defer: false
+      opportunities: [render-blocking-insight]
+      metrics.mobile.fcp_ms: [needs_improvement, poor]
+    recommendation:
+      title: Defer JavaScript in Autoptimize
+      why: >-
+        Scripts in the page head hold back the first paint. Autoptimize can
+        load them after the page has been drawn, but that is not switched on:
+        either JavaScript optimisation is off, or scripts are aggregated and
+        forced into the head.
+      impact: high
+      effort: minutes
+      steps:
+        - Settings › Autoptimize › JS, CSS & HTML › JavaScript Options › tick "Optimize JavaScript Code?".
+        - Leave "Aggregate JS-files?" off and tick "Do not aggregate but defer?" so every script is minified and deferred.
+        - If "Aggregate JS-files?" has to stay on, untick "Force JavaScript in <head>?", then press Save Changes and Empty Cache.
+        - Check menus, sliders and forms on a phone.
+      caveats:
+        - A script that must run before the page is shown can break when deferred; add it to "Exclude scripts from Autoptimize" instead of turning deferral off.
+
+  - id: ao-css-render-blocking
+    supersedes: [render-blocking-resources]
+    when:
+      settings.js_defer: true
+      opportunities: [render-blocking-insight]
+      metrics.mobile.fcp_ms: [needs_improvement, poor]
+    recommendation:
+      title: Stop CSS from blocking the first paint in Autoptimize
+      why: >-
+        JavaScript is already deferred, so what still holds back the first
+        paint are the stylesheets. Autoptimize can put the CSS needed for the
+        top of the page into the HTML and load the rest after the page is shown.
+      impact: high
+      effort: minutes
+      steps:
+        - Settings › Autoptimize › JS, CSS & HTML › CSS Options › tick "Eliminate render-blocking CSS?".
+        - Open the CriticalCSS tab linked next to it and turn on the automated Critical CSS, or paste the above-the-fold CSS into the box below the option.
+        - Press Save Changes and Empty Cache, then check the pages on a phone for a flash of unstyled content.
+      caveats:
+        - Pages with a different layout (shop, blog, landing pages) may need their own critical CSS; the automated mode handles this for you.
+
+  - id: ao-minify-off
+    when:
+      settings.css_minify: false
+      opportunities: [unminified-css]
+    recommendation:
+      title: Turn on CSS optimisation in Autoptimize
+      why: >-
+        Stylesheets are sent with whitespace and comments, and Autoptimize's
+        CSS optimisation is switched off.
+      impact: low
+      effort: minutes
+      steps:
+        - Settings › Autoptimize › JS, CSS & HTML › CSS Options › tick "Optimize CSS Code?".
+        - Press Save Changes and Empty Cache, then check the pages on a phone.
+      caveats:
+        - If the layout breaks, add the stylesheet that fails to "Exclude CSS from Autoptimize" instead of turning optimisation off.
+
+  - id: ao-no-page-cache
+    supersedes: [slow-server]
+    when:
+      metrics.any.ttfb_ms: [needs_improvement, poor]
+      without:
+        [
+          litespeed-cache,
+          wp-rocket,
+          w3-total-cache,
+          wp-super-cache,
+          wp-fastest-cache,
+          flying-press,
+          nitropack,
+          breeze,
+          hummingbird,
+          siteground-optimizer,
+          cache-enabler,
+          wp-optimize,
+        ]
+    recommendation:
+      title: Add a page cache next to Autoptimize
+      why: >-
+        Autoptimize only optimises CSS and JavaScript files; it does not cache
+        pages. Real visitors still wait for the server to build every page
+        from scratch.
+      impact: high
+      effort: minutes
+      steps:
+        - Check with your host first; some hosts cache pages at server level and ask you not to add a plugin.
+        - Otherwise install one page-cache plugin (on a LiteSpeed server, LiteSpeed Cache) and turn its page cache on.
+        - Leave file optimisation to Autoptimize and switch off the same options in the cache plugin.
+        - Visit a few pages logged out to fill the cache, then test again in PageSpeed Insights.
+      caveats:
+        - Run only one page cache at a time, and only one plugin for minifying files.
