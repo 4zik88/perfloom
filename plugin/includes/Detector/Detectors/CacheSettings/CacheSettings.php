@@ -38,12 +38,13 @@ final class CacheSettings {
 	 * @var array<string, class-string<SettingsReader>>
 	 */
 	private const READERS = array(
-		'litespeed-cache'  => LiteSpeedCacheReader::class,
-		'wp-rocket'        => WpRocketReader::class,
-		'w3-total-cache'   => W3TotalCacheReader::class,
-		'wp-fastest-cache' => WpFastestCacheReader::class,
-		'wp-super-cache'   => WpSuperCacheReader::class,
-		'autoptimize'      => AutoptimizeReader::class,
+		'litespeed-cache'      => LiteSpeedCacheReader::class,
+		'wp-rocket'            => WpRocketReader::class,
+		'w3-total-cache'       => W3TotalCacheReader::class,
+		'wp-fastest-cache'     => WpFastestCacheReader::class,
+		'wp-super-cache'       => WpSuperCacheReader::class,
+		'autoptimize'          => AutoptimizeReader::class,
+		'siteground-optimizer' => SiteGroundOptimizerReader::class,
 	);
 
 	/**

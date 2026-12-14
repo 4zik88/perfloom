@@ -360,6 +360,53 @@ final class CacheSettingsTest extends TestCase {
 	}
 
 	/**
+	 * Speed Optimizer stores 1 or 0 per switch; page caching is on when either
+	 * Dynamic or File-Based Caching is.
+	 */
+	public function test_siteground_optimizer(): void {
+		$base = FixtureSiteState::load( 'block-theme-vanilla' );
+
+		$state = $base->with(
+			array(
+				'options' => array(
+					'siteground_optimizer_enable_cache'    => 0,
+					'siteground_optimizer_file_caching'    => '1',
+					'siteground_optimizer_optimize_css'    => 1,
+					'siteground_optimizer_combine_css'     => 0,
+					'siteground_optimizer_optimize_javascript_async' => 0,
+					'siteground_optimizer_lazyload_images' => 1,
+					'siteground_optimizer_dns_prefetch_urls' => array( 'https://example.org' ),
+				),
+			)
+		);
+		$this->assertSame(
+			array(
+				'page_cache'       => true,
+				'css_minify'       => true,
+				'css_combine'      => false,
+				'js_defer'         => false,
+				'lazy_load_images' => true,
+			),
+			CacheSettings::read( 'siteground-optimizer', $state )
+		);
+
+		$off = $base->with(
+			array(
+				'options' => array(
+					'siteground_optimizer_enable_cache' => 0,
+					'siteground_optimizer_file_caching' => 0,
+				),
+			)
+		);
+		$this->assertSame( array( 'page_cache' => false ), CacheSettings::read( 'siteground-optimizer', $off ) );
+
+		// Nothing stored, or values of the wrong type: nothing is claimed.
+		$this->assertSame( array(), CacheSettings::read( 'siteground-optimizer', $base ) );
+		$odd = $base->with( array( 'options' => array( 'siteground_optimizer_optimize_css' => array( 1 ) ) ) );
+		$this->assertSame( array(), CacheSettings::read( 'siteground-optimizer', $odd ) );
+	}
+
+	/**
 	 * The detector attaches settings to supported plugins and null to the rest.
 	 */
 	public function test_detector_attaches_settings(): void {

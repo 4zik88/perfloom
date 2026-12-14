@@ -379,7 +379,7 @@ Served by `GET /wp-json/perfloom/v1/stack` and, from week 6, sent to the API.
   `cdn` (`cloudflare`, `bunnycdn`, `quic-cloud`, `jetpack-cdn`; `meta`
   says whether response headers, a plugin/setting, or both gave it away).
 - `settings` is `null` unless a settings reader exists for the component
-  (LiteSpeed Cache, WP Rocket, W3 Total Cache, WP Fastest Cache, WP Super Cache, Autoptimize). Then it is an object of
+  (LiteSpeed Cache, WP Rocket, W3 Total Cache, WP Fastest Cache, WP Super Cache, Autoptimize, Speed Optimizer). Then it is an object of
   booleans whose keys come only from the whitelist in `CacheSettings::KEYS`:
   `page_cache`, `css_minify`, `css_combine`, `js_minify`, `js_combine`,
   `js_defer`, `js_delay`, `unused_css_removal`, `lazy_load_images`. A key
@@ -390,7 +390,9 @@ Served by `GET /wp-json/perfloom/v1/stack` and, from week 6, sent to the API.
   reads one whitelisted name (`cache_enabled`) and nothing else; its reader reports
   only `page_cache`. Autoptimize saves one option per switch and uses its own
   default for an option never saved, so the reader applies those defaults; on a
-  multisite network it reports nothing. Values are what the
+  multisite network it reports nothing. Speed Optimizer saves 1 or 0 per switch;
+  a switch whose option does not exist is left out, and `page_cache` is on when
+  Dynamic or File-Based Caching is. Values are what the
   plugin is *configured* to do: LiteSpeed's `page_cache: true` on a server
   that is not LiteSpeed (and without QUIC.cloud) caches nothing, so the
   knowledge layer reads it together with `environment.server_software`.

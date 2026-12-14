@@ -1,0 +1,82 @@
+# Speed Optimizer (SiteGround) 7.x (checked against 7.8). Menu paths start at
+# Speed Optimizer in the admin sidebar, with the pages Caching, Frontend and
+# Media. The settings reader reports `page_cache` (Dynamic Caching or
+# File-Based Caching on), css_minify, css_combine, js_minify, js_combine,
+# js_defer ("Defer Render-blocking JS") and lazy_load_images ("Lazy Load
+# Media"). A switch whose option does not exist yet is left out.
+component: siteground-optimizer
+rules:
+  - id: sgo-caching-off
+    when:
+      settings.page_cache: false
+    recommendation:
+      title: Turn on caching in Speed Optimizer
+      why: >-
+        Speed Optimizer is installed, but both Dynamic Caching and File-Based
+        Caching are off, so every visit builds the page from scratch.
+      impact: high
+      effort: minutes
+      steps:
+        - On a SiteGround host, Speed Optimizer › Caching › Dynamic Caching › on.
+        - On any other host, turn on Speed Optimizer › Caching › File-Based Caching instead.
+        - Visit the home page logged out twice, then test again in PageSpeed Insights.
+      caveats:
+        - Dynamic Caching only works on SiteGround servers; File-Based Caching works anywhere but needs the plugin to be able to write to the uploads folder.
+        - On shops and membership sites, check that the cart, checkout and account pages stay personal after turning caching on.
+
+  - id: sgo-defer-js-off
+    supersedes: [render-blocking-resources]
+    when:
+      settings.js_defer: false
+      opportunities: [render-blocking-insight]
+      metrics.mobile.fcp_ms: [needs_improvement, poor]
+    recommendation:
+      title: Defer render-blocking JavaScript in Speed Optimizer
+      why: >-
+        Scripts in the page head hold back the first paint. Speed Optimizer can
+        load them after the page has been drawn, but "Defer Render-blocking JS"
+        is switched off.
+      impact: high
+      effort: minutes
+      steps:
+        - Speed Optimizer › Frontend › Defer Render-blocking JS › on.
+        - Clear the cache with the Purge button, then check menus, sliders and forms on a phone.
+      caveats:
+        - A script that has to run before the page is shown can break when deferred; add it to the exclude list next to the option instead of turning the option off.
+
+  - id: sgo-minify-css-off
+    when:
+      settings.css_minify: false
+      opportunities: [unminified-css]
+    recommendation:
+      title: Turn on CSS minification in Speed Optimizer
+      why: >-
+        Stylesheets are sent with whitespace and comments, and Speed
+        Optimizer's CSS minification is switched off.
+      impact: low
+      effort: minutes
+      steps:
+        - Speed Optimizer › Frontend › Minify CSS Files › on.
+        - Clear the cache with the Purge button, then check the pages on a phone.
+      caveats:
+        - If the layout breaks, add the stylesheet that fails to the exclude list next to the option instead of turning minification off.
+
+  - id: sgo-lazy-load-off
+    when:
+      settings.lazy_load_images: false
+      metrics.mobile.lcp_ms: [needs_improvement, poor]
+      opportunities: [image-delivery-insight]
+    recommendation:
+      title: Lazy-load images below the fold in Speed Optimizer
+      why: >-
+        Every image on the page is downloaded straight away, including those
+        the visitor may never scroll to, which competes with the image at the
+        top for bandwidth.
+      impact: low
+      effort: minutes
+      steps:
+        - Speed Optimizer › Media › Lazy Load Media › on.
+        - Open the exclude list next to it and add the main image at the top of the page, so it still loads first.
+        - Clear the cache with the Purge button and test again.
+      caveats:
+        - Do not lazy-load the main image at the top of the page; that makes the Largest Contentful Paint slower.
