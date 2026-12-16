@@ -263,8 +263,12 @@ early-access email is sent.
 - [x] Plugin 0.1.1 released 2026-12-13: trunk and tag in SVN, the directory ZIP
       is identical to the built one, tag `plugin-v0.1.1`.
 - [x] KB: Autoptimize settings reader and rules.
-- [ ] KB: remaining cache plugins (Speed Optimizer, WP-Optimize, Perfmatters,
-      FlyingPress), image optimisers, Divi/Bricks/WPBakery basics.
+- [x] KB: Speed Optimizer (SiteGround) settings reader and rules.
+- [x] KB: WP-Optimize settings reader and rules.
+- [x] Plugin 0.1.2: readers for Autoptimize, Speed Optimizer and WP-Optimize.
+- [ ] KB: remaining cache plugins (Breeze, Cache Enabler, Hummingbird,
+      Perfmatters, FlyingPress, NitroPack), image optimisers,
+      Divi/Bricks/WPBakery basics.
 - [x] LiteSpeed Cache rule that names the JS delay setting for slow
       interactions; the advice wording no longer reads "INP is needs
       improvement" (prompt audit.v1.2).
