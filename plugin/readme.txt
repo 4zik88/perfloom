@@ -5,7 +5,7 @@ Tags: performance, core web vitals, pagespeed, audit, speed
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.1.1
+Stable tag: 0.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -32,7 +32,7 @@ Perfloom reads how your site is built: the theme, the page builder, your cache a
 
 **Free, with no paid version.** There are no locked features and no upsells. If Perfloom saves you time, you can chip in for the server costs with the Donate link.
 
-Detected today: Elementor, Divi, Beaver Builder, Bricks, WPBakery, Oxygen and the block editor; LiteSpeed Cache, WP Rocket, W3 Total Cache, WP Super Cache, WP Fastest Cache, Autoptimize, Perfmatters, FlyingPress, NitroPack, Breeze, Hummingbird and SiteGround Optimizer; Cloudflare, BunnyCDN, QUIC.cloud and Jetpack CDN; ShortPixel, Imagify, Smush, EWWW, Optimole and WebP Express. Step-by-step advice currently covers the most common of them, and more are added over time.
+Detected today: Elementor, Divi, Beaver Builder, Bricks, WPBakery, Oxygen and the block editor; LiteSpeed Cache, WP Rocket, W3 Total Cache, WP Super Cache, WP Fastest Cache, Autoptimize, Perfmatters, FlyingPress, NitroPack, Breeze, Hummingbird, Speed Optimizer (SiteGround), WP-Optimize and Cache Enabler; Cloudflare, BunnyCDN, QUIC.cloud and Jetpack CDN; ShortPixel, Imagify, Smush, EWWW, Optimole and WebP Express. Step-by-step advice currently covers the most common of them, and more are added over time.
 
 Each site can run 3 audits in 24 hours, re-checks included.
 
@@ -114,6 +114,9 @@ To rank the recommendations, the Perfloom service sends the technical list above
 4. The consent screen, with everything an audit sends.
 
 == Changelog ==
+
+= 0.1.2 =
+* Reads the settings of Autoptimize, Speed Optimizer (SiteGround) and WP-Optimize, so the advice for them names the switch to change and skips what is already on.
 
 = 0.1.1 =
 * Reads the settings of WP Fastest Cache and WP Super Cache, so the advice for them says what is already switched on or off.
