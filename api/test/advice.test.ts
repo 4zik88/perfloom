@@ -439,6 +439,29 @@ describe('the real knowledge base', () => {
     expect(ids(kb, sgo({}), slow).filter((id) => id.startsWith('sgo-'))).toEqual([]);
   });
 
+  it('names the WP-Optimize switches that are off, and stays quiet when they are on', () => {
+    const wpo = (settings: Record<string, boolean>) =>
+      snapshot({ components: [component('cache_plugin', 'wp-optimize', { settings })] });
+    const slow: AuditMetrics = {
+      mobile: measured('mobile', {
+        field: { scope: 'page', fcp_ms: { value: 3200, rating: 'poor' } },
+        opportunities: [
+          { id: 'render-blocking-insight', score: 0.2, savings_ms: 900 },
+          { id: 'unminified-css', score: 0.4, savings_ms: 100 },
+        ],
+      }),
+      desktop: undefined,
+    };
+    const off = ids(kb, wpo({ page_cache: false, css_minify: false, js_defer: false }), slow);
+    expect(off).toEqual(
+      expect.arrayContaining(['wpo-page-cache-off', 'wpo-minify-off', 'wpo-defer-js-off']),
+    );
+    expect(off).not.toContain('render-blocking-resources');
+    const on = ids(kb, wpo({ page_cache: true, css_minify: true, js_defer: true }), slow);
+    expect(on.filter((id) => id.startsWith('wpo-'))).toEqual([]);
+    expect(ids(kb, wpo({}), slow).filter((id) => id.startsWith('wpo-'))).toEqual([]);
+  });
+
   it('names the W3 Total Cache switches that are off, and stays quiet when they are on', () => {
     const w3tc = (settings: Record<string, boolean>) =>
       snapshot({ components: [component('cache_plugin', 'w3-total-cache', { settings })] });

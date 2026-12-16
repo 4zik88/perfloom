@@ -407,6 +407,91 @@ final class CacheSettingsTest extends TestCase {
 	}
 
 	/**
+	 * WP-Optimize merges two array options with its own defaults. Minify is off
+	 * until its master switch is on, and only "defer all" counts as deferring.
+	 */
+	public function test_wp_optimize(): void {
+		$base = FixtureSiteState::load( 'block-theme-vanilla' );
+
+		// Nothing saved: the defaults apply (page cache and minify are off).
+		$this->assertSame(
+			array(
+				'page_cache'  => false,
+				'css_minify'  => false,
+				'css_combine' => false,
+				'js_minify'   => false,
+				'js_combine'  => false,
+				'js_defer'    => false,
+			),
+			CacheSettings::read( 'wp-optimize', $base )
+		);
+
+		$configured = $base->with(
+			array(
+				'options' => array(
+					'wpo_cache_config'  => array(
+						'enable_page_caching'  => true,
+						'cache_exception_urls' => 'secret',
+					),
+					'wpo_minify_config' => array(
+						'enabled'                 => true,
+						'enable_merging_of_js'    => true,
+						'enable_defer_js'         => 'all',
+						'enable_css_minification' => false,
+						'cdn_url'                 => 'https://cdn.example.org',
+					),
+				),
+			)
+		);
+		$this->assertSame(
+			array(
+				'page_cache'  => true,
+				'css_minify'  => false,
+				'css_combine' => false,
+				'js_minify'   => true,
+				'js_combine'  => true,
+				'js_defer'    => true,
+			),
+			CacheSettings::read( 'wp-optimize', $configured )
+		);
+
+		// "Defer selected files" is not deferring everything, and a module that is off disables its files.
+		$individual = $base->with(
+			array(
+				'options' => array(
+					'wpo_minify_config' => array(
+						'enabled'         => true,
+						'enable_js'       => false,
+						'enable_defer_js' => 'individual',
+					),
+				),
+			)
+		);
+		$settings   = CacheSettings::read( 'wp-optimize', $individual );
+		$this->assertTrue( $settings['css_minify'] );
+		$this->assertFalse( $settings['js_minify'] );
+		$this->assertFalse( $settings['js_defer'] );
+	}
+
+	/**
+	 * Wrong stored types claim nothing, and a network install reports nothing.
+	 */
+	public function test_wp_optimize_odd_types_and_multisite(): void {
+		$base = FixtureSiteState::load( 'block-theme-vanilla' );
+
+		$odd = $base->with(
+			array(
+				'options' => array(
+					'wpo_cache_config'  => 'text',
+					'wpo_minify_config' => 5,
+				),
+			)
+		);
+		$this->assertSame( array(), CacheSettings::read( 'wp-optimize', $odd ) );
+		$this->assertSame( array(), CacheSettings::read( 'wp-optimize', $base->with( array( 'multisite' => true ) ) ) );
+	}
+
+	/**
 	 * The detector attaches settings to supported plugins and null to the rest.
 	 */
 	public function test_detector_attaches_settings(): void {

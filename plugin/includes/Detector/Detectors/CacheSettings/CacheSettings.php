@@ -45,6 +45,7 @@ final class CacheSettings {
 		'wp-super-cache'       => WpSuperCacheReader::class,
 		'autoptimize'          => AutoptimizeReader::class,
 		'siteground-optimizer' => SiteGroundOptimizerReader::class,
+		'wp-optimize'          => WpOptimizeReader::class,
 	);
 
 	/**
