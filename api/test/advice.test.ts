@@ -398,6 +398,47 @@ describe('the real knowledge base', () => {
     );
   });
 
+  it('names the Speed Optimizer switches that are off, and stays quiet when they are on', () => {
+    const sgo = (settings: Record<string, boolean>) =>
+      snapshot({ components: [component('cache_plugin', 'siteground-optimizer', { settings })] });
+    const slow: AuditMetrics = {
+      mobile: measured('mobile', {
+        field: {
+          scope: 'page',
+          fcp_ms: { value: 3200, rating: 'poor' },
+          lcp_ms: { value: 4200, rating: 'poor' },
+        },
+        opportunities: [
+          { id: 'render-blocking-insight', score: 0.2, savings_ms: 900 },
+          { id: 'unminified-css', score: 0.4, savings_ms: 100 },
+          { id: 'image-delivery-insight', score: 0.3, savings_ms: 400 },
+        ],
+      }),
+      desktop: undefined,
+    };
+    const off = ids(
+      kb,
+      sgo({ page_cache: false, js_defer: false, css_minify: false, lazy_load_images: false }),
+      slow,
+    );
+    expect(off).toEqual(
+      expect.arrayContaining([
+        'sgo-caching-off',
+        'sgo-defer-js-off',
+        'sgo-minify-css-off',
+        'sgo-lazy-load-off',
+      ]),
+    );
+    expect(off).not.toContain('render-blocking-resources');
+    const on = ids(
+      kb,
+      sgo({ page_cache: true, js_defer: true, css_minify: true, lazy_load_images: true }),
+      slow,
+    );
+    expect(on.filter((id) => id.startsWith('sgo-'))).toEqual([]);
+    expect(ids(kb, sgo({}), slow).filter((id) => id.startsWith('sgo-'))).toEqual([]);
+  });
+
   it('names the W3 Total Cache switches that are off, and stays quiet when they are on', () => {
     const w3tc = (settings: Record<string, boolean>) =>
       snapshot({ components: [component('cache_plugin', 'w3-total-cache', { settings })] });

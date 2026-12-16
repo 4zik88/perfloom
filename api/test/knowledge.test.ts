@@ -45,6 +45,7 @@ describe('loadKnowledge', () => {
     expect([...perFile.keys()].sort()).toEqual([
       'cache-plugins/autoptimize.yaml',
       'cache-plugins/litespeed-cache.yaml',
+      'cache-plugins/siteground-optimizer.yaml',
       'cache-plugins/w3-total-cache.yaml',
       'cache-plugins/wp-fastest-cache.yaml',
       'cache-plugins/wp-rocket.yaml',
